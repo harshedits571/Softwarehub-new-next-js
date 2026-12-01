@@ -1,11 +1,20 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { collection, getDocs, doc, deleteDoc, query, orderBy } from "firebase/firestore";
+import {
+  collection,
+  getDocs,
+  doc,
+  deleteDoc,
+  query,
+  orderBy,
+} from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
+import { Star } from "lucide-react";
+import { useAdminDialog } from "./AdminDialogContext";
 
 interface RatingItem {
-  id: string; // The Firestore doc ID
+  id: string;
   itemId: string;
   versionName: string;
   rating: number;
@@ -18,6 +27,7 @@ interface RatingItem {
 }
 
 export default function RatingManager() {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [ratings, setRatings] = useState<RatingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -25,7 +35,10 @@ export default function RatingManager() {
   const loadRatings = async () => {
     setLoading(true);
     try {
-      const q = query(collection(firestore, "ratings"), orderBy("timestamp", "desc"));
+      const q = query(
+        collection(firestore, "ratings"),
+        orderBy("timestamp", "desc")
+      );
       const snap = await getDocs(q);
       const allRatings: RatingItem[] = [];
       snap.forEach((docSnap) => {
@@ -66,16 +79,21 @@ export default function RatingManager() {
   }, []);
 
   const handleDelete = async (r: RatingItem) => {
-    if (!window.confirm(`Are you sure you want to delete this rating from "${r.userName}"?`)) return;
+    const ok = await confirmDialog({
+      title: "Delete rating",
+      message: `Delete rating from "${r.userName}"?`,
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     try {
       const ratingDocRef = doc(firestore, "ratings", r.id);
       await deleteDoc(ratingDocRef);
-      alert("Rating deleted successfully.");
       loadRatings();
     } catch (err: any) {
       console.error("Error deleting rating:", err);
-      alert("Failed to delete rating: " + err.message);
+      await alertDialog({ title: "Delete failed", message: "Failed to delete rating: " + err.message, variant: "error" });
     }
   };
 
@@ -89,87 +107,86 @@ export default function RatingManager() {
   );
 
   return (
-    <div className="space-y-6 text-white animate-fade-in">
+    <div className="space-y-6 text-[#ededed]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">
-            Ratings & <span className="text-indigo-400">Feedback</span>
+          <h2 className="text-xl font-medium tracking-[-0.01em]">
+            Ratings & feedback
           </h2>
-          <p className="text-gray-400 text-xs mt-1">Review feedback and moderate ratings</p>
+          <p className="text-[#a1a1a6] text-xs mt-1">
+            Review user feedback and moderate ratings
+          </p>
         </div>
         <input
           type="text"
-          placeholder="Search reviews..."
+          placeholder="Search reviews"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="bg-dark-900 border border-white/5 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-indigo-500 w-48 md:w-64"
+          className="!bg-[#19191b] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs text-[#ededed] focus:!border-[#4f8df5] w-full md:w-64"
         />
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-          <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-          <p className="text-xs font-semibold">Loading reviews...</p>
-        </div>
+        <div className="h-64 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer" />
       ) : (
-        <div className="glass-card rounded-2xl overflow-hidden">
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/5 bg-white/5 text-gray-400 text-[10px] uppercase font-bold tracking-wider">
-                  <th className="px-6 py-4">Resource</th>
-                  <th className="px-6 py-4">Version</th>
-                  <th className="px-6 py-4">User</th>
-                  <th className="px-6 py-4">Stars</th>
-                  <th className="px-6 py-4">Feedback</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                <tr className="border-b border-white/[0.08] bg-[#0f0f10] text-[#85858b] text-xs">
+                  <th className="px-5 py-3 font-medium">Resource</th>
+                  <th className="px-5 py-3 font-medium">Version</th>
+                  <th className="px-5 py-3 font-medium">User</th>
+                  <th className="px-5 py-3 font-medium">Rating</th>
+                  <th className="px-5 py-3 font-medium">Feedback</th>
+                  <th className="px-5 py-3 font-medium">Date</th>
+                  <th className="px-5 py-3 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs">
+              <tbody className="divide-y divide-white/[0.06] text-xs">
                 {filteredRatings.length > 0 ? (
                   filteredRatings.map((r) => (
-                    <tr key={r.id} className="hover:bg-white/2 transition-all">
-                      <td className="px-6 py-4 font-bold text-white">
+                    <tr key={r.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="px-5 py-3.5 font-medium text-[#ededed]">
                         {r.resourceTitle || r.resourceId}
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-400 border border-gray-700 text-[10px]">
+                      <td className="px-5 py-3.5">
+                        <span className="px-2 py-0.5 rounded bg-[#141415] text-[#a1a1a6] border border-white/[0.08] font-mono text-[11px]">
                           {r.versionName}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="flex flex-col">
-                          <span className="font-semibold text-white">{r.userName}</span>
-                          <span className="text-[10px] text-gray-500">{r.email}</span>
+                          <span className="font-medium text-[#ededed]">{r.userName}</span>
+                          <span className="text-[11px] text-[#85858b]">{r.email}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex text-yellow-500 gap-0.5">
+                      <td className="px-5 py-3.5">
+                        <div className="flex text-[#e5a93c] gap-0.5">
                           {Array.from({ length: 5 }).map((_, i) => (
-                            <i
+                            <Star
                               key={i}
-                              className={`${
-                                i < r.rating ? "fa-solid" : "fa-regular"
-                              } fa-star text-[10px]`}
-                            ></i>
+                              className="w-3.5 h-3.5"
+                              strokeWidth={1.5}
+                              fill={i < r.rating ? "currentColor" : "none"}
+                            />
                           ))}
                         </div>
                       </td>
-                      <td className="px-6 py-4 max-w-xs truncate">
+                      <td className="px-5 py-3.5 max-w-xs truncate">
                         {r.feedback ? (
-                          <span className="italic text-gray-300">"{r.feedback}"</span>
+                          <span className="text-[#a1a1a6]">{r.feedback}</span>
                         ) : (
-                          <span className="text-gray-600 italic">No comment</span>
+                          <span className="text-[#85858b]">No comment</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-gray-500">
+                      <td className="px-5 py-3.5 font-mono text-[#85858b] tabular-nums">
                         {r.timestamp ? new Date(r.timestamp).toLocaleDateString() : "N/A"}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-5 py-3.5 text-right">
                         <button
                           onClick={() => handleDelete(r)}
-                          className="bg-red-500/10 hover:bg-red-600 hover:text-white border border-red-500/20 text-red-400 rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition-all active:scale-95"
+                          className="h-7 px-2.5 bg-[#e5484d]/10 hover:bg-[#e5484d] border border-[#e5484d]/25 text-[#e5484d] hover:text-white rounded-md text-xs font-medium transition-colors"
                         >
                           Delete
                         </button>
@@ -178,7 +195,7 @@ export default function RatingManager() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan={7} className="px-5 py-12 text-center text-[#85858b]">
                       No ratings yet.
                     </td>
                   </tr>

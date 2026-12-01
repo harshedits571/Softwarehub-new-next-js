@@ -21,7 +21,10 @@ interface TransactionData {
   vendorId: string;
 }
 
-export default function VendorAnalytics({ currentUser, isSubAdmin }: VendorAnalyticsProps) {
+export default function VendorAnalytics({
+  currentUser,
+  isSubAdmin,
+}: VendorAnalyticsProps) {
   const [transactions, setTransactions] = useState<TransactionData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -29,7 +32,10 @@ export default function VendorAnalytics({ currentUser, isSubAdmin }: VendorAnaly
     const fetchSales = async () => {
       setLoading(true);
       try {
-        const txQuery = query(collection(firestore, "transactions"), orderBy("timestamp", "desc"));
+        const txQuery = query(
+          collection(firestore, "transactions"),
+          orderBy("timestamp", "desc")
+        );
         const txSnap = await getDocs(txQuery);
         const txList: TransactionData[] = [];
 
@@ -37,20 +43,23 @@ export default function VendorAnalytics({ currentUser, isSubAdmin }: VendorAnaly
           const tx = docSnap.data();
           const vendorId = tx.vendorId || tx.ownerUid || tx.creatorUid || tx.uid;
 
-          // If subadmin, only show their own sales
           if (isSubAdmin && currentUser && vendorId !== currentUser.uid) {
             return;
           }
 
+          let ts = tx.timestamp;
+          if (ts && typeof ts.toMillis === "function") ts = ts.toMillis();
+          else if (ts && typeof ts === "object" && ts.seconds) ts = ts.seconds * 1000;
+
           txList.push({
             id: docSnap.id,
-            customerName: tx.userName || tx.name || "Unknown Customer",
+            customerName: tx.userName || tx.name || "Customer",
             customerEmail: tx.email || "N/A",
-            itemTitle: tx.itemTitle || tx.title || "Unknown Item",
+            itemTitle: tx.itemTitle || tx.title || "Item",
             amount: parseFloat(tx.amount as string) || 0,
             currency: tx.currency || "INR",
-            timestamp: tx.timestamp || Date.now(),
-            vendorId: vendorId || "Unknown"
+            timestamp: Number(ts) || Date.now(),
+            vendorId: vendorId || "platform",
           });
         });
 
@@ -67,75 +76,90 @@ export default function VendorAnalytics({ currentUser, isSubAdmin }: VendorAnaly
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-        <div className="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-sm font-semibold">Loading sales analytics...</p>
+      <div className="space-y-4">
+        <div className="h-24 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer" />
+        <div className="h-64 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer" />
       </div>
     );
   }
 
-  // Calculate totals
   const totalRevenue = transactions.reduce((sum, tx) => sum + tx.amount, 0);
   const totalSales = transactions.length;
 
   return (
-    <div className="space-y-6 animate-fade-in text-white">
-      <div className="flex justify-between items-center">
+    <div className="space-y-6 text-[#ededed]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            Sales & Revenue <span className="text-amber-500">Analytics</span>
+          <h2 className="text-xl font-medium tracking-[-0.01em]">
+            Sales & revenue
           </h2>
-          <p className="text-gray-400 text-xs mt-1">Detailed breakdown of customer purchases</p>
+          <p className="text-[#a1a1a6] text-xs mt-1">
+            Breakdown of customer purchases
+          </p>
         </div>
-        
-        {/* Quick Stats */}
-        <div className="flex gap-4">
-          <div className="bg-white/5 border border-white/10 px-4 py-2 rounded-xl text-center">
-             <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Total Sales</div>
-             <div className="text-xl font-black text-amber-500">{totalSales}</div>
+
+        <div className="flex gap-3">
+          <div className="bg-[#19191b] border border-white/[0.08] px-4 py-2.5 rounded-xl">
+            <div className="text-xs text-[#85858b] mb-0.5">Total sales</div>
+            <div className="text-xl font-medium text-[#ededed] tabular-nums">
+              {totalSales}
+            </div>
           </div>
-          <div className="bg-white/5 border border-white/10 px-4 py-2 rounded-xl text-center">
-             <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Total Revenue</div>
-             <div className="text-xl font-black text-emerald-400">₹{totalRevenue.toLocaleString()}</div>
+          <div className="bg-[#19191b] border border-white/[0.08] px-4 py-2.5 rounded-xl">
+            <div className="text-xs text-[#85858b] mb-0.5">Total revenue</div>
+            <div className="text-xl font-medium text-[#4cc38a] tabular-nums">
+              ₹{totalRevenue.toLocaleString()}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="glass-card rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/10 bg-[#111118]">
-                {!isSubAdmin && <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-wider">Vendor ID</th>}
-                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-wider">Customer</th>
-                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-wider">Item Purchased</th>
-                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-wider">Amount</th>
-                <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-wider">Date</th>
+              <tr className="border-b border-white/[0.08] bg-[#0f0f10] text-xs text-[#85858b]">
+                {!isSubAdmin && <th className="px-5 py-3 font-medium">Vendor</th>}
+                <th className="px-5 py-3 font-medium">Customer</th>
+                <th className="px-5 py-3 font-medium">Item</th>
+                <th className="px-5 py-3 font-medium text-right">Amount</th>
+                <th className="px-5 py-3 font-medium text-right">Date</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-white/[0.06] text-xs">
               {transactions.length > 0 ? (
                 transactions.map((row) => (
-                  <tr key={row.id} className="hover:bg-white/5 transition-all">
-                    {!isSubAdmin && <td className="px-6 py-4 font-mono text-xs text-gray-600">{row.vendorId.substring(0,8)}...</td>}
-                    <td className="px-6 py-4">
-                      <div className="text-sm font-bold text-white">{row.customerName}</div>
-                      <div className="text-[10px] text-gray-500">{row.customerEmail}</div>
+                  <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
+                    {!isSubAdmin && (
+                      <td className="px-5 py-3.5 font-mono text-[#85858b]">
+                        {row.vendorId.substring(0, 8)}
+                      </td>
+                    )}
+                    <td className="px-5 py-3.5">
+                      <div className="font-medium text-[#ededed]">{row.customerName}</div>
+                      <div className="text-[#85858b] mt-0.5">{row.customerEmail}</div>
                     </td>
-                    <td className="px-6 py-4 text-xs font-bold text-indigo-300 max-w-[200px] truncate" title={row.itemTitle}>
+                    <td
+                      className="px-5 py-3.5 text-[#a1a1a6] max-w-[220px] truncate"
+                      title={row.itemTitle}
+                    >
                       {row.itemTitle}
                     </td>
-                    <td className="px-6 py-4 text-sm font-black text-emerald-400">
-                      {row.currency === "USD" ? "$" : "₹"}{row.amount.toLocaleString()}
+                    <td className="px-5 py-3.5 font-mono font-medium text-[#4cc38a] text-right tabular-nums">
+                      {row.currency === "USD" ? "$" : "₹"}
+                      {row.amount.toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 text-[11px] text-gray-400">
-                      {new Date(row.timestamp).toLocaleString()}
+                    <td className="px-5 py-3.5 font-mono text-[#85858b] text-right tabular-nums">
+                      {new Date(row.timestamp).toLocaleDateString()}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={isSubAdmin ? 4 : 5} className="px-6 py-12 text-center text-gray-500 text-sm">
+                  <td
+                    colSpan={isSubAdmin ? 4 : 5}
+                    className="px-5 py-12 text-center text-[#85858b] text-xs"
+                  >
                     No customer purchases found.
                   </td>
                 </tr>

@@ -8,12 +8,12 @@ export default function AboutPage() {
     <LegalLayout
       title={
         <>
-          About <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Harsh Edits</span>
+          About <span className="text-[#4f8df5]">Harsh Edits</span>
         </>
       }
       subtitle="Your premier destination for professional creative resources."
     >
-      <div className="bg-dark-800/40 p-8 md:p-12 rounded-[2rem] border border-white/5 space-y-8 backdrop-blur-md">
+      <div className="bg-[#19191b] p-6 md:p-10 rounded-2xl border border-white/[0.08] space-y-6">
         <div>
           <h2 className="text-2xl font-bold text-white mb-4">Our Mission</h2>
           <p className="text-gray-300 leading-relaxed text-sm">

@@ -12,6 +12,21 @@ import {
 } from "firebase/auth";
 import { auth, firestore } from "../utils/firebase";
 import { useAuth } from "../context/AuthContext";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  X,
+  Check,
+  Copy,
+  Download,
+  Rocket,
+  LayoutDashboard,
+  Layers,
+  ShieldCheck,
+  KeyRound,
+  ChevronDown,
+  ArrowRight,
+  Lock,
+} from "lucide-react";
 
 const COUNTRY_CODES = [
   { code: "+1", name: "US/CA" }, { code: "+7", name: "RU" }, { code: "+20", name: "EG" },
@@ -622,427 +637,466 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   if (successData) {
     return (
-      <div className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-300">
-        <div className="bg-[#0e0e18] border-2 border-emerald-500/40 w-full max-w-xl rounded-[2rem] p-6 sm:p-8 relative shadow-[0_0_50px_rgba(16,185,129,0.2)] text-center overflow-hidden">
-          {/* Ambient Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-36 bg-emerald-500/20 blur-[90px] pointer-events-none rounded-full"></div>
-          
-          <button
-            type="button"
-            onClick={() => {
-              setSuccessData(null);
-              onClose();
-            }}
-            className="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-sm"
+      <AnimatePresence>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.98, y: 8 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-[#19191b] border border-white/[0.1] w-full max-w-xl rounded-2xl p-6 sm:p-8 relative shadow-[0_24px_64px_rgba(0,0,0,0.65)] text-center overflow-hidden max-h-[92vh] overflow-y-auto custom-scrollbar"
           >
-            <i className="fa-solid fa-xmark"></i>
-          </button>
-
-          {/* Success Check Badge */}
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-600 to-teal-400 text-white flex items-center justify-center mx-auto mb-4 text-3xl shadow-[0_0_30px_rgba(16,185,129,0.4)] border border-emerald-300/40 relative">
-            <i className="fa-solid fa-check"></i>
-          </div>
-
-          <span className="text-[11px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3.5 py-1 rounded-full mb-3 inline-block">
-            🎉 PAYMENT SUCCESSFUL • ACCESS ACTIVATED
-          </span>
-
-          <h2 className="text-2xl sm:text-3xl font-black text-white mb-1.5 tracking-tight">
-            {successData.title}
-          </h2>
-
-          <div className="flex items-center justify-center gap-2 mb-5">
-            <span className="text-xs text-gray-400">Payment ID:</span>
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard.writeText(successData.paymentId);
-                setCopiedPaymentId(true);
-                setTimeout(() => setCopiedPaymentId(false), 2000);
+                setSuccessData(null);
+                onClose();
               }}
-              className="text-xs font-mono text-indigo-300 bg-indigo-950/60 border border-indigo-500/30 px-2 py-0.5 rounded-lg hover:border-indigo-400 transition-colors flex items-center gap-1.5"
+              aria-label="Close modal"
+              className="absolute top-5 right-5 text-[#85858b] hover:text-[#ededed] transition-colors w-8 h-8 rounded-lg bg-[#232325] hover:bg-white/[0.1] flex items-center justify-center"
             >
-              <span>{successData.paymentId}</span>
-              <i className={copiedPaymentId ? "fa-solid fa-check text-emerald-400" : "fa-regular fa-copy"}></i>
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
-          </div>
 
-          {/* Details Card */}
-          {successData.type === "personal_cloud" ? (
-            <div className="space-y-4 mb-6">
-              <p className="text-xs text-gray-300 leading-relaxed max-w-md mx-auto">
-                Your Personal Cloud account has been activated! Sign into the Windows PC software with your <b>Email & Password</b> below.
-              </p>
+            {/* Success Check Badge */}
+            <div className="w-14 h-14 rounded-2xl bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 flex items-center justify-center mx-auto mb-4">
+              <Check className="w-6 h-6" strokeWidth={1.5} />
+            </div>
 
-              <div className="bg-[#141424]/90 border border-white/10 rounded-2xl p-4 text-left space-y-3 shadow-inner">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Login Email:</span>
-                  <span className="text-white font-bold">{successData.email}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Desktop App Password:</span>
-                  <span className="text-emerald-400 font-bold">•••••••• (Your Created Password)</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Plan Tier:</span>
-                  <span className="text-emerald-400 font-bold uppercase">{successData.plan} (Lifetime • 0 Monthly Fees)</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">PC License Limit:</span>
-                  <span className="text-indigo-300 font-bold">{successData.maxMachines} Windows PC{successData.maxMachines && successData.maxMachines > 1 ? "s" : ""}</span>
-                </div>
+            <span className="text-[11px] font-medium uppercase tracking-wider bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 px-3 py-1 rounded-md mb-3 inline-block">
+              Payment successful • Access activated
+            </span>
 
-                {successData.licenseKey && (
-                  <div className="pt-3 border-t border-white/10">
-                    <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1.5 flex justify-between items-center">
-                      <span>Your Lifetime License Key:</span>
-                      <span className="text-[10px] text-emerald-400 font-normal">Keep this safe</span>
-                    </div>
-                    <div className="flex items-center justify-between bg-black/60 border border-indigo-500/40 rounded-xl px-3.5 py-2.5">
-                      <span className="font-mono text-xs sm:text-sm font-black text-indigo-300 tracking-wider select-all">
-                        {successData.licenseKey}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (successData.licenseKey) {
-                            navigator.clipboard.writeText(successData.licenseKey);
-                            setCopiedKey(true);
-                            setTimeout(() => setCopiedKey(false), 2500);
-                          }
-                        }}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1 rounded-lg text-xs font-bold transition-all shadow active:scale-95 flex items-center gap-1.5"
-                      >
-                        <i className={copiedKey ? "fa-solid fa-check text-emerald-300" : "fa-regular fa-copy"}></i>
-                        <span>{copiedKey ? "Copied!" : "Copy Key"}</span>
-                      </button>
-                    </div>
-                  </div>
+            <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.015em] text-[#ededed] mb-1.5">
+              {successData.title}
+            </h2>
+
+            <div className="flex items-center justify-center gap-2 mb-5">
+              <span className="text-xs text-[#85858b]">Payment ID:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(successData.paymentId);
+                  setCopiedPaymentId(true);
+                  setTimeout(() => setCopiedPaymentId(false), 2000);
+                }}
+                className="text-xs font-mono text-[#a1a1a6] bg-[#141415] border border-white/[0.08] px-2.5 py-0.5 rounded-md hover:border-white/[0.18] transition-colors flex items-center gap-1.5"
+              >
+                <span>{successData.paymentId}</span>
+                {copiedPaymentId ? (
+                  <Check className="w-3 h-3 text-[#4cc38a]" strokeWidth={1.5} />
+                ) : (
+                  <Copy className="w-3 h-3 text-[#85858b]" strokeWidth={1.5} />
                 )}
-              </div>
+              </button>
+            </div>
 
-              {/* Action Buttons */}
-              <div className="space-y-2.5">
-                <a
-                  href={successData.downloadUrl || desktopDownloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
-                  download="PersonalCloud-Pro-Setup.exe"
-                  className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-extrabold text-sm py-4 rounded-xl transition-all shadow-[0_0_25px_rgba(99,102,241,0.4)] flex items-center justify-center gap-2.5"
-                >
-                  <i className="fa-solid fa-download text-base"></i>
-                  <span>Download Desktop Installer (.exe)</span>
-                </a>
+            {/* Details Card */}
+            {successData.type === "personal_cloud" ? (
+              <div className="space-y-4 mb-5">
+                <p className="text-xs text-[#a1a1a6] leading-relaxed max-w-md mx-auto">
+                  Your Personal Cloud account is active. Sign into the Windows PC software with your email and password below.
+                </p>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-4 text-left space-y-2.5">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#85858b]">Login email</span>
+                    <span className="text-[#ededed] font-medium">{successData.email}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#85858b]">Desktop app password</span>
+                    <span className="text-[#4cc38a] font-medium">Your created password</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#85858b]">Plan tier</span>
+                    <span className="text-[#4cc38a] font-medium uppercase">{successData.plan} (Lifetime)</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#85858b]">PC license limit</span>
+                    <span className="text-[#4f8df5] font-medium tabular-nums">
+                      {successData.maxMachines} Windows PC{successData.maxMachines && successData.maxMachines > 1 ? "s" : ""}
+                    </span>
+                  </div>
+
+                  {successData.licenseKey && (
+                    <div className="pt-3 border-t border-white/[0.06]">
+                      <div className="text-[11px] text-[#85858b] font-medium mb-1.5 flex justify-between items-center">
+                        <span>Lifetime license key</span>
+                        <span className="text-[#4cc38a]">Keep this safe</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 bg-[#19191b] border border-white/[0.08] rounded-lg px-3 py-2">
+                        <span className="font-mono text-xs sm:text-sm font-medium text-[#ededed] tracking-wider select-all truncate">
+                          {successData.licenseKey}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (successData.licenseKey) {
+                              navigator.clipboard.writeText(successData.licenseKey);
+                              setCopiedKey(true);
+                              setTimeout(() => setCopiedKey(false), 2500);
+                            }
+                          }}
+                          className="bg-[#232325] hover:bg-white/[0.1] border border-white/[0.08] text-[#ededed] px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0"
+                        >
+                          {copiedKey ? (
+                            <Check className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                          )}
+                          <span>{copiedKey ? "Copied" : "Copy"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="space-y-2.5">
                   <a
-                    href="/cloud"
-                    className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-bold text-xs py-3 rounded-xl transition-all shadow flex items-center justify-center gap-1.5"
+                    href={successData.downloadUrl || desktopDownloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
+                    download="PersonalCloud-Pro-Setup.exe"
+                    className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors flex items-center justify-center gap-2"
                   >
-                    <span>🚀 Open Cloud Gateway</span>
+                    <Download className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Download desktop installer (.exe)</span>
+                  </a>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <a
+                      href="/cloud"
+                      className="h-9 bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Rocket className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>Open Cloud Gateway</span>
+                    </a>
+
+                    <a
+                      href="/dashboard"
+                      className="h-9 bg-[#232325] hover:bg-white/[0.08] text-[#ededed] font-medium text-xs rounded-lg transition-colors border border-white/[0.08] flex items-center justify-center gap-1.5"
+                    >
+                      <LayoutDashboard className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                      <span>My Dashboard</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 mb-5">
+                <p className="text-xs text-[#a1a1a6] leading-relaxed max-w-md mx-auto">
+                  {successData.type === "website_pro"
+                    ? "You now have unlimited Lifetime Pro access to download all software, plugins, and editing packs on SoftwareHubs."
+                    : "Your purchase is confirmed. You can now access and download this item immediately from your library."}
+                </p>
+
+                <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-4 text-left space-y-2.5">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#85858b]">Account email</span>
+                    <span className="text-[#ededed] font-medium">{successData.email}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#85858b]">Access level</span>
+                    <span className="text-[#4cc38a] font-medium">
+                      {successData.type === "website_pro" ? "Lifetime Website Pro" : "Single asset license"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#85858b]">Download permissions</span>
+                    <span className="text-[#4f8df5] font-medium">Unlimited instant downloads</span>
+                  </div>
+                </div>
+
+                {/* Action Buttons for Website Pro */}
+                <div className="space-y-2.5">
+                  <a
+                    href="/"
+                    className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Layers className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Explore software library</span>
                   </a>
 
                   <a
                     href="/dashboard"
-                    className="bg-white/10 hover:bg-white/15 text-white font-bold text-xs py-3 rounded-xl transition-all border border-white/10 flex items-center justify-center gap-1.5"
+                    className="w-full h-9 bg-[#232325] hover:bg-white/[0.08] text-[#ededed] font-medium text-xs rounded-lg transition-colors border border-white/[0.08] flex items-center justify-center gap-1.5"
                   >
-                    <i className="fa-solid fa-gauge text-xs text-indigo-400"></i>
-                    <span>My Dashboard</span>
+                    <LayoutDashboard className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                    <span>Go to My Dashboard</span>
                   </a>
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="space-y-4 mb-6">
-              <p className="text-xs text-gray-300 leading-relaxed max-w-md mx-auto">
-                {successData.type === "website_pro"
-                  ? "Congratulations! You now have unlimited Lifetime Pro access to download all software, plugins, and editing packs on SoftwareHubs!"
-                  : "Your purchase is confirmed. You can now access and download this item immediately from your library."}
-              </p>
+            )}
 
-              <div className="bg-[#141424]/90 border border-white/10 rounded-2xl p-4 text-left space-y-2.5 shadow-inner">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Account Email:</span>
-                  <span className="text-white font-bold">{successData.email}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Access Level:</span>
-                  <span className="text-emerald-400 font-bold">
-                    {successData.type === "website_pro" ? "Lifetime Website Pro Member 💎" : "Single Asset License"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-gray-400">Download Permissions:</span>
-                  <span className="text-indigo-300 font-bold">Unlimited Instant Downloads</span>
-                </div>
-              </div>
-
-              {/* Action Buttons for Website Pro */}
-              <div className="space-y-2.5">
-                <a
-                  href="/"
-                  className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-extrabold text-sm py-4 rounded-xl transition-all shadow-[0_0_25px_rgba(16,185,129,0.3)] flex items-center justify-center gap-2"
-                >
-                  <i className="fa-solid fa-layer-group"></i>
-                  <span>Explore & Download Software Library</span>
-                </a>
-
-                <a
-                  href="/dashboard"
-                  className="w-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs py-3 rounded-xl transition-all border border-white/10 flex items-center justify-center gap-1.5"
-                >
-                  <i className="fa-solid fa-gauge text-xs text-indigo-400"></i>
-                  <span>Go to My Dashboard</span>
-                </a>
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setSuccessData(null);
-              onClose();
-            }}
-            className="w-full bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white text-xs font-semibold py-2.5 rounded-xl transition-colors mt-2"
-          >
-            Done & Close
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSuccessData(null);
+                onClose();
+              }}
+              className="w-full h-9 bg-transparent hover:bg-white/[0.04] text-[#85858b] hover:text-[#ededed] text-xs font-medium rounded-lg transition-colors"
+            >
+              Done &amp; close
+            </button>
+          </motion.div>
+        </motion.div>
+      </AnimatePresence>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 transition-opacity duration-300">
-      <div className="glass-card w-full max-w-4xl overflow-hidden rounded-[2rem] border border-white/10 shadow-2xl relative bg-[#0f0f15] flex flex-col md:flex-row">
-        
-        {/* Left Side: Product Summary */}
-        <div className="md:w-[45%] bg-gradient-to-br from-[#1a1a24] to-[#0A0A0F] p-8 md:p-10 border-r border-white/5 flex flex-col relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-full bg-indigo-500/10 blur-[100px] pointer-events-none rounded-full"></div>
-          
-          <button
-            type="button"
-            onClick={onClose}
-            className="md:hidden absolute top-6 right-6 text-white/50 hover:text-white transition-colors z-10"
-          >
-            <i className="fa-solid fa-times text-xl"></i>
-          </button>
-          
-          <div className="flex-1 relative z-10">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center mb-8 border border-indigo-500/30">
-              <i className="fa-solid fa-shield-halved text-xl"></i>
-            </div>
-            
-            <h3 className="text-[10px] text-indigo-400 font-bold uppercase tracking-widest mb-2">Order & Account Setup</h3>
-            <h2 className="text-2xl md:text-3xl font-black text-white leading-tight mb-4">
-              {itemTitle || (isPersonalCloud ? "Personal Cloud Pro" : "Pro Membership")}
-            </h2>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              {isPersonalCloud
-                ? "Fill in your details and create your Personal Cloud App Password. You will use your email and this password to sign into the Windows PC software!"
-                : "Unlock unlimited instant lifetime access to download all software, plugins, templates, and video editing packs on SoftwareHubs!"
-              }
-            </p>
-
-            <div className="space-y-2 text-xs text-gray-400">
-              {isPersonalCloud ? (
-                <>
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <i className="fa-solid fa-check"></i>
-                    <span>Lifetime license with zero monthly fees</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <i className="fa-solid fa-check"></i>
-                    <span>Automatic 1-click cloud gateway on softwarehubs.in</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <i className="fa-solid fa-check"></i>
-                    <span>Instant PC login with Email & Password</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <i className="fa-solid fa-check"></i>
-                    <span>Unlimited instant software & asset downloads</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <i className="fa-solid fa-check"></i>
-                    <span>Commercial & personal usage licenses included</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <i className="fa-solid fa-check"></i>
-                    <span>Lifetime free updates & zero monthly fees</span>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="pt-8 border-t border-white/10 relative z-10">
-            <div className="flex justify-between items-end">
-              <div>
-                <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest mb-1">Total Due</p>
-                <div className="text-4xl font-black text-white">{displayPrice}</div>
-              </div>
-              <div className="text-emerald-400 text-xs font-bold bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
-                <i className="fa-solid fa-check mr-1"></i> Lifetime
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side: Profile Creation & Checkout Form */}
-        <div className="md:w-[55%] p-8 md:p-10 relative bg-[#0f0f15] max-h-[90vh] overflow-y-auto">
-          <button
-            type="button"
-            onClick={onClose}
-            className="hidden md:block absolute top-8 right-8 text-white/30 hover:text-white transition-colors"
-          >
-            <i className="fa-solid fa-times text-2xl"></i>
-          </button>
-
-          <div className="mb-6">
-            <h3 className="text-xl font-bold text-white mb-1">
-              {isPersonalCloud ? "Personal Cloud Profile Setup" : "Account & Checkout Details"}
-            </h3>
-            <p className="text-xs text-gray-400">
-              {isPersonalCloud
-                ? (currentUser ? "Verify your info & create your PC desktop password below." : "Enter your details to create your account & desktop login credentials.")
-                : "Confirm your details below to unlock instant lifetime access."}
-            </p>
-          </div>
-
-          {currentUser && (
-            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 mb-5 flex items-center justify-between text-xs">
-              <span className="text-emerald-300 font-medium">
-                Connected SoftwareHubs Account: <b>{currentUser.email}</b>
-              </span>
-              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded">
-                Verified
-              </span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-400 mb-1.5">Full Name *</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                className="w-full bg-[#0a0d14] border border-white/10 focus:border-indigo-500 rounded-xl px-4 py-3 text-white placeholder-gray-600 outline-none text-sm transition-all"
-                placeholder="e.g. Harsh Kumar"
-              />
-            </div>
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16 }}
+        className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.98, y: 8 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-4xl overflow-hidden rounded-2xl border border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.65)] relative bg-[#19191b] flex flex-col md:flex-row max-h-[92vh]"
+        >
+          {/* Left Side: Product Summary */}
+          <div className="md:w-[44%] bg-[#141415] p-6 sm:p-8 border-b md:border-b-0 md:border-r border-white/[0.06] flex flex-col justify-between relative">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="md:hidden absolute top-5 right-5 w-8 h-8 rounded-lg bg-[#232325] text-[#85858b] hover:text-[#ededed] transition-colors flex items-center justify-center"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
 
             <div>
-              <label className="block text-xs font-bold text-gray-400 mb-1.5">Registered Email Address *</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full bg-[#0a0d14] border border-white/10 focus:border-indigo-500 rounded-xl px-4 py-3 text-white placeholder-gray-600 outline-none text-sm transition-all"
-                placeholder="yourname@gmail.com"
-              />
-              <span className="text-[11px] text-gray-500 mt-1 block">
-                {isPersonalCloud 
-                  ? "This email will be your login ID in the Windows app."
-                  : "Your purchase access & receipt will be linked to this account email."
-                }
-              </span>
-            </div>
+              <div className="w-10 h-10 rounded-xl bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/25 flex items-center justify-center mb-6">
+                <ShieldCheck className="w-5 h-5" strokeWidth={1.5} />
+              </div>
 
-            {/* MANDATORY ONLY FOR PERSONAL CLOUD: Set PC App Password & Phone */}
-            {isPersonalCloud && (
-              <>
-                <div className="bg-gradient-to-r from-indigo-950/40 to-purple-950/40 border border-indigo-500/30 rounded-2xl p-4">
-                  <div className="flex justify-between items-center mb-1.5">
-                    <label className="block text-xs font-extrabold text-indigo-300 flex items-center gap-1.5">
-                      <span>🔑</span>
-                      <span>Create App Password (For PC Login) *</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="text-[11px] text-indigo-400 hover:text-indigo-200 font-medium"
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={6}
-                    className="w-full bg-[#0a0d14] border border-indigo-500/40 focus:border-indigo-400 rounded-xl px-4 py-3 text-white placeholder-gray-500 outline-none text-sm transition-all"
-                    placeholder="Set a password for your PC app (min. 6 characters)"
-                  />
-                  <span className="text-[11px] text-indigo-200/70 mt-1.5 block leading-relaxed">
-                    👉 <b>Important:</b> You will type this password into the <b>Personal Cloud Pro</b> app on your Windows PC to unlock your server!
-                  </span>
-                </div>
+              <p className="text-[11px] text-[#4f8df5] font-medium uppercase tracking-wider mb-1.5">
+                Order &amp; account setup
+              </p>
+              <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.015em] text-[#ededed] leading-tight mb-3">
+                {itemTitle || (isPersonalCloud ? "Personal Cloud Pro" : "Pro Membership")}
+              </h2>
+              <p className="text-[#a1a1a6] text-[13px] leading-relaxed mb-6">
+                {isPersonalCloud
+                  ? "Fill in your details and create your Personal Cloud App Password. You will use your email and this password to sign into the Windows PC software."
+                  : "Unlock unlimited instant lifetime access to download all software, plugins, templates, and video editing packs on SoftwareHubs."}
+              </p>
 
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-1.5">Phone Number (For WhatsApp Updates & Invoices) *</label>
-                  <div className="flex bg-[#0a0d14] border border-white/10 focus-within:border-indigo-500 rounded-xl transition-all overflow-hidden">
-                    <div className="flex items-center bg-white/5 border-r border-white/5 relative">
-                      <select
-                        value={countryCode}
-                        onChange={(e) => setCountryCode(e.target.value)}
-                        className="bg-transparent text-gray-400 text-sm font-medium outline-none px-3 py-3 appearance-none cursor-pointer hover:text-white transition-colors z-10 relative"
-                      >
-                        {COUNTRY_CODES.map((c) => (
-                          <option key={c.name + c.code} value={c.code} className="bg-[#0a0d14] text-white">
-                            {c.code} {c.name}
-                          </option>
-                        ))}
-                      </select>
-                      <i className="fa-solid fa-chevron-down text-[10px] text-gray-500 absolute right-2 pointer-events-none z-0"></i>
+              <div className="space-y-2.5 text-xs text-[#a1a1a6]">
+                {isPersonalCloud ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                      <span>Lifetime license with zero monthly fees</span>
                     </div>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      required
-                      className="w-full bg-transparent px-4 py-3 text-white placeholder-gray-600 outline-none text-sm"
-                      placeholder="98765 43210"
-                    />
-                  </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                      <span>Automatic 1-click cloud gateway on softwarehubs.in</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                      <span>Instant PC login with email &amp; password</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                      <span>Unlimited instant software &amp; asset downloads</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                      <span>Commercial &amp; personal usage licenses included</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                      <span>Lifetime free updates &amp; zero monthly fees</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-6 mt-6 border-t border-white/[0.06]">
+              <div className="flex justify-between items-end">
+                <div>
+                  <p className="text-[11px] text-[#85858b] font-medium mb-1">Total due</p>
+                  <div className="text-3xl font-medium text-[#ededed] tabular-nums">{displayPrice}</div>
                 </div>
-              </>
+                <span className="inline-flex items-center gap-1 text-[#4cc38a] text-xs font-medium bg-[#4cc38a]/10 px-2.5 py-1 rounded-md border border-[#4cc38a]/25">
+                  <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Lifetime
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Side: Profile Creation & Checkout Form */}
+          <div className="md:w-[56%] p-6 sm:p-8 relative bg-[#19191b] overflow-y-auto custom-scrollbar">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="hidden md:flex absolute top-6 right-6 w-8 h-8 rounded-lg bg-[#232325] hover:bg-white/[0.1] text-[#85858b] hover:text-[#ededed] transition-colors items-center justify-center"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+
+            <div className="mb-5 pr-8">
+              <h3 className="text-lg font-medium text-[#ededed] mb-1">
+                {isPersonalCloud ? "Personal Cloud profile setup" : "Account & checkout details"}
+              </h3>
+              <p className="text-xs text-[#a1a1a6]">
+                {isPersonalCloud
+                  ? currentUser
+                    ? "Verify your info and create your PC desktop password below."
+                    : "Enter your details to create your account and desktop login credentials."
+                  : "Confirm your details below to unlock instant lifetime access."}
+              </p>
+            </div>
+
+            {currentUser && (
+              <div className="bg-[#4cc38a]/10 border border-[#4cc38a]/25 rounded-lg p-3 mb-5 flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#ededed] truncate">
+                  Connected account: <span className="font-medium">{currentUser.email}</span>
+                </span>
+                <span className="text-[11px] bg-[#4cc38a]/15 text-[#4cc38a] font-medium px-2 py-0.5 rounded shrink-0">
+                  Verified
+                </span>
+              </div>
             )}
 
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-black text-sm py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] mt-5 flex justify-center items-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50"
-            >
-              {authLoading ? (
-                <span>Setting up account...</span>
-              ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Full name *</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] placeholder-[#85858b] outline-none text-[13px] transition-colors"
+                  placeholder="e.g. Harsh Kumar"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Registered email address *</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] placeholder-[#85858b] outline-none text-[13px] transition-colors"
+                  placeholder="yourname@gmail.com"
+                />
+                <span className="text-[11px] text-[#85858b] mt-1 block">
+                  {isPersonalCloud
+                    ? "This email will be your login ID in the Windows app."
+                    : "Your purchase access & receipt will be linked to this account email."}
+                </span>
+              </div>
+
+              {/* MANDATORY ONLY FOR PERSONAL CLOUD: Set PC App Password & Phone */}
+              {isPersonalCloud && (
                 <>
-                  <span>Proceed to Payment ({displayPrice})</span>
-                  <i className="fa-solid fa-arrow-right text-xs"></i>
+                  <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-3.5">
+                    <div className="flex justify-between items-center mb-1.5">
+                      <label className="text-xs font-medium text-[#ededed] flex items-center gap-1.5">
+                        <KeyRound className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                        <span>Create app password (for PC login) *</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="text-[11px] text-[#4f8df5] hover:text-[#ededed] font-medium transition-colors"
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      minLength={6}
+                      className="w-full !bg-[#19191b] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] placeholder-[#85858b] outline-none text-[13px] transition-colors"
+                      placeholder="Set a password for your PC app (min. 6 chars)"
+                    />
+                    <span className="text-[11px] text-[#85858b] mt-1.5 block leading-relaxed">
+                      You will use this password inside the Personal Cloud Pro Windows app to unlock your server.
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">
+                      Phone number (updates &amp; invoices) *
+                    </label>
+                    <div className="flex bg-[#141415] border border-white/[0.08] focus-within:border-[#4f8df5] rounded-lg transition-colors overflow-hidden">
+                      <div className="flex items-center bg-[#232325]/60 border-r border-white/[0.08] relative">
+                        <select
+                          value={countryCode}
+                          onChange={(e) => setCountryCode(e.target.value)}
+                          className="bg-transparent text-[#a1a1a6] text-xs font-medium outline-none pl-3 pr-6 py-2.5 appearance-none cursor-pointer hover:text-[#ededed] transition-colors z-10 relative"
+                        >
+                          {COUNTRY_CODES.map((c) => (
+                            <option key={c.name + c.code} value={c.code} className="bg-[#19191b] text-[#ededed]">
+                              {c.code} {c.name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="w-3.5 h-3.5 text-[#85858b] absolute right-2 pointer-events-none" strokeWidth={1.5} />
+                      </div>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        required
+                        className="w-full bg-transparent px-3.5 py-2.5 text-[#ededed] placeholder-[#85858b] outline-none text-[13px]"
+                        placeholder="98765 43210"
+                      />
+                    </div>
+                  </div>
                 </>
               )}
-            </button>
-          </form>
-          
-          <div className="mt-6 pt-5 border-t border-white/5 text-center flex flex-wrap items-center justify-center gap-4 text-gray-500 text-[10px]">
-            <div className="flex items-center gap-1.5 font-medium">
-              <i className="fa-brands fa-cc-visa text-lg text-gray-400"></i>
-              <i className="fa-brands fa-cc-mastercard text-lg text-gray-400"></i>
-              <i className="fa-brands fa-google-pay text-lg text-gray-400"></i>
-            </div>
-            <div className="flex items-center gap-1 font-medium">
-              <i className="fa-solid fa-lock text-emerald-500"></i> SSL 256-bit Secure
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors mt-4 flex justify-center items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {authLoading ? (
+                  <span>Setting up account...</span>
+                ) : (
+                  <>
+                    <span>Proceed to payment ({displayPrice})</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="mt-5 pt-4 border-t border-white/[0.06] text-center flex flex-wrap items-center justify-center gap-3 text-[#85858b] text-[11px]">
+              <span>Visa • Mastercard • UPI / GPay</span>
+              <span>•</span>
+              <span className="inline-flex items-center gap-1 text-[#4cc38a]">
+                <Lock className="w-3 h-3" strokeWidth={1.5} />
+                SSL 256-bit secure
+              </span>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 };

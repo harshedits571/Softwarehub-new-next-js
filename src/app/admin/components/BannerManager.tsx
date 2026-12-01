@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { collection, getDocs, doc, deleteDoc, updateDoc, writeBatch, setDoc, getDoc, addDoc } from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
+import { Plus, ChevronUp, ChevronDown, X, Image as ImageIcon } from "lucide-react";
+import { useAdminDialog } from "./AdminDialogContext";
 
 interface BannerVersion {
   name: string;
@@ -33,6 +35,7 @@ interface BannerItem {
 export default function BannerManager() {
   const [banners, setBanners] = useState<BannerItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const { confirmDialog, alertDialog } = useAdminDialog();
 
   // Carousel Autoplay Settings States
   const [autoSlide, setAutoSlide] = useState(true);
@@ -108,10 +111,10 @@ export default function BannerManager() {
         }
       }, { merge: true });
 
-      alert("Carousel settings saved successfully.");
+      await alertDialog({ title: "Settings saved", message: "Carousel settings saved successfully.", variant: "success" });
     } catch (err: any) {
       console.error("Failed to save settings:", err);
-      alert("Error: " + err.message);
+      await alertDialog({ title: "Save failed", message: "Error: " + err.message, variant: "error" });
     } finally {
       setSavingSettings(false);
     }
@@ -150,21 +153,27 @@ export default function BannerManager() {
       await batch.commit();
     } catch (err) {
       console.error("Reordering failed:", err);
-      alert("Failed to save reorder. Reverting...");
+      await alertDialog({ title: "Reorder failed", message: "Failed to save reorder. Reverting...", variant: "error" });
       loadData();
     }
   };
 
   const handleDelete = async (id: string, title: string) => {
-    if (!window.confirm(`Are you sure you want to delete banner "${title}"?`)) return;
+    const ok = await confirmDialog({
+      title: "Delete banner",
+      message: `Are you sure you want to delete banner "${title}"?`,
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     try {
       await deleteDoc(doc(firestore, "banners", id));
-      alert("Banner deleted successfully.");
+      await alertDialog({ title: "Banner deleted", message: "Banner deleted successfully.", variant: "success" });
       loadData();
     } catch (err: any) {
       console.error("Failed to delete banner:", err);
-      alert("Error: " + err.message);
+      await alertDialog({ title: "Delete failed", message: "Error: " + err.message, variant: "error" });
     }
   };
 
@@ -206,7 +215,7 @@ export default function BannerManager() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bannerTitle || !bannerImageURL) {
-      alert("Title and Image URL are required!");
+      await alertDialog({ title: "Missing fields", message: "Title and Image URL are required.", variant: "warning" });
       return;
     }
 
@@ -239,53 +248,52 @@ export default function BannerManager() {
     try {
       if (editingId) {
         await setDoc(doc(firestore, "banners", editingId), data, { merge: true });
-        alert("Banner updated successfully!");
+        await alertDialog({ title: "Banner updated", message: "Banner updated successfully.", variant: "success" });
       } else {
         await addDoc(collection(firestore, "banners"), data);
-        alert("Banner added successfully!");
+        await alertDialog({ title: "Banner added", message: "Banner added successfully.", variant: "success" });
       }
       setIsModalOpen(false);
       loadData();
     } catch (err: any) {
       console.error("Failed to save banner:", err);
-      alert("Error: " + err.message);
+      await alertDialog({ title: "Save failed", message: "Error: " + err.message, variant: "error" });
     }
   };
 
   return (
-    <div className="space-y-8 text-white animate-fade-in">
+    <div className="space-y-6 text-[#ededed]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">Highlight Banners Manager</h2>
-          <p className="text-gray-400 text-xs mt-1">Configure slide banner highlights and autoplay speed</p>
+          <h2 className="text-xl font-medium tracking-[-0.01em]">Highlight banners</h2>
+          <p className="text-[#a1a1a6] text-xs mt-1">Configure slide highlights and autoplay speed</p>
         </div>
         <button
           onClick={() => openFormModal(null)}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-lg active:scale-95 shrink-0"
+          className="h-9 px-4 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 shrink-0"
         >
-          Add New Banner
+          <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>Add banner</span>
         </button>
       </div>
 
       {/* Carousel Autoplay Settings Panel */}
-      <div className="glass-card p-6 rounded-2xl space-y-4">
-        <h3 className="text-sm font-bold text-gray-300">⚙️ Carousel Slider Settings</h3>
-        <div className="flex flex-col md:flex-row md:items-center gap-6">
-          <div className="flex items-center gap-3">
+      <div className="bg-[#19191b] border border-white/[0.08] p-5 rounded-xl space-y-4">
+        <h3 className="text-sm font-medium text-[#ededed]">Carousel settings</h3>
+        <div className="flex flex-col md:flex-row md:items-center gap-5">
+          <label className="flex items-center gap-2.5 text-xs text-[#a1a1a6] font-medium cursor-pointer">
             <input
               type="checkbox"
               id="autoSlideCheck"
               checked={autoSlide}
               onChange={(e) => setAutoSlide(e.target.checked)}
-              className="w-4 h-4 accent-indigo-500 cursor-pointer"
+              className="w-4 h-4 accent-[#4f8df5] cursor-pointer"
             />
-            <label htmlFor="autoSlideCheck" className="text-xs text-gray-300 font-bold cursor-pointer">
-              Enable Auto-Slide Carousel
-            </label>
-          </div>
+            Enable auto-slide
+          </label>
 
           <div className="flex-1 flex items-center gap-3">
-            <span className="text-xs text-gray-400 font-bold w-24">Transition Time:</span>
+            <span className="text-xs text-[#85858b] shrink-0">Interval</span>
             <input
               type="range"
               min={2}
@@ -293,29 +301,26 @@ export default function BannerManager() {
               step={1}
               value={slideSpeed}
               onChange={(e) => setSlideSpeed(Number(e.target.value))}
-              className="flex-1 h-1.5 bg-dark-900 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="flex-1 h-1.5 bg-[#141415] rounded-lg appearance-none cursor-pointer accent-[#4f8df5]"
             />
-            <span className="text-xs font-bold text-indigo-400 w-10 text-right">{slideSpeed}s</span>
+            <span className="font-mono text-xs text-[#ededed] w-8 text-right tabular-nums">{slideSpeed}s</span>
           </div>
 
           <button
             onClick={handleSaveCarouselSettings}
             disabled={savingSettings}
-            className="bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/10 text-indigo-400 rounded-xl px-5 py-2.5 text-xs font-bold transition-all disabled:opacity-50 shrink-0"
+            className="h-9 px-4 bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed] rounded-lg text-xs font-medium transition-colors disabled:opacity-50 shrink-0"
           >
-            {savingSettings ? "Saving..." : "Save Settings"}
+            {savingSettings ? "Saving..." : "Save settings"}
           </button>
         </div>
       </div>
 
       {/* Banners List */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-          <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-          <p className="text-xs font-semibold">Loading banners...</p>
-        </div>
+        <div className="h-48 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer" />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {banners.length > 0 ? (
             banners.map((banner, idx) => {
               const isFirst = idx === 0;
@@ -323,71 +328,68 @@ export default function BannerManager() {
               return (
                 <div
                   key={banner.id}
-                  className="glass-card hover:border-indigo-500/30 p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 transition-all group"
+                  className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.16] p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors"
                 >
                   <div className="flex items-center gap-4 w-full md:w-auto">
-                    {/* Reorder Buttons */}
-                    <div className="flex flex-col items-center gap-1.5 text-gray-500">
+                    <div className="flex flex-col items-center gap-0.5 text-[#85858b]">
                       <button
                         onClick={() => handleMove(banner.id, "up")}
                         disabled={isFirst}
-                        className={`hover:text-white transition-all ${isFirst ? "opacity-20 cursor-not-allowed" : ""}`}
+                        className={`hover:text-[#ededed] p-0.5 transition-colors ${isFirst ? "opacity-25 cursor-not-allowed" : ""}`}
+                        aria-label="Move up"
                       >
-                        ▲
+                        <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
-                      <span className="text-[10px] opacity-40">MOVE</span>
                       <button
                         onClick={() => handleMove(banner.id, "down")}
                         disabled={isLast}
-                        className={`hover:text-white transition-all ${isLast ? "opacity-20 cursor-not-allowed" : ""}`}
+                        className={`hover:text-[#ededed] p-0.5 transition-colors ${isLast ? "opacity-25 cursor-not-allowed" : ""}`}
+                        aria-label="Move down"
                       >
-                        ▼
+                        <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
 
-                    {/* Image Preview */}
-                    <div className="w-20 h-12 rounded-lg overflow-hidden shrink-0 bg-dark-900 border border-white/10 relative">
+                    <div className="w-20 h-12 rounded-lg overflow-hidden shrink-0 bg-[#141415] border border-white/[0.08] relative">
                       <img src={banner.imageURL} alt={banner.title} className="w-full h-full object-cover" />
-                      <div className="absolute bottom-0 right-0 bg-black/80 text-white text-[9px] px-1 py-0.5 rounded-tl font-bold">
+                      <span className="absolute bottom-0 right-0 bg-[#141415]/90 text-[#ededed] font-mono text-[10px] px-1 py-0.5 rounded-tl tabular-nums">
                         #{idx + 1}
-                      </div>
+                      </span>
                     </div>
 
-                    {/* Details */}
                     <div>
-                      <h4 className="text-xs font-bold text-white group-hover:text-indigo-400 transition-colors">
+                      <h4 className="text-sm font-medium text-[#ededed]">
                         {banner.title}
                       </h4>
-                      <div className="flex gap-2 text-[10px] mt-1.5 flex-wrap">
+                      <div className="flex gap-2 text-[11px] mt-1 flex-wrap font-mono">
                         <span
-                          className={`px-2 py-0.5 rounded-full border ${
+                          className={`px-2 py-0.5 rounded border ${
                             banner.active
-                              ? "bg-green-500/10 border-green-500/20 text-green-400"
-                              : "bg-gray-500/10 border-gray-500/20 text-gray-400"
+                              ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
+                              : "bg-[#232325] border-white/[0.08] text-[#85858b]"
                           }`}
                         >
                           {banner.active ? "Active" : "Inactive"}
                         </span>
                         {banner.detailView?.title && (
-                          <span className="px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
-                            Landing Page Active
+                          <span className="px-2 py-0.5 rounded bg-[#4f8df5]/10 border border-[#4f8df5]/25 text-[#4f8df5]">
+                            Detail page
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-3 shrink-0 w-full md:w-auto justify-end mt-2 md:mt-0 pt-3 md:pt-0 border-t border-white/5 md:border-t-0">
+                  <div className="flex items-center gap-2 shrink-0 w-full md:w-auto justify-end pt-3 md:pt-0 border-t border-white/[0.06] md:border-t-0">
                     <button
                       onClick={() => openFormModal(banner)}
-                      className="bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/10 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-indigo-400 transition-all"
+                      className="h-7 px-2.5 bg-[#232325] hover:bg-[#ededed] border border-white/[0.08] rounded-md text-xs font-medium text-[#ededed] hover:text-[#141415] transition-colors"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleDelete(banner.id, banner.title)}
-                      className="bg-red-500/10 hover:bg-red-600 hover:text-white border border-red-500/20 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-red-400 transition-all"
+                      className="h-7 px-2.5 bg-[#e5484d]/10 hover:bg-[#e5484d] hover:text-white border border-[#e5484d]/25 rounded-md text-xs font-medium text-[#e5484d] transition-colors"
                     >
                       Delete
                     </button>
@@ -396,9 +398,9 @@ export default function BannerManager() {
               );
             })
           ) : (
-            <div className="text-center py-20 text-gray-500 glass-card border-dashed rounded-2xl">
-              <span className="text-3xl block mb-2">🖼️</span>
-              <p className="text-xs font-semibold">No banners configured yet.</p>
+            <div className="text-center py-16 text-[#85858b] bg-[#19191b] border border-white/[0.08] rounded-xl">
+              <ImageIcon className="w-5 h-5 mx-auto mb-2" strokeWidth={1.5} />
+              <p className="text-xs">No banners configured yet.</p>
             </div>
           )}
         </div>
@@ -406,189 +408,179 @@ export default function BannerManager() {
 
       {/* Banner Form Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-          <div className="glass-card rounded-3xl w-full max-w-4xl p-6 md:p-8 max-h-[90vh] overflow-y-auto custom-scrollbar relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl w-full max-w-4xl p-6 md:p-8 max-h-[90vh] overflow-y-auto custom-scrollbar relative shadow-[0_24px_48px_rgba(0,0,0,0.65)]">
             <button
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white text-lg p-2"
+              aria-label="Close modal"
+              className="absolute top-4 right-4 text-[#85858b] hover:text-[#ededed] p-2 rounded-lg hover:bg-[#232325] transition-colors"
             >
-              ✕
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
-            <h3 className="text-lg font-black mb-6 tracking-tight">
-              {editingId ? "Modify Banner Properties" : "Add New Highlight Banner"}
+            <h3 className="text-lg font-medium mb-6 text-[#ededed]">
+              {editingId ? "Edit banner" : "Add banner"}
             </h3>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Image Preview & Field */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="md:col-span-2 space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-xs text-gray-400 font-bold">Banner Image URL</label>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-[#a1a1a6] font-medium block">Banner image URL</label>
                     <input
                       type="url"
                       required
                       value={bannerImageURL}
                       onChange={(e) => setBannerImageURL(e.target.value)}
                       placeholder="https://..."
-                      className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none focus:border-indigo-500"
+                      className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2.5 text-xs focus:!border-[#4f8df5]"
                     />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-xs text-gray-400 font-bold">Banner Title</label>
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-[#a1a1a6] font-medium block">Banner title</label>
                       <input
                         type="text"
                         required
                         value={bannerTitle}
                         onChange={(e) => setBannerTitle(e.target.value)}
                         placeholder="e.g. Creative Flow Plugin"
-                        className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none focus:border-indigo-500"
+                        className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2.5 text-xs focus:!border-[#4f8df5]"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-xs text-gray-400 font-bold">Banner Subtitle</label>
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-[#a1a1a6] font-medium block">Subtitle</label>
                       <input
                         type="text"
                         value={bannerSubtitle}
                         onChange={(e) => setBannerSubtitle(e.target.value)}
-                        placeholder="e.g. Free Download"
-                        className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none focus:border-indigo-500"
+                        placeholder="e.g. Featured"
+                        className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2.5 text-xs focus:!border-[#4f8df5]"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Preview Box */}
-                <div className="space-y-2">
-                  <label className="text-xs text-gray-400 font-bold">Slide Preview</label>
-                  <div className="w-full h-32 rounded-xl bg-dark-900 border border-white/10 overflow-hidden flex items-center justify-center relative">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#a1a1a6] font-medium block">Slide preview</label>
+                  <div className="w-full h-32 rounded-xl bg-[#141415] border border-white/[0.08] overflow-hidden flex items-center justify-center">
                     {bannerImageURL ? (
                       <img src={bannerImageURL} alt="Preview" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-[10px] text-gray-500 font-bold uppercase">No Image URL</span>
+                      <span className="font-mono text-xs text-[#85858b]">No image</span>
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Description */}
-              <div className="space-y-2">
-                <label className="text-xs text-gray-400 font-bold">Carousel Description</label>
+              <div className="space-y-1.5">
+                <label className="text-xs text-[#a1a1a6] font-medium block">Description</label>
                 <textarea
                   rows={2}
                   value={bannerDescription}
                   onChange={(e) => setBannerDescription(e.target.value)}
-                  placeholder="Slide description details..."
-                  className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none focus:border-indigo-500 resize-none"
+                  placeholder="Slide description"
+                  className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs focus:!border-[#4f8df5] resize-none"
                 />
               </div>
 
-              {/* Call to Action Button */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-xs text-gray-400 font-bold">Button CTA Label</label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#a1a1a6] font-medium block">Button label</label>
                   <input
                     type="text"
                     value={bannerBtnText}
                     onChange={(e) => setBannerBtnText(e.target.value)}
-                    placeholder="e.g. Download Now"
-                    className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none focus:border-indigo-500"
+                    placeholder="e.g. Open resource"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2.5 text-xs focus:!border-[#4f8df5]"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs text-gray-400 font-bold">Button Target Link URL</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#a1a1a6] font-medium block">Button target URL</label>
                   <input
                     type="text"
                     value={bannerBtnURL}
                     onChange={(e) => setBannerBtnURL(e.target.value)}
-                    placeholder="e.g. #plugins (or custom page slug)"
-                    className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none focus:border-indigo-500"
+                    placeholder="e.g. #plugins"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2.5 text-xs focus:!border-[#4f8df5]"
                   />
                 </div>
               </div>
 
-              {/* Toggles */}
-              <div className="flex gap-6 items-center">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap gap-6 items-center">
+                <label className="flex items-center gap-2 text-xs text-[#ededed] cursor-pointer">
                   <input
                     type="checkbox"
                     id="bannerActiveCheck"
                     checked={bannerActive}
                     onChange={(e) => setBannerActive(e.target.checked)}
-                    className="w-4 h-4 accent-indigo-500 cursor-pointer"
+                    className="w-4 h-4 accent-[#4f8df5]"
                   />
-                  <label htmlFor="bannerActiveCheck" className="text-xs text-gray-300 font-bold cursor-pointer">
-                    Set Active (Visible in Slide Show)
-                  </label>
-                </div>
-                <div className="flex items-center gap-2">
+                  Active in carousel
+                </label>
+                <label className="flex items-center gap-2 text-xs text-[#ededed] cursor-pointer">
                   <input
                     type="checkbox"
                     id="bannerVideoBgCheck"
                     checked={bannerVideoBg}
                     onChange={(e) => setBannerVideoBg(e.target.checked)}
-                    className="w-4 h-4 accent-indigo-500 cursor-pointer"
+                    className="w-4 h-4 accent-[#4f8df5]"
                   />
-                  <label htmlFor="bannerVideoBgCheck" className="text-xs text-gray-300 font-bold cursor-pointer">
-                    Enable Video Background overlay
-                  </label>
-                </div>
+                  Video background overlay
+                </label>
               </div>
 
-              {/* Landing Page detailView Section */}
-              <div className="space-y-4 border-t border-white/5 pt-6">
-                <h4 className="text-xs font-bold text-indigo-400">Custom Landing Page Details (Optional)</h4>
+              <div className="space-y-4 border-t border-white/[0.08] pt-5">
+                <h4 className="text-xs font-medium text-[#ededed]">Custom landing page details (optional)</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] text-gray-400 font-bold">Landing Page Header Title</label>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-[#85858b] block">Detail title</label>
                     <input
                       type="text"
                       value={detailTitle}
                       onChange={(e) => setDetailTitle(e.target.value)}
-                      placeholder="e.g. Special Offer Bundle"
-                      className="w-full bg-dark-900 border border-white/10 rounded-lg px-3 py-2.5 text-xs outline-none"
+                      placeholder="e.g. Special bundle"
+                      className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] text-gray-400 font-bold">Landing Page Subtitle</label>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-[#85858b] block">Detail subtitle</label>
                     <input
                       type="text"
                       value={detailSubtitle}
                       onChange={(e) => setDetailSubtitle(e.target.value)}
-                      className="w-full bg-dark-900 border border-white/10 rounded-lg px-3 py-2.5 text-xs outline-none"
+                      className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] text-gray-400 font-bold">Landing Page Detailed Info Text</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#85858b] block">Detail info text</label>
                   <textarea
                     rows={3}
                     value={detailDescription}
                     onChange={(e) => setDetailDescription(e.target.value)}
-                    placeholder="Describe what resources the landing page delivers..."
-                    className="w-full bg-dark-900 border border-white/10 rounded-lg px-3 py-2 text-xs outline-none resize-none"
+                    placeholder="Describe what resources the landing page delivers"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs resize-none"
                   />
                 </div>
 
-                {/* Landing page versions/links download list */}
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-gray-400 font-bold">Resource Downloads Links list</span>
+                    <span className="text-xs text-[#a1a1a6] font-medium">Download links</span>
                     <button
                       type="button"
                       onClick={() => setDetailVersions([...detailVersions, { name: "", link: "" }])}
-                      className="text-indigo-400 hover:text-indigo-300 font-bold text-[10px]"
+                      className="text-[#4f8df5] hover:underline font-medium text-xs"
                     >
-                      + Add Link Row
+                      + Add link
                     </button>
                   </div>
 
                   {detailVersions.map((v, i) => (
-                    <div key={i} className="flex gap-4 items-center bg-dark-900/50 p-3 rounded-xl border border-white/5">
+                    <div key={i} className="flex gap-3 items-center bg-[#141415] p-3 rounded-xl border border-white/[0.06]">
                       <input
                         type="text"
-                        placeholder="Label (e.g. Download Mac v1.2)"
+                        placeholder="Label (e.g. Mac v1.2)"
                         required
                         value={v.name}
                         onChange={(e) => {
@@ -596,7 +588,7 @@ export default function BannerManager() {
                           copy[i].name = e.target.value;
                           setDetailVersions(copy);
                         }}
-                        className="bg-dark-900 border border-white/10 rounded-lg px-3 py-2 text-xs outline-none w-1/3"
+                        className="!bg-[#19191b] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs w-1/3"
                       />
                       <input
                         type="url"
@@ -608,34 +600,34 @@ export default function BannerManager() {
                           copy[i].link = e.target.value;
                           setDetailVersions(copy);
                         }}
-                        className="bg-dark-900 border border-white/10 rounded-lg px-3 py-2 text-xs outline-none flex-1"
+                        className="!bg-[#19191b] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs flex-1"
                       />
                       <button
                         type="button"
                         onClick={() => setDetailVersions(detailVersions.filter((_, idx) => idx !== i))}
-                        className="text-red-500 hover:text-red-400 text-sm px-1"
+                        className="text-[#85858b] hover:text-[#e5484d] p-1"
+                        aria-label="Remove link"
                       >
-                        ✕
+                        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Submit Buttons */}
-              <div className="flex gap-4 pt-6 border-t border-white/10 justify-end">
+              <div className="flex gap-3 pt-5 border-t border-white/[0.08] justify-end">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs px-6 py-3 rounded-xl transition-all"
+                  className="h-9 px-4 bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed] font-medium text-xs rounded-lg transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-8 py-3 rounded-xl transition-all shadow-lg active:scale-95"
+                  className="h-9 px-5 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-xs rounded-lg transition-colors"
                 >
-                  Save Banner
+                  Save banner
                 </button>
               </div>
             </form>

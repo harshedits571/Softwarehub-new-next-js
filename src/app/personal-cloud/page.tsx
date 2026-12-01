@@ -8,6 +8,7 @@ import { TrialModal } from "../../components/TrialModal";
 import { useAuth } from "../../context/AuthContext";
 import { useCurrency } from "../../hooks/useCurrency";
 import { useRouter } from "next/navigation";
+import { Crown, Menu, CheckCircle2, XCircle, Info } from "lucide-react";
 
 interface Toast {
   id: string;
@@ -62,18 +63,18 @@ export default function PersonalCloudPage() {
       {/* Main Content Area */}
       <div className="main-viewport pt-4 lg:pt-8">
         {/* Top Controls Bar */}
-        <div className="sticky top-0 lg:relative z-30 flex items-center justify-between gap-4 mb-8 lg:mb-12 py-4 lg:py-0 bg-[#07070a]/90 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-white/5 lg:border-none -mx-6 px-6 lg:mx-0 lg:px-0">
-          <div className="flex items-center gap-2 lg:hidden">
+        <div className="sticky top-0 lg:relative z-30 flex items-center justify-between gap-4 mb-8 lg:mb-10 py-3.5 lg:py-0 bg-[#141415]/90 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-white/[0.06] lg:border-none -mx-6 px-6 lg:mx-0 lg:px-0">
+          <div className="flex items-center gap-2.5 lg:hidden">
             <button
-              className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-white/5 active:scale-95 transition-all"
+              className="text-[#a1a1a6] hover:text-[#ededed] p-2 rounded-lg hover:bg-white/[0.06] transition-colors"
               onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open menu"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
             </button>
-            <span className="text-base font-black text-white tracking-normal select-none">
-              Harsh<span className="text-brand-500">Edits</span>
+            <span className="text-[15px] font-medium text-[#ededed] tracking-tight select-none inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#4f8df5]" />
+              HarshEdits
             </span>
           </div>
 
@@ -84,12 +85,10 @@ export default function PersonalCloudPage() {
                 el.scrollIntoView({ behavior: "smooth" });
               }
             }}
-            className="premium-button font-bold px-6 py-2 rounded-xl transition-all shadow-lg text-xs relative overflow-hidden group ml-auto cursor-pointer"
+            className="h-9 px-4 bg-[#ededed] hover:bg-white text-[#141415] font-medium rounded-lg transition-colors text-xs ml-auto cursor-pointer inline-flex items-center gap-1.5"
           >
-            <span className="relative z-10 flex items-center gap-2">
-              <i className="fa-solid fa-crown text-[10px]"></i>
-              View Plans & Pricing
-            </span>
+            <Crown className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>View plans &amp; pricing</span>
           </button>
         </div>
 
@@ -166,23 +165,21 @@ export default function PersonalCloudPage() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`px-4 py-3 rounded-xl border text-xs font-semibold shadow-2xl backdrop-blur-md flex items-center gap-2.5 animate-slide-up ${
+            className={`px-4 py-3 rounded-xl border text-xs font-medium shadow-2xl backdrop-blur-md flex items-center gap-2.5 ${
               t.type === "success"
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
+                ? "bg-[#19191b]/95 border-[#4cc38a]/30 text-[#4cc38a]"
                 : t.type === "error"
-                ? "bg-red-500/20 border-red-500/40 text-red-300"
-                : "bg-[#161626]/90 border-white/10 text-white"
+                ? "bg-[#19191b]/95 border-[#e5484d]/30 text-[#e5484d]"
+                : "bg-[#19191b]/95 border-white/[0.1] text-[#ededed]"
             }`}
           >
-            <i
-              className={`fa-solid ${
-                t.type === "success"
-                  ? "fa-circle-check text-emerald-400"
-                  : t.type === "error"
-                  ? "fa-circle-xmark text-red-400"
-                  : "fa-circle-info text-brand-400"
-              }`}
-            ></i>
+            {t.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            ) : t.type === "error" ? (
+              <XCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            ) : (
+              <Info className="w-4 h-4 text-[#4f8df5] shrink-0" strokeWidth={1.5} />
+            )}
             <span>{t.msg}</span>
           </div>
         ))}

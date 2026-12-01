@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { firestore } from "@/utils/firebase";
 import { doc, updateDoc, setDoc, onSnapshot } from "firebase/firestore";
+import { motion, AnimatePresence } from "framer-motion";
+import { Gift, X, AlertTriangle, Check, KeyRound, ArrowRight, Download, Copy } from "lucide-react";
 
 interface GiftGrant {
   key: string;
@@ -200,190 +202,206 @@ export function FreeGiftClaimModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-[#0e111a] border border-indigo-500/40 rounded-3xl p-6 sm:p-8 shadow-[0_0_60px_rgba(99,102,241,0.25)] text-white overflow-hidden">
-        
-        {/* Glow Header Accent */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-indigo-500 to-purple-500"></div>
-
-        {!claimedData ? (
-          <div>
-            {/* Top Badge */}
-            <div className="flex items-center justify-between mb-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                <span>🎁</span>
-                <span>Complimentary Free Grant (₹0 Payment)</span>
-              </span>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="text-gray-400 hover:text-white text-lg transition p-1"
-                title="Dismiss"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Title */}
-            <h2 className="text-2xl font-black text-white mb-1.5 flex items-center gap-2">
-              <span>Personal Cloud Access Unlocked!</span>
-            </h2>
-            <p className="text-xs text-gray-300 leading-relaxed mb-5">
-              You have been gifted full lifetime access to <b>Personal Cloud {(grant.plan || "PRO").toUpperCase()}</b>! Complete your details below to activate your PC application credentials with zero payment.
-            </p>
-
-            {errorMsg && (
-              <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-xl p-3 mb-4 flex items-center gap-2">
-                <span>⚠️</span>
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleClaim} className="space-y-4">
-              {/* Full Name */}
-              <div>
-                <label className="block text-xs font-bold text-gray-400 mb-1">Full Name *</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  placeholder="e.g. Alex Smith"
-                  className="w-full bg-[#07090e] border border-white/10 focus:border-indigo-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition"
-                />
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16 }}
+        className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.98, y: 8 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="relative w-full max-w-lg bg-[#19191b] border border-white/[0.1] rounded-2xl p-6 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.65)] text-[#ededed] overflow-hidden max-h-[92vh] overflow-y-auto custom-scrollbar"
+        >
+          {!claimedData ? (
+            <div>
+              {/* Top Badge */}
+              <div className="flex items-center justify-between mb-4">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#e5a93c]/10 text-[#e5a93c] border border-[#e5a93c]/25">
+                  <Gift className="w-3 h-3" strokeWidth={1.5} />
+                  <span>Complimentary grant • ₹0 due</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  aria-label="Dismiss"
+                  className="w-8 h-8 rounded-lg bg-[#232325] hover:bg-white/[0.1] text-[#85858b] hover:text-[#ededed] transition-colors flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
               </div>
 
-              {/* Email Address (Pre-locked to verified account) */}
-              <div>
-                <label className="block text-xs font-bold text-gray-400 mb-1">SoftwareHubs Account Email</label>
-                <div className="flex items-center justify-between w-full bg-[#07090e]/60 border border-white/10 rounded-xl px-4 py-3 text-gray-300 text-sm">
-                  <span>{currentUser?.email}</span>
-                  <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">
-                    ✓ Verified
+              {/* Title */}
+              <h2 className="text-xl font-medium tracking-[-0.015em] text-[#ededed] mb-1">
+                Personal Cloud access unlocked
+              </h2>
+              <p className="text-[13px] text-[#a1a1a6] leading-relaxed mb-5">
+                You have been gifted full lifetime access to{" "}
+                <span className="text-[#ededed] font-medium">
+                  Personal Cloud {(grant.plan || "PRO").toUpperCase()}
+                </span>
+                . Complete your details below to activate your PC app credentials.
+              </p>
+
+              {errorMsg && (
+                <div className="bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] text-xs rounded-lg p-3 mb-4 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleClaim} className="space-y-4">
+                {/* Full Name */}
+                <div>
+                  <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Full name *</label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    placeholder="e.g. Alex Smith"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-[13px] placeholder-[#85858b] outline-none transition-colors"
+                  />
+                </div>
+
+                {/* Email Address (Pre-locked to verified account) */}
+                <div>
+                  <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Account email</label>
+                  <div className="flex items-center justify-between w-full bg-[#141415] border border-white/[0.08] rounded-lg px-3.5 py-2.5 text-[#a1a1a6] text-[13px]">
+                    <span className="truncate">{currentUser?.email}</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 px-2 py-0.5 rounded font-medium shrink-0">
+                      <Check className="w-3 h-3" strokeWidth={1.5} />
+                      Verified
+                    </span>
+                  </div>
+                </div>
+
+                {/* App Password for Desktop App */}
+                <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-3.5">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="text-xs font-medium text-[#ededed] flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                      <span>Create app password (for PC login) *</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="text-[11px] text-[#4f8df5] hover:text-[#ededed] font-medium transition-colors"
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    placeholder="Minimum 6 characters"
+                    className="w-full !bg-[#19191b] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-[13px] placeholder-[#85858b] outline-none transition-colors"
+                  />
+                  <span className="text-[11px] text-[#85858b] mt-1.5 block leading-relaxed">
+                    Use this password in the Personal Cloud Pro Windows app to unlock your server.
                   </span>
                 </div>
-              </div>
 
-              {/* App Password for Desktop App */}
-              <div className="bg-gradient-to-r from-indigo-950/40 to-purple-950/40 border border-indigo-500/30 rounded-2xl p-4">
-                <div className="flex justify-between items-center mb-1">
-                  <label className="block text-xs font-extrabold text-indigo-300 flex items-center gap-1.5">
-                    <span>🔑</span>
-                    <span>Create App Password (For PC Login) *</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="text-[11px] text-indigo-400 hover:text-indigo-200 font-medium"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
+                {/* Phone Number */}
+                <div>
+                  <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Phone number *</label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                    placeholder="e.g. +91 9876543210"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-[13px] placeholder-[#85858b] outline-none transition-colors"
+                  />
                 </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="Set your PC app password (min. 6 characters)"
-                  className="w-full bg-[#07090e] border border-indigo-500/40 focus:border-indigo-400 rounded-xl px-4 py-3 text-white text-sm outline-none transition"
-                />
-                <span className="text-[11px] text-indigo-200/70 mt-1.5 block leading-relaxed">
-                  👉 <b>Important:</b> You will type this password into the <b>Personal Cloud Pro</b> app on your Windows PC to unlock your server!
-                </span>
-              </div>
 
-              {/* Phone Number */}
-              <div>
-                <label className="block text-xs font-bold text-gray-400 mb-1">Phone Number (For WhatsApp / Support) *</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  placeholder="e.g. +91 9876543210"
-                  className="w-full bg-[#07090e] border border-white/10 focus:border-indigo-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition"
-                />
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:opacity-95 text-white font-black text-sm py-4 rounded-xl transition shadow-[0_0_25px_rgba(99,102,241,0.35)] mt-3 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {loading ? (
-                  <span>Claiming Complimentary License...</span>
-                ) : (
-                  <>
-                    <span>Claim Free Lifetime Access (₹0)</span>
-                    <i className="fa-solid fa-arrow-right text-xs"></i>
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-        ) : (
-          /* Success Screen */
-          <div className="text-center py-2 animate-fadeIn">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4 text-2xl">
-              ✓
+                {/* Submit Button */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors mt-2 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span>Claiming complimentary license...</span>
+                  ) : (
+                    <>
+                      <span>Claim free lifetime access (₹0)</span>
+                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </>
+                  )}
+                </button>
+              </form>
             </div>
-            <h2 className="text-2xl font-black text-white mb-1">
-              Personal Cloud Pro Unlocked!
-            </h2>
-            <p className="text-xs text-gray-300 mb-6">
-              Your free lifetime license has been permanently activated. You can now log into the desktop PC app!
-            </p>
+          ) : (
+            /* Success Screen */
+            <div className="text-center py-2">
+              <div className="w-12 h-12 rounded-xl bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 flex items-center justify-center mx-auto mb-4">
+                <Check className="w-5 h-5" strokeWidth={1.5} />
+              </div>
+              <h2 className="text-xl font-medium tracking-[-0.015em] text-[#ededed] mb-1">
+                Personal Cloud Pro unlocked
+              </h2>
+              <p className="text-[13px] text-[#a1a1a6] mb-5">
+                Your free lifetime license is active. Sign in on the desktop PC app using the credentials below.
+              </p>
 
-            <div className="bg-[#07090e] border border-white/10 rounded-2xl p-4 text-left space-y-2.5 text-xs mb-6">
-              <div className="flex justify-between items-center pb-2 border-b border-white/5">
-                <span className="text-gray-400">Desktop Login Email:</span>
-                <span className="font-mono font-bold text-white">{claimedData.email}</span>
-              </div>
-              <div className="flex justify-between items-center pb-2 border-b border-white/5">
-                <span className="text-gray-400">Desktop App Password:</span>
-                <span className="font-mono font-bold text-indigo-400">{claimedData.password}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-400">License Key:</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-emerald-400">{claimedData.key}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(claimedData.key);
-                      setCopiedKey(true);
-                      setTimeout(() => setCopiedKey(false), 2000);
-                    }}
-                    className="text-gray-400 hover:text-white text-[11px]"
-                  >
-                    {copiedKey ? "Copied!" : "Copy"}
-                  </button>
+              <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-4 text-left space-y-2.5 text-xs mb-5">
+                <div className="flex justify-between items-center pb-2 border-b border-white/[0.06]">
+                  <span className="text-[#85858b]">Desktop login email</span>
+                  <span className="font-mono text-[#ededed]">{claimedData.email}</span>
+                </div>
+                <div className="flex justify-between items-center pb-2 border-b border-white/[0.06]">
+                  <span className="text-[#85858b]">Desktop app password</span>
+                  <span className="font-mono text-[#4f8df5]">{claimedData.password}</span>
+                </div>
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-[#85858b]">License key</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[#4cc38a]">{claimedData.key}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(claimedData.key);
+                        setCopiedKey(true);
+                        setTimeout(() => setCopiedKey(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#232325] hover:bg-white/[0.1] text-[#ededed] text-[11px] border border-white/[0.08] transition-colors"
+                    >
+                      {copiedKey ? <Check className="w-3 h-3 text-[#4cc38a]" strokeWidth={1.5} /> : <Copy className="w-3 h-3" strokeWidth={1.5} />}
+                      <span>{copiedKey ? "Copied" : "Copy"}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex flex-col gap-3">
-              <a
-                href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
-                download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-bold text-sm py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2"
-              >
-                <i className="fa-solid fa-download"></i>
-                <span>Download Windows PC App (.exe)</span>
-              </a>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="w-full bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs py-3 rounded-xl transition"
-              >
-                Done
-              </button>
+              <div className="flex flex-col gap-2.5">
+                <a
+                  href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
+                  download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
+                  className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Download Windows PC app (.exe)</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="w-full h-9 bg-[#232325] hover:bg-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] font-medium text-xs rounded-lg transition-colors border border-white/[0.08]"
+                >
+                  Done
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 }

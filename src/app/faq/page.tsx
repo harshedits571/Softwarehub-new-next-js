@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { LegalLayout } from "../../components/LegalLayout";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 
 interface FaqItem {
   q: string;
@@ -46,38 +47,39 @@ export default function FaqPage() {
     <LegalLayout
       title={
         <>
-          Help <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">& FAQ</span>
+          Help <span className="text-[#4f8df5]">&amp; FAQ</span>
         </>
       }
       subtitle="Everything you need to know about Harsh Edits."
     >
-      <div className="space-y-12">
+      <div className="space-y-10">
         {/* General section */}
         <div>
-          <h2 className="text-xl font-bold text-white mb-6 px-4 border-l-4 border-indigo-600">
-            General Questions
+          <h2 className="text-lg font-medium text-[#ededed] mb-4 px-3 border-l-2 border-[#4f8df5]">
+            General questions
           </h2>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {generalFaqs.map((faq, i) => {
               const idx = i;
               const isOpen = openIdx === idx;
               return (
                 <div
                   key={idx}
-                  className="faq-item"
+                  className="bg-[#19191b] border border-white/[0.08] rounded-xl cursor-pointer transition-colors hover:border-white/[0.14]"
                   onClick={() => toggle(idx)}
                 >
-                  <div className="faq-question">
-                    <span className="text-white font-semibold text-sm">{faq.q}</span>
-                    <i
-                      className={`fa-solid fa-chevron-down text-gray-500 transition-transform ${
+                  <div className="flex items-center justify-between gap-4 p-4">
+                    <span className="text-[#ededed] font-medium text-sm">{faq.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#85858b] shrink-0 transition-transform ${
                         isOpen ? "rotate-180" : ""
                       }`}
-                    ></i>
+                      strokeWidth={1.5}
+                    />
                   </div>
                   {isOpen && (
-                    <div className="faq-answer px-4 pb-4">
-                      <p className="text-gray-400 text-xs leading-relaxed">{faq.a}</p>
+                    <div className="px-4 pb-4 pt-2 border-t border-white/[0.06]">
+                      <p className="text-[#a1a1a6] text-xs leading-relaxed">{faq.a}</p>
                     </div>
                   )}
                 </div>
@@ -88,30 +90,31 @@ export default function FaqPage() {
 
         {/* Account section */}
         <div>
-          <h2 className="text-xl font-bold text-white mb-6 px-4 border-l-4 border-purple-600">
-            Account & Payment
+          <h2 className="text-lg font-medium text-[#ededed] mb-4 px-3 border-l-2 border-[#4f8df5]">
+            Account &amp; payment
           </h2>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {accountFaqs.map((faq, i) => {
               const idx = i + generalFaqs.length;
               const isOpen = openIdx === idx;
               return (
                 <div
                   key={idx}
-                  className="faq-item"
+                  className="bg-[#19191b] border border-white/[0.08] rounded-xl cursor-pointer transition-colors hover:border-white/[0.14]"
                   onClick={() => toggle(idx)}
                 >
-                  <div className="faq-question">
-                    <span className="text-white font-semibold text-sm">{faq.q}</span>
-                    <i
-                      className={`fa-solid fa-chevron-down text-gray-500 transition-transform ${
+                  <div className="flex items-center justify-between gap-4 p-4">
+                    <span className="text-[#ededed] font-medium text-sm">{faq.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#85858b] shrink-0 transition-transform ${
                         isOpen ? "rotate-180" : ""
                       }`}
-                    ></i>
+                      strokeWidth={1.5}
+                    />
                   </div>
                   {isOpen && (
-                    <div className="faq-answer px-4 pb-4">
-                      <p className="text-gray-400 text-xs leading-relaxed">{faq.a}</p>
+                    <div className="px-4 pb-4 pt-2 border-t border-white/[0.06]">
+                      <p className="text-[#a1a1a6] text-xs leading-relaxed">{faq.a}</p>
                     </div>
                   )}
                 </div>
@@ -121,23 +124,23 @@ export default function FaqPage() {
         </div>
 
         {/* Still have questions */}
-        <div className="bg-dark-800/40 border border-white/5 text-center p-8 md:p-12 rounded-[2rem] backdrop-blur-md">
-          <h2 className="text-2xl font-bold text-white mb-2">Still have questions?</h2>
-          <p className="text-gray-400 text-xs mb-6">
-            Can't find what you're looking for? Reach out to our support team.
+        <div className="bg-[#19191b] border border-white/[0.08] text-center p-7 md:p-10 rounded-2xl">
+          <h2 className="text-xl font-medium text-[#ededed] mb-1.5">Still have questions?</h2>
+          <p className="text-[#a1a1a6] text-xs mb-5">
+            Can&apos;t find what you&apos;re looking for? Reach out to our support team.
           </p>
-          <div className="flex justify-center gap-4">
+          <div className="flex flex-wrap justify-center gap-3">
             <Link
               href="/contact"
-              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs px-8 py-3 rounded-full shadow-lg transition-all"
+              className="h-9 px-5 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-xs rounded-lg transition-colors inline-flex items-center"
             >
-              Contact Support
+              Contact support
             </Link>
             <a
               href="https://discord.gg/harshedits"
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-indigo-600/10 border border-indigo-600/30 hover:bg-indigo-600/20 text-white font-bold text-xs px-8 py-3 rounded-full transition-all"
+              className="h-9 px-5 bg-[#232325] border border-white/[0.08] hover:bg-white/[0.08] text-[#ededed] font-medium text-xs rounded-lg transition-colors inline-flex items-center"
             >
               Join Discord
             </a>

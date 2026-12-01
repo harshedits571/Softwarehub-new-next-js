@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { collection, doc, getDocs, getDoc, setDoc, addDoc, deleteDoc, query, where, Timestamp, onSnapshot } from "firebase/firestore";
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { firestore, storage } from "../../../utils/firebase";
+import { Search, X, Loader2, Send, CheckCircle2, AlertTriangle, Info, Trash2 } from "lucide-react";
 
 interface CreatorProductManagerProps {
   currentUser: any;
@@ -58,6 +59,8 @@ const CATEGORY_NAMES: Record<string, string> = {
 export default function CreatorProductManager({ currentUser }: CreatorProductManagerProps) {
   const [items, setItems] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleteConfirmItem, setDeleteConfirmItem] = useState<{ id: string; title: string; imageURL?: string; downloadLink?: string } | null>(null);
+  const [deletingItem, setDeletingItem] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
   // Modal / Form States
@@ -185,17 +188,23 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
       } else {
         setDownloadLink(url);
       }
-      alert("Product file uploaded successfully!");
+      showToast("Product file uploaded successfully.", "success");
     } catch (err: any) {
-      alert("Product file upload failed: " + err.message);
+      showToast("Product file upload failed: " + err.message, "error");
     } finally {
       setUploadingFile(false);
       setUploadProgress("");
     }
   };
 
-  const handleDelete = async (id: string, title: string, imageURL?: string, downloadLink?: string) => {
-    if (!window.confirm(`Are you sure you want to delete "${title}"?`)) return;
+  const handleDelete = (id: string, title: string, imageURL?: string, downloadLink?: string) => {
+    setDeleteConfirmItem({ id, title, imageURL, downloadLink });
+  };
+
+  const confirmDeleteItem = async () => {
+    if (!deleteConfirmItem) return;
+    const { id, title, imageURL, downloadLink } = deleteConfirmItem;
+    setDeletingItem(true);
 
     try {
       // 1. Delete associated Storage files if they belong to Firebase Storage
@@ -229,10 +238,13 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
         timestamp: Timestamp.now(),
       });
 
-      alert("Item deleted successfully.");
+      showToast("Item deleted successfully.", "success");
+      setDeleteConfirmItem(null);
     } catch (err: any) {
       console.error("Error deleting item:", err);
-      alert("Failed to delete item: " + err.message);
+      showToast("Failed to delete item: " + err.message, "error");
+    } finally {
+      setDeletingItem(false);
     }
   };
 
@@ -307,7 +319,7 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title) {
-      alert("Product Title is required.");
+      showToast("Product title is required.", "error");
       return;
     }
 
@@ -371,11 +383,11 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
         });
       }
 
-      alert("Saved successfully and sent for admin review!");
+      showToast("Saved successfully and sent for admin review.", "success");
       setIsModalOpen(false);
     } catch (err: any) {
       console.error("Error saving creator product:", err);
-      alert("Failed to save product: " + err.message);
+      showToast("Failed to save product: " + err.message, "error");
     } finally {
       setSaving(false);
     }
@@ -396,36 +408,36 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
         </button>
       </div>
 
-      <div className="flex items-center gap-4 bg-white/5 border border-white/10 rounded-2xl px-4 py-3 relative focus-within:border-indigo-500 transition-all max-w-md">
-        <i className="fa-solid fa-magnifying-glass text-gray-500 text-sm"></i>
+      <div className="flex items-center gap-3 bg-[#19191b] border border-white/[0.08] rounded-lg px-3.5 py-2.5 focus-within:border-[#4f8df5] transition-colors max-w-md">
+        <Search className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Filter your assets..."
-          className="bg-transparent border-none outline-none text-xs text-white w-full"
+          className="bg-transparent border-none outline-none text-xs text-[#ededed] placeholder-[#85858b] w-full"
         />
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-          <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-          <p className="text-xs font-semibold">Loading assets directory...</p>
+        <div className="flex flex-col items-center justify-center py-20 text-[#85858b]">
+          <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3"></div>
+          <p className="text-xs font-medium">Loading assets directory...</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items
             .filter((item) => item.Title.toLowerCase().includes(searchTerm.toLowerCase()))
             .map((item) => {
               const statusColors: Record<string, string> = {
-                approved: "bg-green-500/10 border-green-500/20 text-green-400",
-                pending: "bg-yellow-500/10 border-yellow-500/20 text-yellow-400",
-                rejected: "bg-red-500/10 border-red-500/20 text-red-400",
-                "change-requested": "bg-indigo-500/10 border-indigo-500/20 text-indigo-400",
+                approved: "bg-[#4cc38a]/15 border-[#4cc38a]/30 text-[#4cc38a]",
+                pending: "bg-[#e5a93c]/15 border-[#e5a93c]/30 text-[#e5a93c]",
+                rejected: "bg-[#e5484d]/15 border-[#e5484d]/30 text-[#e5484d]",
+                "change-requested": "bg-[#4f8df5]/15 border-[#4f8df5]/30 text-[#4f8df5]",
               };
 
               return (
-                <div key={item.id} className="glass-card hover:border-indigo-500/30 p-5 rounded-2xl flex flex-col justify-between transition-all group">
+                <div key={item.id} className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.15] p-4 rounded-xl flex flex-col justify-between transition-colors">
                   <div>
                     <div className="aspect-video w-full rounded-xl overflow-hidden border border-white/10 bg-dark-900 mb-4 relative">
                       <img src={item.ImageURL || "/assets/SM.png"} className="w-full h-full object-cover" alt="" />
@@ -480,19 +492,20 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
 
       {/* Asset Form Modal */}
       {isModalOpen && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-sm">
-          <div className="glass-card rounded-3xl w-full max-w-6xl h-full max-h-[90vh] flex flex-col relative overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[#19191b] border border-white/[0.1] rounded-2xl w-full max-w-6xl h-full max-h-[90vh] flex flex-col relative overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
             {/* Header */}
-            <div className="p-6 md:p-8 border-b border-white/10 shrink-0 flex justify-between items-center bg-[#0d0d12]/50">
-              <h3 className="text-xl font-black tracking-tight text-white">
-                {editingId ? "Modify Asset Specifications" : "Submit Creator Marketplace Listing"}
+            <div className="p-5 md:p-6 border-b border-white/[0.06] shrink-0 flex justify-between items-center bg-[#141415]">
+              <h3 className="text-lg font-medium tracking-tight text-[#ededed]">
+                {editingId ? "Modify asset specifications" : "Submit creator marketplace listing"}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
+                aria-label="Close modal"
+                className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#232325] text-[#85858b] hover:text-[#ededed] hover:bg-white/[0.1] transition-colors"
               >
-                <i className="fa-solid fa-times text-sm"></i>
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
@@ -599,7 +612,7 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
               </div>
 
               {/* Product Direct File Upload or External link */}
-              <div className="glass-card p-5 rounded-2xl space-y-4 border border-white/5">
+              <div className="bg-[#141415] p-5 rounded-xl space-y-4 border border-white/[0.08]">
                 <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Product Asset Delivery</h4>
                 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-end">
@@ -771,17 +784,58 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
                 type="submit"
                 form="asset-form"
                 disabled={saving}
-                className="bg-gradient-to-r from-brand-600 to-indigo-500 hover:from-brand-500 hover:to-indigo-400 text-white font-bold text-xs px-8 py-3 rounded-xl transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] hover:shadow-[0_0_30px_rgba(79,70,229,0.5)] active:scale-95 disabled:opacity-50 flex items-center gap-2"
+                className="h-9 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-xs px-5 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
               >
                 {saving ? (
                   <>
-                    <i className="fa-solid fa-spinner fa-spin"></i> Saving...
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} /> Saving...
                   </>
                 ) : (
                   <>
-                    <i className="fa-solid fa-paper-plane"></i> Submit for Review
+                    <Send className="w-3.5 h-3.5" strokeWidth={1.5} /> Submit for review
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmItem && typeof document !== "undefined" && createPortal(
+        <div
+          onClick={() => !deletingItem && setDeleteConfirmItem(null)}
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#19191b] border border-white/[0.1] rounded-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.65)] text-[#ededed]"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] flex items-center justify-center mb-4">
+              <Trash2 className="w-5 h-5" strokeWidth={1.5} />
+            </div>
+            <h4 className="text-base font-medium text-[#ededed] mb-1.5">Delete listing</h4>
+            <p className="text-xs text-[#a1a1a6] leading-relaxed mb-5">
+              Are you sure you want to delete <span className="text-[#ededed] font-medium">&ldquo;{deleteConfirmItem.title}&rdquo;</span>? This cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={deletingItem}
+                onClick={() => setDeleteConfirmItem(null)}
+                className="h-9 px-4 rounded-lg bg-[#232325] hover:bg-white/[0.1] text-[#ededed] text-xs font-medium border border-white/[0.08] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingItem}
+                onClick={confirmDeleteItem}
+                className="h-9 px-4 rounded-lg bg-[#e5484d] hover:bg-[#d63e43] text-white text-xs font-medium transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                {deletingItem && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />}
+                <span>{deletingItem ? "Deleting..." : "Delete listing"}</span>
               </button>
             </div>
           </div>
@@ -792,13 +846,19 @@ export default function CreatorProductManager({ currentUser }: CreatorProductMan
       {/* Toast Notifier */}
       <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-2">
         {toasts.map((t) => (
-          <div key={t.id} className={`px-4 py-3 rounded-xl text-xs font-bold shadow-lg animate-fade-in flex items-center gap-3 border ${
-            t.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-            t.type === 'error' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-            'bg-blue-500/10 text-blue-400 border-blue-500/20'
+          <div key={t.id} className={`px-4 py-3 rounded-xl text-xs font-medium shadow-2xl flex items-center gap-2.5 border backdrop-blur-md ${
+            t.type === 'success' ? 'bg-[#19191b]/95 text-[#4cc38a] border-[#4cc38a]/30' :
+            t.type === 'error' ? 'bg-[#19191b]/95 text-[#e5484d] border-[#e5484d]/30' :
+            'bg-[#19191b]/95 text-[#ededed] border-white/[0.1]'
           }`}>
-            <i className={`fa-solid ${t.type === 'success' ? 'fa-check-circle' : t.type === 'error' ? 'fa-triangle-exclamation' : 'fa-info-circle'}`}></i>
-            {t.msg}
+            {t.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            ) : t.type === 'error' ? (
+              <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            ) : (
+              <Info className="w-4 h-4 text-[#4f8df5] shrink-0" strokeWidth={1.5} />
+            )}
+            <span>{t.msg}</span>
           </div>
         ))}
       </div>

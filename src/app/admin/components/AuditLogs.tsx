@@ -20,7 +20,10 @@ export default function AuditLogs() {
   const loadLogs = async () => {
     setLoading(true);
     try {
-      const q = query(collection(firestore, "auditLogs"), orderBy("timestamp", "desc"));
+      const q = query(
+        collection(firestore, "auditLogs"),
+        orderBy("timestamp", "desc")
+      );
       const snap = await getDocs(q);
       const list: LogEntry[] = [];
       snap.forEach((docSnap) => {
@@ -64,66 +67,74 @@ export default function AuditLogs() {
   );
 
   const getActionColor = (action: string) => {
-    if (action === "Added Item") return "text-emerald-400";
-    if (action === "Edited Item") return "text-amber-400";
-    if (action === "Deleted Item") return "text-red-400";
-    return "text-blue-400";
+    if (action === "Added Item") return "text-[#4cc38a]";
+    if (action === "Edited Item") return "text-[#e5a93c]";
+    if (action === "Deleted Item") return "text-[#e5484d]";
+    return "text-[#4f8df5]";
   };
 
   return (
-    <div className="space-y-6 text-white animate-fade-in">
+    <div className="space-y-6 text-[#ededed]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Activity Log</h2>
-          <p className="text-gray-400 text-xs mt-1">Audit trail of admin changes</p>
+          <h2 className="text-xl font-medium tracking-[-0.01em]">
+            Activity log
+          </h2>
+          <p className="text-[#a1a1a6] text-xs mt-1">
+            Audit trail of administrative changes
+          </p>
         </div>
         <input
           type="text"
-          placeholder="Search activity..."
+          placeholder="Search activity"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="bg-dark-900 border border-white/5 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-indigo-500 w-48 md:w-64"
+          className="!bg-[#19191b] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs text-[#ededed] focus:!border-[#4f8df5] w-full md:w-64"
         />
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-          <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-          <p className="text-xs font-semibold">Loading logs...</p>
-        </div>
+        <div className="h-64 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer" />
       ) : (
-        <div className="glass-card rounded-2xl overflow-hidden">
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/5 bg-white/5 text-gray-400 text-[10px] uppercase font-bold tracking-wider">
-                  <th className="px-6 py-4">Timestamp</th>
-                  <th className="px-6 py-4">Admin Email</th>
-                  <th className="px-6 py-4">Action</th>
-                  <th className="px-6 py-4">Collection</th>
-                  <th className="px-6 py-4">Item Name</th>
+                <tr className="border-b border-white/[0.08] bg-[#0f0f10] text-[#85858b] text-xs">
+                  <th className="px-5 py-3 font-medium">Timestamp</th>
+                  <th className="px-5 py-3 font-medium">Admin</th>
+                  <th className="px-5 py-3 font-medium">Action</th>
+                  <th className="px-5 py-3 font-medium">Collection</th>
+                  <th className="px-5 py-3 font-medium">Item</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs">
+              <tbody className="divide-y divide-white/[0.06] text-xs">
                 {filteredLogs.length > 0 ? (
                   filteredLogs.map((log, idx) => (
-                    <tr key={idx} className="hover:bg-white/2 transition-colors">
-                      <td className="px-6 py-4 font-mono text-gray-500">
+                    <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="px-5 py-3.5 font-mono text-[#85858b] tabular-nums whitespace-nowrap">
                         {log.timestamp ? new Date(log.timestamp).toLocaleString() : "N/A"}
                       </td>
-                      <td className="px-6 py-4 font-semibold text-white">{log.adminEmail}</td>
-                      <td className={`px-6 py-4 font-bold ${getActionColor(log.action)}`}>
+                      <td className="px-5 py-3.5 font-medium text-[#ededed]">
+                        {log.adminEmail}
+                      </td>
+                      <td className={`px-5 py-3.5 font-medium ${getActionColor(log.action)}`}>
                         {log.action}
                       </td>
-                      <td className="px-6 py-4 text-indigo-400">{log.collection}</td>
-                      <td className="px-6 py-4 text-gray-300 truncate max-w-xs" title={log.itemName}>
+                      <td className="px-5 py-3.5 font-mono text-[#a1a1a6]">
+                        {log.collection}
+                      </td>
+                      <td
+                        className="px-5 py-3.5 text-[#a1a1a6] truncate max-w-xs"
+                        title={log.itemName}
+                      >
                         {log.itemName}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan={5} className="px-5 py-12 text-center text-[#85858b]">
                       No activity logs found.
                     </td>
                   </tr>

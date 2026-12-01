@@ -8,12 +8,12 @@ export default function PrivacyPage() {
     <LegalLayout
       title={
         <>
-          Privacy <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Policy</span>
+          Privacy <span className="text-[#4f8df5]">Policy</span>
         </>
       }
       subtitle="Last Updated: May 2026"
     >
-      <div className="bg-dark-800/40 p-8 md:p-12 rounded-[2rem] border border-white/5 space-y-8 backdrop-blur-md text-sm md:text-base leading-relaxed text-gray-300">
+      <div className="bg-[#19191b] p-6 md:p-10 rounded-2xl border border-white/[0.08] space-y-6 text-sm leading-relaxed text-[#a1a1a6]">
         <p className="font-light">At Harsh Edits, we value your privacy and are committed to protecting your personal data.</p>
 
         <div>

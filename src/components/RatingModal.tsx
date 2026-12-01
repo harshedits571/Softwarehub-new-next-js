@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { collection, addDoc, Timestamp } from "firebase/firestore";
 import { firestore } from "../utils/firebase";
 import { useAuth } from "../context/AuthContext";
+import { motion, AnimatePresence } from "framer-motion";
+import { Star, X } from "lucide-react";
 
 interface RatingModalProps {
   isOpen: boolean;
@@ -29,8 +31,6 @@ export const RatingModal: React.FC<RatingModalProps> = ({
   const [feedback, setFeedback] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,81 +63,111 @@ export const RatingModal: React.FC<RatingModalProps> = ({
       const ratingsCol = collection(firestore, "productReviews");
       await addDoc(ratingsCol, ratingData);
 
-      onToast("Thank you for your feedback!", "success");
+      onToast("Rating submitted", "success");
       setRating(0);
       setFeedback("");
       setError(false);
       onClose();
     } catch (err) {
       console.error("Rating submission failed:", err);
-      onToast("Failed to save rating. Please try again.", "error");
+      onToast("Failed to save rating", "error");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="custom-modal active">
-      <div className="custom-modal-card relative text-center bg-[#0f0f15]">
-        <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 bg-gradient-to-tr from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg">
-            <i className="fa-solid fa-star text-2xl text-white"></i>
-          </div>
-        </div>
-
-        <h3 className="text-xl font-bold text-white mb-2 tracking-tight">How was your download?</h3>
-        <p className="text-gray-500 text-xs mb-6 leading-relaxed px-4">
-          Your feedback helps us maintain the quality of{" "}
-          <span className="text-brand-400 font-bold">{itemTitle}</span>.
-        </p>
-
-        {/* Star Rating buttons */}
-        <div className="flex items-center justify-center gap-3 mb-6">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type="button"
-              className="star-btn group"
-              onClick={() => {
-                setRating(star);
-                setError(false);
-              }}
-            >
-              <i
-                className={`fa-solid fa-star text-3xl transition-colors ${
-                  star <= rating
-                    ? "text-yellow-500 active"
-                    : "text-gray-700 group-hover:text-yellow-500/50"
-                }`}
-              ></i>
-            </button>
-          ))}
-        </div>
-
-        {error && (
-          <p className="text-red-500 text-[10px] mb-4">Please select a rating to continue.</p>
-        )}
-
-        <div className="mb-6">
-          <textarea
-            value={feedback}
-            onChange={(e) => setFeedback(e.target.value)}
-            placeholder="Write a short review (Optional)..."
-            className="w-full bg-dark-900 border border-white/10 rounded-xl p-3 text-white text-xs focus:ring-1 focus:ring-brand-500 outline-none resize-none h-20 placeholder-gray-600"
-          ></textarea>
-        </div>
-
-        <button
-          onClick={handleSubmit}
-          disabled={submitting}
-          className="w-full bg-brand-500 hover:bg-brand-400 text-white font-bold py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-xs"
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+          onClick={onClose}
         >
-          {submitting ? "SUBMITTING..." : "SUBMIT RATING"}
-        </button>
-        <p className="text-[9px] text-gray-600 mt-5 uppercase tracking-widest font-bold">
-          Feedback is required for transparency
-        </p>
-      </div>
-    </div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] relative text-center bg-[#19191b] border border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-[0_24px_48px_rgba(0,0,0,0.6)]"
+          >
+            <button
+              onClick={onClose}
+              aria-label="Close modal"
+              className="absolute top-4 right-4 text-[#85858b] hover:text-[#ededed] transition-colors"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+
+            <div className="w-12 h-12 bg-[#232325] border border-white/[0.08] rounded-xl flex items-center justify-center mx-auto mb-5 text-[#e5a93c]">
+              <Star className="w-5 h-5" strokeWidth={1.5} fill="currentColor" />
+            </div>
+
+            <h3 className="text-lg font-medium text-[#ededed] mb-1.5 tracking-[-0.01em]">
+              Rate your download
+            </h3>
+            <p className="text-[#a1a1a6] text-xs mb-6 leading-relaxed px-2">
+              Share your experience with{" "}
+              <span className="text-[#ededed] font-medium">{itemTitle}</span>.
+            </p>
+
+            {/* Star Rating buttons */}
+            <div className="flex items-center justify-center gap-2.5 mb-5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <motion.button
+                  key={star}
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={() => {
+                    setRating(star);
+                    setError(false);
+                  }}
+                  className="p-1"
+                  aria-label={`Rate ${star} stars`}
+                >
+                  <Star
+                    className={`w-7 h-7 transition-colors ${
+                      star <= rating
+                        ? "text-[#e5a93c]"
+                        : "text-[#2c2c30] hover:text-[#e5a93c]/60"
+                    }`}
+                    strokeWidth={1.5}
+                    fill={star <= rating ? "currentColor" : "none"}
+                  />
+                </motion.button>
+              ))}
+            </div>
+
+            {error && (
+              <p className="text-[#e5484d] text-xs mb-4">
+                Select a star rating to continue.
+              </p>
+            )}
+
+            <div className="mb-5">
+              <textarea
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                placeholder="Write a short review (optional)"
+                className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg p-3 text-[#ededed] text-xs focus:!border-[#4f8df5] resize-none h-20 placeholder-[#85858b]"
+              />
+            </div>
+
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs"
+            >
+              {submitting ? "Submitting..." : "Submit rating"}
+            </motion.button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

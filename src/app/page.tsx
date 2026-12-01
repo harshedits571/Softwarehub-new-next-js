@@ -10,6 +10,7 @@ import { PersonalCloudView } from "../components/PersonalCloudView";
 import { Hero } from "../components/Hero";
 import { BannerCarousel } from "../components/BannerCarousel";
 import { CatalogGrid } from "../components/CatalogGrid";
+import { CatalogCard } from "../components/CatalogCard";
 import { ProductDrawer, ResourceItem } from "../components/ProductDrawer";
 import { CheckoutModal } from "../components/CheckoutModal";
 import { TrialModal } from "../components/TrialModal";
@@ -18,8 +19,68 @@ import { RatingModal } from "../components/RatingModal";
 import { BrokenLinkModal } from "../components/BrokenLinkModal";
 import Link from "next/link";
 import ScrollReveal from "../components/ScrollReveal";
-import { CountUp, Marquee } from "../components/AnimatedElements";
+import { Marquee } from "../components/AnimatedElements";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import {
+  Menu,
+  ArrowRight,
+  CheckCheck,
+  Gauge,
+  Download,
+  HeartCrack,
+  X,
+  LogOut,
+  CheckCircle2,
+  XCircle,
+  Info,
+  Search,
+} from "lucide-react";
+
+const PIPELINE_STEPS = [
+  {
+    id: "quality",
+    title: "Curated quality",
+    desc: "Every preset, plugin, and script is tested before being listed in the catalog.",
+    icon: CheckCheck,
+    badge: "SHA-256 OK",
+    badgeTone: "text-[#4cc38a]",
+    rows: [
+      { label: "Target host", value: "After Effects / Premiere Pro", tone: "text-[#ededed]" },
+      { label: "Build check", value: "Clean render verified", tone: "text-[#4cc38a]" },
+      { label: "Dependencies", value: "Zero external bloat", tone: "text-[#a1a1a6]" },
+      { label: "Release channel", value: "Production stable", tone: "text-[#ededed]" },
+    ],
+  },
+  {
+    id: "speed",
+    title: "Workflow speed",
+    desc: "Automation scripts and ready-to-drop assets remove repetitive timeline work.",
+    icon: Gauge,
+    badge: "CEP 12 / JSX",
+    badgeTone: "text-[#4f8df5]",
+    rows: [
+      { label: "Execution", value: "Single-click panel action", tone: "text-[#ededed]" },
+      { label: "Keyframe preset", value: "Bezier & expression ready", tone: "text-[#a1a1a6]" },
+      { label: "Asset format", value: "ProRes 4444 + Alpha", tone: "text-[#4f8df5]" },
+      { label: "Timeline overhead", value: "GPU accelerated", tone: "text-[#ededed]" },
+    ],
+  },
+  {
+    id: "install",
+    title: "Direct installation",
+    desc: "Download pre-configured packages directly into your editing environment.",
+    icon: Download,
+    badge: "WIN / MAC",
+    badgeTone: "text-[#ededed]",
+    rows: [
+      { label: "Install path", value: "/Plug-ins/HarshEdits", tone: "text-[#a1a1a6]" },
+      { label: "License check", value: "Instant activation", tone: "text-[#4f8df5]" },
+      { label: "Cloud sync", value: "Personal Cloud ready", tone: "text-[#ededed]" },
+      { label: "Updates", value: "Versioned builds included", tone: "text-[#4cc38a]" },
+    ],
+  },
+];
 
 interface Toast {
   id: string;
@@ -34,10 +95,21 @@ export default function Dashboard() {
 
   const [activeTab, setActiveTab] = useState("home");
   const [searchQuery, setSearchQuery] = useState("");
+  const [topSearchFocused, setTopSearchFocused] = useState(false);
+  const [allCatalogLoaded, setAllCatalogLoaded] = useState(false);
+  const [loadingSearchCatalog, setLoadingSearchCatalog] = useState(false);
   const [favorites, setFavorites] = useState<Record<string, any>>({});
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [showPreloader, setShowPreloader] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activePipelineStep, setActivePipelineStep] = useState(0);
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 240,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   // Modal / Drawer States
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -74,7 +146,7 @@ export default function Dashboard() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setShowPreloader(false);
-    }, 800);
+    }, 450);
     return () => clearTimeout(timer);
   }, []);
 
@@ -161,6 +233,59 @@ export default function Dashboard() {
       }
     }
   }, [activeTab]);
+
+  // Load all approved categories once when user searches so search is 100% universal
+  const ensureAllCatalogLoaded = async () => {
+    if (allCatalogLoaded || loadingSearchCatalog) return;
+    setLoadingSearchCatalog(true);
+    try {
+      const q = query(
+        collection(firestore, "products"),
+        where("status", "==", "approved")
+      );
+      const snap = await getDocs(q);
+      const grouped: Record<string, any[]> = {
+        adobeSoftware: [],
+        plugins: [],
+        scripts: [],
+        assets: [],
+        utilities: [],
+        courses: [],
+        creator_product: [],
+      };
+      snap.forEach((docSnap) => {
+        const data = docSnap.data();
+        const cat = data.Category || "";
+        const item = { id: docSnap.id, ...data };
+        if (grouped[cat]) {
+          grouped[cat].push(item);
+        } else if (data.ownerUid || data.creatorId) {
+          grouped.creator_product.push(item);
+        }
+      });
+      setAppData((prev: any) => ({
+        ...prev,
+        adobeSoftware: grouped.adobeSoftware,
+        plugins: grouped.plugins,
+        scripts: grouped.scripts,
+        assets: grouped.assets,
+        utilities: grouped.utilities,
+        courses: grouped.courses,
+        creator_product: grouped.creator_product,
+      }));
+      setAllCatalogLoaded(true);
+    } catch (err) {
+      console.error("Failed to load full catalog for universal search:", err);
+    } finally {
+      setLoadingSearchCatalog(false);
+    }
+  };
+
+  useEffect(() => {
+    if (searchQuery.trim() !== "" && !allCatalogLoaded) {
+      ensureAllCatalogLoaded();
+    }
+  }, [searchQuery, allCatalogLoaded]);
 
   // Fetch Category Data Based on Active Tab
   useEffect(() => {
@@ -389,24 +514,74 @@ export default function Dashboard() {
     setSelectedCollection(null);
   };
 
+  const universalProducts = [
+    ...(appData.adobeSoftware || []).map((i: any) => ({ ...i, _sectionLabel: "Software" })),
+    ...(appData.plugins || []).map((i: any) => ({ ...i, _sectionLabel: "Plugins" })),
+    ...(appData.scripts || []).map((i: any) => ({ ...i, _sectionLabel: "Scripts" })),
+    ...(appData.assets || []).map((i: any) => ({ ...i, _sectionLabel: "Assets" })),
+    ...(appData.utilities || []).map((i: any) => ({ ...i, _sectionLabel: "Utilities" })),
+    ...(appData.courses || []).map((i: any) => ({ ...i, _sectionLabel: "Courses" })),
+    ...(appData.creator_product || []).map((i: any) => ({ ...i, _sectionLabel: "Community" })),
+  ];
+
+  const trimmedTopSearch = searchQuery.trim().toLowerCase();
+  const topSearchMatches =
+    trimmedTopSearch === ""
+      ? []
+      : universalProducts
+          .filter((p: any) => {
+            const title = (p.Title || p.title || "").toLowerCase();
+            const desc = (p.Description || p.description || "").toLowerCase();
+            const cat = (p._sectionLabel || p.Category || "").toLowerCase();
+            const compat = Array.isArray(p.compatibleWith) ? p.compatibleWith.join(" ").toLowerCase() : "";
+            return (
+              title.includes(trimmedTopSearch) ||
+              desc.includes(trimmedTopSearch) ||
+              cat.includes(trimmedTopSearch) ||
+              compat.includes(trimmedTopSearch)
+            );
+          })
+          .slice(0, 8);
+
+  const activeViewKey = searchQuery.trim()
+    ? "search"
+    : activeTab;
+
+  const currentPipeline = PIPELINE_STEPS[activePipelineStep] || PIPELINE_STEPS[0];
+
   return (
     <>
+      {/* Top Scroll Progress Bar */}
+      <motion.div
+        style={{ scaleX: smoothProgress }}
+        className="fixed top-0 left-0 right-0 h-[2px] bg-[#4f8df5] origin-left z-[9999] pointer-events-none"
+      />
+
       {/* Preloader */}
-      {showPreloader && (
-        <div id="preloader">
-          <h1 className="text-5xl md:text-6xl font-bold tracking-normal text-white mb-6 animate-pulse">
-            Harsh<span className="text-brand-500">Edits</span>
-          </h1>
-          <img
-            src="/load.gif"
-            alt="Loading..."
-            className="w-24 md:w-32 object-contain mb-6 rounded-full shadow-lg shadow-brand-500/20"
-          />
-          <p className="text-sm font-semibold tracking-widest uppercase text-brand-500 animate-pulse">
-            Loading...
-          </p>
-        </div>
-      )}
+      <AnimatePresence>
+        {showPreloader && (
+          <motion.div
+            id="preloader"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] } }}
+          >
+            <div className="flex items-center gap-2.5 mb-4">
+              <span className="w-2 h-2 rounded-full bg-[#4f8df5]" />
+              <span className="text-xl font-medium tracking-[-0.01em] text-[#ededed]">
+                HarshEdits
+              </span>
+            </div>
+            <div className="w-36 h-[2px] bg-white/[0.08] rounded-full overflow-hidden">
+              <motion.div
+                initial={{ x: "-100%" }}
+                animate={{ x: "0%" }}
+                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full h-full bg-[#4f8df5]"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Layout */}
       <div className="app-layout">
@@ -418,74 +593,125 @@ export default function Dashboard() {
           onOpenProfile={() => setIsProfileOpen(true)}
           isMobileMenuOpen={isMobileMenuOpen}
           setIsMobileMenuOpen={setIsMobileMenuOpen}
-          allProducts={[
-            ...(appData.adobeSoftware || []),
-            ...(appData.plugins || []),
-            ...(appData.scripts || []),
-            ...(appData.assets || []),
-            ...(appData.utilities || []),
-            ...(appData.courses || []),
-            ...(appData.creator_product || [])
-          ]}
+          allProducts={universalProducts}
         />
 
         {/* Main Panel */}
-        <div className="main-viewport pt-4 lg:pt-8">
+        <div className="main-viewport">
           {/* Top Controls bar (Sticky on Mobile) */}
-          <div className="sticky top-0 lg:relative z-30 flex items-center justify-between gap-4 mb-8 lg:mb-12 py-4 lg:py-0 bg-[#07070a]/90 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-white/5 lg:border-none -mx-6 px-6 lg:mx-0 lg:px-0">
-            <div className="flex items-center gap-2 lg:hidden">
-              <button 
-                className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-white/5 active:scale-95 transition-all"
+          <div className="sticky top-0 lg:relative z-30 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 mb-6 lg:mb-8 py-3 lg:py-0 bg-[#141415]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-white/[0.08] lg:border-none -mx-4 px-4 lg:mx-0 lg:px-0">
+            <div className="flex items-center gap-2.5 lg:hidden shrink-0">
+              <button
+                className="text-[#a1a1a6] hover:text-[#ededed] p-2 rounded-lg hover:bg-[#232325] transition-colors active:scale-95"
                 onClick={() => setIsMobileMenuOpen(true)}
+                aria-label="Open menu"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
+                <Menu className="w-5 h-5" strokeWidth={1.5} />
               </button>
-              <span className="text-base font-black text-white tracking-normal select-none">
-                Harsh<span className="text-brand-500">Edits</span>
+              <span className="text-[15px] font-medium text-[#ededed] select-none">
+                HarshEdits
               </span>
             </div>
-            
-            {!userProfile?.isPaid && !userProfile?.purchased?.["PRO_BUNDLE"] && userProfile?.role !== "admin" && userProfile?.role !== "sub-admin" && userProfile?.role !== "creator" ? (
-              <button
-                onClick={() => {
-                  if (!currentUser) {
-                    showToast("Please log in or sign up first to get Pro Access.", "info");
-                    router.push("/auth?redirect=/");
-                    return;
-                  }
-                  setCheckoutItem({
-                    id: null,
-                    title: "Pro Membership",
-                    amount: pricing.activePrice,
-                  });
-                  setIsCheckoutOpen(true);
-                }}
-                className="premium-button font-bold px-6 py-2 rounded-xl transition-all shadow-lg text-xs relative overflow-hidden group ml-auto"
-              >
-                <span className="relative z-10 flex items-center gap-2">
-                  <i className="fa-solid fa-crown text-[10px]"></i>
-                  Get Pro Access
-                </span>
-              </button>
-            ) : (
-              <button className="bg-white/5 border border-yellow-500/30 text-yellow-400 font-bold px-6 py-2 rounded-xl text-xs flex items-center gap-2 cursor-default ml-auto">
-                <i className="fa-solid fa-crown text-[10px]"></i>
-                Pro Member
-              </button>
-            )}
-          </div>
 
-          {/* Home / Landing Page Section */}
-          {activeTab === "home" && (
-            <div className="flex flex-col gap-12 lg:gap-24 pb-24">
-              
-              {/* Premium Hero with Reveal */}
-              <ScrollReveal direction="up">
-                <Hero
-                  onExploreClick={() => document.getElementById("search-input")?.focus()}
-                  onPremiumClick={() => {
+            {/* Universal Cross-Tab Search Bar */}
+            <div className="relative order-3 sm:order-2 w-full sm:flex-1 sm:max-w-md">
+              <Search
+                className="w-3.5 h-3.5 text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-20"
+                strokeWidth={1.5}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onFocus={() => {
+                  setTopSearchFocused(true);
+                  ensureAllCatalogLoaded();
+                }}
+                onBlur={() => setTimeout(() => setTopSearchFocused(false), 160)}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setSearchQuery("");
+                    setTopSearchFocused(false);
+                  } else if (e.key === "Enter" && topSearchMatches.length > 0 && topSearchFocused) {
+                    setTopSearchFocused(false);
+                    const first = topSearchMatches[0];
+                    setSearchQuery("");
+                    router.push(`/products/${first.id}`);
+                  }
+                }}
+                placeholder="Search across Software, Plugins, Scripts, Assets..."
+                className="w-full h-9 !bg-[#19191b] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg !pl-8 !pr-8 text-xs text-[#ededed] placeholder:text-[#85858b] transition-colors outline-none"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#85858b] hover:text-[#ededed] p-0.5 z-20"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+              ) : null}
+
+              {/* Universal Quick-Jump Results Dropdown */}
+              <AnimatePresence>
+                {topSearchFocused && topSearchMatches.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute top-full left-0 right-0 mt-1.5 bg-[#19191b] border border-white/[0.1] rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.65)] z-50 max-h-80 overflow-y-auto custom-scrollbar"
+                  >
+                    {topSearchMatches.map((item: any) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setTopSearchFocused(false);
+                          setSearchQuery("");
+                          router.push(`/products/${item.id}`);
+                        }}
+                        className="w-full text-left flex items-center gap-3 px-3.5 py-2.5 hover:bg-[#232325] transition-colors border-b border-white/[0.06] last:border-0"
+                      >
+                        <div className="w-8 h-8 rounded-md shrink-0 bg-[#141415] border border-white/[0.06] overflow-hidden flex items-center justify-center text-[10px] font-mono text-[#85858b]">
+                          {item.ThumbnailUrl || item.ImageURL || item.image ? (
+                            <img
+                              src={item.ThumbnailUrl || item.ImageURL || item.image}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            (item.Title || item.title || "R").slice(0, 2).toUpperCase()
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs text-[#ededed] font-medium truncate">
+                            {item.Title || item.title || "Resource"}
+                          </p>
+                          <p className="text-[11px] font-mono text-[#85858b] truncate">
+                            {item._sectionLabel || item.Category || "Catalog"}
+                          </p>
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#85858b] shrink-0" strokeWidth={1.5} />
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="order-2 sm:order-3 shrink-0 ml-auto sm:ml-0">
+              {!userProfile?.isPaid && !userProfile?.purchased?.["PRO_BUNDLE"] && userProfile?.role !== "admin" && userProfile?.role !== "sub-admin" && userProfile?.role !== "creator" ? (
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    if (!currentUser) {
+                      showToast("Please log in or sign up first to get Pro Access.", "info");
+                      router.push("/auth?redirect=/");
+                      return;
+                    }
                     setCheckoutItem({
                       id: null,
                       title: "Pro Membership",
@@ -493,251 +719,343 @@ export default function Dashboard() {
                     });
                     setIsCheckoutOpen(true);
                   }}
-                />
-              </ScrollReveal>
+                  className="h-9 px-3.5 sm:px-4 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-xs font-medium transition-colors"
+                >
+                  Pro membership
+                </motion.button>
+              ) : (
+                <span className="h-9 px-3 rounded-lg bg-[#19191b] border border-white/[0.08] text-[#ededed] font-mono text-xs inline-flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+                  Pro member
+                </span>
+              )}
+            </div>
+          </div>
 
-              {/* Infinite Marquee */}
-              <ScrollReveal delay={0.2}>
-                <Marquee />
-              </ScrollReveal>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeViewKey}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Home / Landing Page Section */}
+              {activeTab === "home" && !searchQuery.trim() && (
+                <div className="flex flex-col gap-16 lg:gap-20 pb-20">
+                  {/* Hero */}
+                  <Hero
+                    onExploreClick={() => document.getElementById("search-input")?.focus()}
+                    onSelectCategory={(tab) => setActiveTab(tab)}
+                    onPremiumClick={() => {
+                      setCheckoutItem({
+                        id: null,
+                        title: "Pro Membership",
+                        amount: pricing.activePrice,
+                      });
+                      setIsCheckoutOpen(true);
+                    }}
+                  />
 
-              {/* Trending Arsenal Gallery */}
-              <ScrollReveal className="container mx-auto px-6 max-w-6xl mt-8">
-                <div className="flex flex-col md:flex-row items-end justify-between mb-8 gap-4">
-                  <div>
-                    <h2 className="text-3xl md:text-4xl font-black text-white mb-2">Trending Arsenal</h2>
-                    <p className="text-gray-400 text-sm">The most downloaded premium tools this week.</p>
-                  </div>
-                  <button 
-                    onClick={() => setActiveTab("software")}
-                    className="text-brand-500 hover:text-brand-400 text-sm font-bold flex items-center gap-2 group"
-                  >
-                    View All Catalog <i className="fa-solid fa-arrow-right transition-transform group-hover:translate-x-1"></i>
-                  </button>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {(appData.trending || []).map((item: any) => {
-                    const img = item.ImageURL || item.image || item.imageUrls?.[0] || "";
-                    const category = item.Category || "Asset";
-                    
-                    let bgCol = "bg-blue-500/20";
-                    let textCol = "bg-blue-500";
-                    if(category === "plugins") { bgCol = "bg-brand-500/20"; textCol = "bg-brand-500 text-black"; }
-                    if(category === "scripts") { bgCol = "bg-purple-500/20"; textCol = "bg-purple-500 text-white"; }
-                    if(category === "adobeSoftware") { bgCol = "bg-red-500/20"; textCol = "bg-red-500 text-white"; }
+                  {/* Compatibility Strip */}
+                  <ScrollReveal delay={0.05}>
+                    <Marquee />
+                  </ScrollReveal>
 
-                    return (
-                      <div 
-                        key={item.id} 
-                        className="group relative rounded-3xl overflow-hidden bg-[#111] border border-white/5 aspect-[4/3] cursor-pointer shadow-lg" 
-                        onClick={() => handleItemClick(category, item.id)}
-                      >
-                        {img && <img src={img} alt={item.Title} className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-40 transition-opacity" />}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent z-10 pointer-events-none"></div>
-                        <div className={`absolute inset-0 ${bgCol} opacity-0 group-hover:opacity-100 transition-opacity z-10`}></div>
-                        <div className="absolute bottom-0 left-0 p-6 z-20 w-full transform translate-y-4 group-hover:translate-y-0 transition-transform">
-                          <div className="flex items-center gap-2 mb-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <span className={`${textCol} text-[10px] font-black uppercase px-2 py-1 rounded-sm shadow-lg`}>{category.replace("adobeSoftware", "Software")}</span>
-                          </div>
-                          <h3 className="text-xl font-black text-white mb-1 line-clamp-1 group-hover:text-brand-400 transition-colors">{item.Title || item.title}</h3>
-                          <p className="text-gray-400 text-xs line-clamp-2">{item.Description || item.description || "Premium editing resource."}</p>
-                        </div>
+                  {/* Trending Resources */}
+                  <ScrollReveal className="max-w-6xl mx-auto w-full">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-4 border-b border-white/[0.08] pb-4">
+                      <div>
+                        <h2 className="text-2xl sm:text-3xl font-medium text-[#ededed] tracking-[-0.01em] mb-1">
+                          Trending this week
+                        </h2>
+                        <p className="text-sm text-[#a1a1a6]">
+                          Most downloaded tools and presets
+                        </p>
                       </div>
-                    )
-                  })}
-                  
-                  {(!appData.trending || appData.trending.length === 0) && (
-                    <div className="col-span-3 text-center py-20 text-gray-500">
-                      <div className="w-8 h-8 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4"></div>
-                      <span className="text-xs font-bold uppercase tracking-widest">Loading arsenal...</span>
+                      <button
+                        onClick={() => setActiveTab("software")}
+                        className="text-[#a1a1a6] hover:text-[#ededed] text-sm font-medium inline-flex items-center gap-1.5 transition-colors shrink-0 group"
+                      >
+                        <span>View catalog</span>
+                        <ArrowRight
+                          className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                          strokeWidth={1.5}
+                        />
+                      </button>
                     </div>
-                  )}
-                </div>
-              </ScrollReveal>
 
-              {/* Banners & Featured Content */}
-              <ScrollReveal>
-                <BannerCarousel
-                  banners={appData.banners}
-                  settings={appData.carouselSettings}
-                />
-              </ScrollReveal>
-
-              {/* Creator Spotlight */}
-              <ScrollReveal className="w-full bg-[#050505] border-y border-white/5 py-24 relative overflow-hidden mt-12">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-brand-500/10 blur-[100px] pointer-events-none rounded-full"></div>
-                
-                <div className="container mx-auto px-6 max-w-6xl relative z-10">
-                  <div className="text-center mb-16">
-                    <span className="text-brand-500 text-xs font-black tracking-widest uppercase mb-4 block">The Community</span>
-                    <h2 className="text-3xl md:text-5xl font-black text-white mb-4">Verified Creators</h2>
-                    <p className="text-gray-400 text-sm max-w-2xl mx-auto">
-                      HarshEdits is powered by industry professionals. Discover storefronts from top-tier editors producing exclusive assets.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap justify-center gap-12 md:gap-24 mb-12">
-                    {(appData.featuredCreators || []).map((creator: any, idx: number) => {
-                      const details = creator.creatorDetails || {};
-                      const displayName = details.displayName || creator.name || "Anonymous Creator";
-                      const bio = details.bio || "Verified marketplace merchant.";
-                      const avatar = details.avatarUrl || "";
-                      const initials = displayName.substring(0, 2).toUpperCase();
-
-                      // Cycle through 3 different styling themes
-                      let theme = { outer: "from-brand-500 to-purple-600 shadow-brand-500/20", inner: "text-brand-500" };
-                      let translate = "";
-                      if (idx === 1) {
-                        theme = { outer: "from-blue-500 to-brand-500 shadow-blue-500/20", inner: "text-blue-500" };
-                        translate = "md:-translate-y-4";
-                      } else if (idx === 2) {
-                        theme = { outer: "from-purple-500 to-pink-500 shadow-purple-500/20", inner: "text-purple-500" };
-                      }
-
-                      return (
-                        <div key={creator.id} className="flex flex-col items-center text-center max-w-[200px]">
-                          <Link href={`/creator/${creator.id}`} className={`w-${idx === 1 ? '32 h-32' : '24 h-24'} rounded-full bg-gradient-to-tr ${theme.outer} p-1 mb-4 shadow-lg transform ${translate} hover:scale-105 transition-transform`}>
-                            <div className="w-full h-full bg-[#111] rounded-full border-2 border-black flex items-center justify-center font-bold overflow-hidden text-2xl">
-                              {avatar ? (
-                                <img src={avatar} alt={displayName} className="w-full h-full object-cover" />
-                              ) : (
-                                <span className={theme.inner}>{initials}</span>
-                              )}
-                            </div>
-                          </Link>
-                          <Link href={`/creator/${creator.id}`} className="hover:text-brand-400 transition-colors">
-                            <h3 className={`${idx === 1 ? 'text-xl font-black' : 'text-lg font-bold'} text-white mb-1`}>{displayName}</h3>
-                          </Link>
-                          <p className={`${idx === 1 ? 'text-sm' : 'text-xs'} text-gray-500 line-clamp-2`}>{bio}</p>
-                        </div>
-                      );
-                    })}
-                    
-                    {(!appData.featuredCreators || appData.featuredCreators.length === 0) && (
-                      <div className="w-full text-center py-10 text-gray-500">
-                        Loading featured creators...
+                    {appData.trending && appData.trending.length > 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {appData.trending.map((rawItem: any, idx: number) => {
+                          const category = rawItem.Category || "assets";
+                          const normalized: ResourceItem = {
+                            ...rawItem,
+                            id: rawItem.id,
+                            Title: rawItem.Title || rawItem.title || "Resource",
+                            Description: rawItem.Description || rawItem.description,
+                            ImageURL: rawItem.ImageURL || rawItem.image || rawItem.imageUrls?.[0],
+                          };
+                          return (
+                            <CatalogCard
+                              key={rawItem.id}
+                              item={normalized}
+                              index={idx}
+                              collectionName={category}
+                              currency={pricing.currency}
+                              isFavorite={!!favorites[rawItem.id]}
+                              onToggleFavorite={() =>
+                                handleToggleFavorite(rawItem.id, normalized, category)
+                              }
+                              onClick={() => handleItemClick(category, rawItem.id)}
+                            />
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {[0, 1, 2].map((skeleton) => (
+                          <div
+                            key={skeleton}
+                            className="rounded-2xl bg-[#19191b] border border-white/[0.08] p-4 space-y-3"
+                          >
+                            <div className="aspect-video rounded-lg bg-[#232325] skeleton-shimmer" />
+                            <div className="h-4 w-2/3 rounded bg-[#232325] skeleton-shimmer" />
+                            <div className="h-3 w-full rounded bg-[#232325] skeleton-shimmer" />
+                          </div>
+                        ))}
                       </div>
                     )}
-                  </div>
+                  </ScrollReveal>
 
-                  <div className="flex justify-center">
-                    <Link href="/creators" className="bg-white text-black hover:bg-gray-200 transition-colors font-bold px-8 py-3 rounded-full text-sm flex items-center gap-2">
-                      Explore All Storefronts
-                    </Link>
-                  </div>
-                </div>
-              </ScrollReveal>
+                  {/* Banners & Featured Content */}
+                  <ScrollReveal>
+                    <BannerCarousel
+                      banners={appData.banners}
+                      settings={appData.carouselSettings}
+                    />
+                  </ScrollReveal>
 
-              {/* The HarshEdits Advantage */}
-              <ScrollReveal className="container mx-auto px-6 max-w-6xl mt-12 mb-12">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
-                  <div>
-                    <h2 className="text-3xl md:text-4xl font-black text-white mb-6 leading-tight">Elevate Your Edits <br/>Without the Effort.</h2>
-                    
-                    <div className="space-y-8">
-                      <div className="flex gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-[#111] border border-white/10 flex items-center justify-center shrink-0">
-                          <i className="fa-solid fa-check-double text-brand-500"></i>
-                        </div>
+                  {/* Creator Spotlight */}
+                  <ScrollReveal className="w-full border-y border-white/[0.08] bg-[#0f0f10] py-16 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-8 lg:rounded-2xl lg:border">
+                    <div className="max-w-6xl mx-auto">
+                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                         <div>
-                          <h4 className="text-white font-bold mb-1">Curated Quality</h4>
-                          <p className="text-gray-400 text-sm leading-relaxed">Every preset, plugin, and script is rigorously tested by industry professionals before hitting our shelves.</p>
+                          <p className="font-mono text-xs text-[#85858b] mb-2">Community</p>
+                          <h2 className="text-2xl sm:text-3xl font-medium text-[#ededed] tracking-[-0.01em] mb-1">
+                            Verified creators
+                          </h2>
+                          <p className="text-sm text-[#a1a1a6] max-w-xl">
+                            Storefronts from editors building plugins, presets, and project packs.
+                          </p>
                         </div>
-                      </div>
-                      <div className="flex gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-[#111] border border-white/10 flex items-center justify-center shrink-0">
-                          <i className="fa-solid fa-gauge-high text-brand-500"></i>
-                        </div>
-                        <div>
-                          <h4 className="text-white font-bold mb-1">Workflow Multiplier</h4>
-                          <p className="text-gray-400 text-sm leading-relaxed">Cut your editing time in half with automated scripts and one-click assets designed to eliminate tedious tasks.</p>
-                        </div>
-                      </div>
-                      <div className="flex gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-[#111] border border-white/10 flex items-center justify-center shrink-0">
-                          <i className="fa-solid fa-download text-brand-500"></i>
-                        </div>
-                        <div>
-                          <h4 className="text-white font-bold mb-1">Instant Pipeline</h4>
-                          <p className="text-gray-400 text-sm leading-relaxed">No complicated setups. Purchase and download directly into your editing software's ecosystem instantly.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="relative">
-                    <div className="absolute -inset-4 bg-gradient-to-r from-brand-500/20 to-purple-600/20 blur-3xl rounded-full opacity-50"></div>
-                    <div className="bg-[#0a0a0f] border border-white/10 rounded-3xl p-2 relative shadow-2xl">
-                       <div className="bg-[#111] rounded-2xl aspect-[4/5] md:aspect-square flex flex-col items-center justify-center p-8 text-center border border-white/5 relative overflow-hidden">
-                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-brand-500 to-transparent"></div>
-                         
-                         {/* Glowing Icon */}
-                         <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-brand-500/20 to-purple-600/20 mb-8 flex items-center justify-center border border-brand-500/30 shadow-[0_0_30px_rgba(168,85,247,0.2)] relative">
-                           <div className="absolute inset-0 bg-brand-500/10 rounded-full animate-ping opacity-50"></div>
-                           <i className="fa-solid fa-wand-magic-sparkles text-4xl text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.8)] z-10"></i>
-                         </div>
-                         
-                         {/* UI Abstract Lines */}
-                         <div className="w-3/4 h-4 bg-gradient-to-r from-brand-500/50 to-purple-500/50 rounded-full mb-4 shadow-[0_0_15px_rgba(168,85,247,0.3)]"></div>
-                         <div className="w-1/2 h-3 bg-white/10 rounded-full mb-10"></div>
-                         
-                         {/* UI Abstract Blocks */}
-                         <div className="flex gap-4 w-full max-w-xs">
-                           <div className="h-12 flex-1 bg-brand-500/20 border border-brand-500/50 rounded-xl flex items-center justify-center">
-                             <div className="w-1/2 h-2 bg-brand-500 rounded-full"></div>
-                           </div>
-                           <div className="h-12 flex-1 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center">
-                             <div className="w-1/2 h-2 bg-white/20 rounded-full"></div>
-                           </div>
-                         </div>
-                       </div>
-                    </div>
-                  </div>
-                </div>
-              </ScrollReveal>
-
-              {/* Massive Pro Bundle Banner OR Welcome Back Banner */}
-              <ScrollReveal className="container mx-auto px-6 max-w-6xl mt-12">
-                {userProfile?.isPaid || userProfile?.purchased?.["PRO_BUNDLE"] || userProfile?.role === "admin" || userProfile?.role === "sub-admin" || userProfile?.role === "creator" ? (
-                  <div className="bg-gradient-to-br from-brand-500/10 to-[#141420] border border-brand-500/20 rounded-[40px] p-8 md:p-16 relative overflow-hidden shadow-2xl group">
-                    <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-500/10 blur-[120px] rounded-full pointer-events-none transition-transform duration-1000 group-hover:scale-110"></div>
-                    
-                    <div className="relative z-10 max-w-2xl">
-                      <div className="w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-6">
-                        <i className="fa-solid fa-crown text-2xl text-brand-500 drop-shadow-[0_0_10px_rgba(168,85,247,0.5)]"></i>
-                      </div>
-                      <h2 className="text-3xl md:text-5xl font-black text-white mb-4 tracking-tight">You have the <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-purple-400">Pro Pipeline.</span></h2>
-                      <p className="text-gray-400 text-sm md:text-base leading-relaxed mb-8 max-w-lg">
-                        Welcome back to HarshEdits Pro. You currently have unlimited access to every premium asset, plugin, and script in the entire marketplace.
-                      </p>
-                      
-                      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-                        <button 
-                          onClick={() => setActiveTab("plugins")}
-                          className="bg-white hover:bg-gray-200 text-black font-black px-8 py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-95 flex items-center gap-2"
+                        <Link
+                          href="/creators"
+                          className="h-10 px-4 rounded-lg bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 group"
                         >
-                          Explore Premium Arsenal <i className="fa-solid fa-arrow-right"></i>
-                        </button>
-                        <span className="text-xs font-bold text-brand-400 tracking-widest uppercase">PRO STATUS ACTIVE</span>
+                          <span>Explore storefronts</span>
+                          <ArrowRight
+                            className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                            strokeWidth={1.5}
+                          />
+                        </Link>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {(appData.featuredCreators || []).map((creator: any, idx: number) => {
+                          const details = creator.creatorDetails || {};
+                          const displayName = details.displayName || creator.name || "Creator";
+                          const bio = details.bio || "Verified marketplace creator";
+                          const avatar = details.avatarUrl || "";
+                          const initials = displayName.substring(0, 2).toUpperCase();
+
+                          return (
+                            <motion.div
+                              key={creator.id}
+                              initial={{ opacity: 0, y: 10 }}
+                              whileInView={{ opacity: 1, y: 0 }}
+                              viewport={{ once: true }}
+                              transition={{
+                                duration: 0.3,
+                                delay: idx * 0.05,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                              whileHover={{ y: -2 }}
+                            >
+                              <Link
+                                href={`/creator/${creator.id}`}
+                                className="studio-card rounded-2xl p-5 flex items-start gap-4 h-full block"
+                              >
+                                <div className="w-12 h-12 rounded-full bg-[#232325] border border-white/[0.08] flex items-center justify-center font-medium text-sm text-[#ededed] overflow-hidden shrink-0">
+                                  {avatar ? (
+                                    <img
+                                      src={avatar}
+                                      alt={displayName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <span>{initials}</span>
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <h3 className="text-[15px] font-medium text-[#ededed] mb-1 truncate">
+                                    {displayName}
+                                  </h3>
+                                  <p className="text-[13px] text-[#a1a1a6] line-clamp-2 leading-relaxed">
+                                    {bio}
+                                  </p>
+                                </div>
+                              </Link>
+                            </motion.div>
+                          );
+                        })}
+
+                        {(!appData.featuredCreators || appData.featuredCreators.length === 0) && (
+                          <div className="col-span-3 text-center py-8 text-sm text-[#85858b]">
+                            Loading featured creators
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="bg-gradient-to-br from-[#0a0a0f] to-[#141420] border border-white/10 rounded-[40px] p-8 md:p-16 relative overflow-hidden shadow-2xl group">
-                    <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-yellow-500/10 blur-[120px] rounded-full pointer-events-none transition-transform duration-1000 group-hover:scale-110"></div>
-                    
-                    <div className="relative z-10 max-w-2xl">
-                      <div className="w-14 h-14 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center mb-6">
-                        <i className="fa-solid fa-crown text-2xl text-yellow-500 drop-shadow-[0_0_10px_rgba(234,179,8,0.5)]"></i>
+                  </ScrollReveal>
+
+                  {/* Interactive Production Pipeline Section */}
+                  <ScrollReveal className="max-w-6xl mx-auto w-full">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                      <div className="lg:col-span-6">
+                        <h2 className="text-2xl sm:text-3xl font-medium text-[#ededed] mb-6 leading-tight tracking-[-0.01em]">
+                          Built for production timelines
+                        </h2>
+
+                        <div className="space-y-2">
+                          {PIPELINE_STEPS.map((step, idx) => {
+                            const Icon = step.icon;
+                            const isActive = idx === activePipelineStep;
+                            return (
+                              <button
+                                key={step.id}
+                                type="button"
+                                onClick={() => setActivePipelineStep(idx)}
+                                onMouseEnter={() => setActivePipelineStep(idx)}
+                                className={`relative w-full text-left flex gap-4 p-3.5 rounded-xl transition-colors ${
+                                  isActive
+                                    ? "text-[#ededed]"
+                                    : "text-[#a1a1a6] hover:bg-white/[0.02]"
+                                }`}
+                              >
+                                {isActive && (
+                                  <motion.div
+                                    layoutId="pipeline-step-bg"
+                                    transition={{ type: "spring", stiffness: 400, damping: 34 }}
+                                    className="absolute inset-0 rounded-xl bg-[#19191b] border border-white/[0.08] -z-0"
+                                  />
+                                )}
+                                <div
+                                  className={`relative z-10 w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                                    isActive
+                                      ? "bg-[#232325] border-white/[0.12] text-[#4f8df5]"
+                                      : "bg-[#19191b] border-white/[0.08] text-[#85858b]"
+                                  }`}
+                                >
+                                  <Icon className="w-4 h-4" strokeWidth={1.5} />
+                                </div>
+                                <div className="relative z-10">
+                                  <h4 className="text-[15px] font-medium text-[#ededed] mb-1">
+                                    {step.title}
+                                  </h4>
+                                  <p className="text-[#a1a1a6] text-sm leading-relaxed">
+                                    {step.desc}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <h2 className="text-3xl md:text-5xl font-black text-white mb-4 tracking-tight">Unlock the Ultimate <br/>Creator Pipeline.</h2>
-                      <p className="text-gray-400 text-sm md:text-base leading-relaxed mb-8 max-w-lg">
-                        Stop buying individual assets. Get unlimited lifetime access to our entire library of premium plugins, scripts, and cinematic tools with the Pro Membership.
-                      </p>
-                      
-                      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-                        <button 
+
+                      {/* Real Release Verification Preview */}
+                      <div className="lg:col-span-6">
+                        <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-5">
+                          <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.08]">
+                            <span className="text-xs font-medium text-[#ededed]">
+                              Package verification
+                            </span>
+                            <AnimatePresence mode="wait">
+                              <motion.span
+                                key={currentPipeline.badge}
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                                className={`font-mono text-xs tabular-nums ${currentPipeline.badgeTone}`}
+                              >
+                                {currentPipeline.badge}
+                              </motion.span>
+                            </AnimatePresence>
+                          </div>
+                          <AnimatePresence mode="wait">
+                            <motion.div
+                              key={currentPipeline.id}
+                              initial={{ opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -6 }}
+                              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                              className="space-y-2 font-mono text-xs"
+                            >
+                              {currentPipeline.rows.map((row) => (
+                                <div
+                                  key={row.label}
+                                  className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#141415] border border-white/[0.06]"
+                                >
+                                  <span className="text-[#85858b]">{row.label}</span>
+                                  <span className={row.tone}>{row.value}</span>
+                                </div>
+                              ))}
+                            </motion.div>
+                          </AnimatePresence>
+                        </div>
+                      </div>
+                    </div>
+                  </ScrollReveal>
+
+                  {/* Pro Membership Banner */}
+                  <ScrollReveal className="max-w-6xl mx-auto w-full">
+                    {userProfile?.isPaid || userProfile?.purchased?.["PRO_BUNDLE"] || userProfile?.role === "admin" || userProfile?.role === "sub-admin" || userProfile?.role === "creator" ? (
+                      <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-8 md:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+                        <div className="max-w-xl">
+                          <p className="font-mono text-xs text-[#4cc38a] mb-2">Pro status active</p>
+                          <h2 className="text-2xl sm:text-3xl font-medium text-[#ededed] mb-3 tracking-[-0.01em]">
+                            Pro pipeline unlocked
+                          </h2>
+                          <p className="text-[#a1a1a6] text-sm md:text-base leading-relaxed">
+                            You have access to every plugin, script, and asset pack in the marketplace.
+                          </p>
+                        </div>
+                        <motion.button
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setActiveTab("plugins")}
+                          className="h-11 px-5 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-sm font-medium transition-colors inline-flex items-center justify-center gap-2 shrink-0 group"
+                        >
+                          <span>Browse plugins</span>
+                          <ArrowRight
+                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                            strokeWidth={1.5}
+                          />
+                        </motion.button>
+                      </div>
+                    ) : (
+                      <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-8 md:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+                        <div className="max-w-xl">
+                          <p className="font-mono text-xs text-[#85858b] mb-2">One-time payment</p>
+                          <h2 className="text-2xl sm:text-3xl font-medium text-[#ededed] mb-3 tracking-[-0.01em]">
+                            Full access with Pro membership
+                          </h2>
+                          <p className="text-[#a1a1a6] text-sm md:text-base leading-relaxed">
+                            Get lifetime access to the entire library of plugins, scripts, and VFX tools in a single membership.
+                          </p>
+                        </div>
+                        <motion.button
+                          whileTap={{ scale: 0.98 }}
                           onClick={() => {
                             if (!currentUser) {
                               showToast("Please log in or sign up first to get Pro Access.", "info");
@@ -751,275 +1069,324 @@ export default function Dashboard() {
                             });
                             setIsCheckoutOpen(true);
                           }}
-                          className="bg-yellow-500 hover:bg-yellow-400 text-black font-black px-8 py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(234,179,8,0.3)] hover:shadow-[0_0_30px_rgba(234,179,8,0.5)] active:scale-95 flex items-center gap-2"
+                          className="h-11 px-5 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-sm font-medium transition-colors inline-flex items-center justify-center gap-2 shrink-0 group"
                         >
-                          Get Pro Access Now <i className="fa-solid fa-arrow-right"></i>
-                        </button>
-                        <span className="text-xs font-bold text-gray-500 tracking-widest uppercase">One-Time Payment</span>
+                          <span>Get Pro access</span>
+                          <ArrowRight
+                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                            strokeWidth={1.5}
+                          />
+                        </motion.button>
                       </div>
-                    </div>
-                  </div>
-                )}
-              </ScrollReveal>
-            </div>
-          )}
-
-          {/* Personal Cloud Section */}
-          {activeTab === "personal-cloud" && (
-            <PersonalCloudView
-              currency={pricing.currency}
-              onOpenTrial={() => {
-                if (!currentUser) {
-                  showToast("Please log in or sign up first to start your 30-day free trial.", "info");
-                  router.push("/auth?redirect=/");
-                  return;
-                }
-                setIsTrialOpen(true);
-              }}
-              onBuyPro={(item) => {
-                if (!currentUser) {
-                  showToast("Please log in or sign up first to purchase a Personal Cloud license.", "info");
-                  router.push("/auth?redirect=/");
-                  return;
-                }
-                setCheckoutItem({
-                  id: item.id,
-                  title: item.title,
-                  amount: item.amount,
-                });
-                setIsCheckoutOpen(true);
-              }}
-              onToast={showToast}
-            />
-          )}
-
-          {/* Favorites view */}
-          {activeTab === "favorites" && (
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight mb-8">My Favorites</h2>
-              {Object.keys(favorites).length === 0 ? (
-                <div className="text-center py-16">
-                  <div className="w-16 h-16 bg-dark-800 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/5">
-                    <i className="fa-solid fa-heart-crack text-gray-600 text-xl"></i>
-                  </div>
-                  <h3 className="text-lg font-bold text-white mb-1">No Favorites Added</h3>
-                  <p className="text-xs text-gray-500 mb-6">Select heart icons on products to add.</p>
-                  <button
-                    onClick={() => setActiveTab("software")}
-                    className="accent-gradient-btn text-xs px-6 py-2.5 rounded-full font-bold"
-                  >
-                    Browse Catalog
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                  {Object.values(favorites).map((fav: any) => {
-                    const itemData = {
-                      id: fav.id,
-                      Title: fav.title,
-                      ImageURL: fav.image,
-                      DownloadLink: fav.downloadLink,
-                    };
-                    return (
-                      <CatalogGrid
-                        key={fav.id}
-                        data={{
-                          adobeSoftware: fav.type === "adobeSoftware" ? [itemData] : [],
-                          plugins: fav.type === "plugins" ? [itemData] : [],
-                          scripts: fav.type === "scripts" ? [itemData] : [],
-                          assets: fav.type === "assets" ? [itemData] : [],
-                          utilities: fav.type === "utilities" ? [itemData] : [],
-                          courses: fav.type === "courses" ? [itemData] : [],
-                        }}
-                        searchQuery={searchQuery}
-                        currency={pricing.currency}
-                        favorites={{ [fav.id]: true }}
-                        onToggleFavorite={() => handleToggleFavorite(fav.id, itemData, fav.type)}
-                        onItemClick={() => handleItemClick(fav.type, fav.id)}
-                      />
-                    );
-                  })}
+                    )}
+                  </ScrollReveal>
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Request File tab */}
-          {activeTab === "request-resource" && (
-            <section className="scroll-mt-24 max-w-xl mx-auto">
-              <div className="bg-dark-800 border border-white/5 rounded-3xl p-6 md:p-10">
-                <h3 className="text-xl font-bold text-center mb-1 text-white">Missing a Resource?</h3>
-                <p className="text-xs text-gray-500 text-center max-w-sm mx-auto mb-6">
-                  Let us know what files you need, and we will upload them shortly.
-                </p>
-
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const form = e.target as any;
-                    const userName = form["user-name"].value;
-                    const request = form["user-request"].value;
-
-                    try {
-                      await addDoc(collection(firestore, "userMessages"), {
-                        name: userName,
-                        message: request,
-                        email: currentUser?.email || "Anonymous",
-                        type: "Request",
-                        timestamp: Timestamp.now(),
-                        status: "pending"
-                      });
-                      showToast("Request submitted successfully!", "success");
-                      form.reset();
-                    } catch (err) {
-                      showToast("Failed to submit request.", "error");
+              {/* Personal Cloud Section */}
+              {activeTab === "personal-cloud" && !searchQuery.trim() && (
+                <PersonalCloudView
+                  currency={pricing.currency}
+                  onOpenTrial={() => {
+                    if (!currentUser) {
+                      showToast("Please log in or sign up first to start your 30-day free trial.", "info");
+                      router.push("/auth?redirect=/");
+                      return;
                     }
+                    setIsTrialOpen(true);
                   }}
-                  className="space-y-3"
-                >
-                  <div>
-                    <label className="block text-[11px] font-medium text-gray-400 mb-1">Your Name</label>
-                    <input
-                      type="text"
-                      name="user-name"
-                      required
-                      className="w-full bg-dark-900 border border-white/5 rounded-xl py-2.5 px-4 text-xs text-white focus:outline-none focus:border-brand-500 placeholder-gray-600"
-                      placeholder="Enter your name"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-gray-400 mb-1">
-                      Your Request/Message
-                    </label>
-                    <textarea
-                      name="user-request"
-                      rows={3}
-                      required
-                      className="w-full bg-dark-900 border border-white/5 rounded-xl py-2.5 px-4 text-xs text-white focus:outline-none focus:border-brand-500 placeholder-gray-600 resize-none"
-                      placeholder="Describe the plugin or extension name..."
-                    />
-                  </div>
-                  <button type="submit" className="w-full accent-gradient-btn py-2.5 rounded-full text-xs font-bold shadow-md">
-                    Submit Request
-                  </button>
-                </form>
-              </div>
-            </section>
-          )}
+                  onBuyPro={(item) => {
+                    if (!currentUser) {
+                      showToast("Please log in or sign up first to purchase a Personal Cloud license.", "info");
+                      router.push("/auth?redirect=/");
+                      return;
+                    }
+                    setCheckoutItem({
+                      id: item.id,
+                      title: item.title,
+                      amount: item.amount,
+                    });
+                    setIsCheckoutOpen(true);
+                  }}
+                  onToast={showToast}
+                />
+              )}
 
-          {/* Grids catalog listing */}
-          {activeTab !== "favorites" && activeTab !== "request-resource" && (
-            <CatalogGrid
-              data={{
-                adobeSoftware: appData.adobeSoftware,
-                plugins: appData.plugins,
-                scripts: appData.scripts,
-                assets: appData.assets,
-                utilities: appData.utilities,
-                courses: appData.courses,
-              }}
-              sectionNames={appData.sectionNames}
-              searchQuery={searchQuery}
-              currency={pricing.currency}
-              favorites={favorites}
-              onToggleFavorite={handleToggleFavorite}
-              onItemClick={handleItemClick}
-              activeTab={activeTab}
-            />
-          )}
+              {/* Favorites view */}
+              {activeTab === "favorites" && !searchQuery.trim() && (
+                <div>
+                  <div className="mb-6 flex items-baseline justify-between border-b border-white/[0.08] pb-4">
+                    <h2 className="text-2xl font-medium tracking-[-0.01em] text-[#ededed]">
+                      My favorites
+                    </h2>
+                    <span className="font-mono text-xs text-[#85858b] tabular-nums">
+                      {Object.keys(favorites).length} items
+                    </span>
+                  </div>
+                  {Object.keys(favorites).length === 0 ? (
+                    <div className="text-center py-16 bg-[#19191b] border border-white/[0.08] rounded-2xl">
+                      <div className="w-12 h-12 bg-[#232325] rounded-lg flex items-center justify-center mx-auto mb-4 border border-white/[0.08] text-[#85858b]">
+                        <HeartCrack className="w-5 h-5" strokeWidth={1.5} />
+                      </div>
+                      <h3 className="text-base font-medium text-[#ededed] mb-1">No favorites yet</h3>
+                      <p className="text-xs text-[#85858b] mb-6">
+                        Save items from the catalog to access them here.
+                      </p>
+                      <button
+                        onClick={() => setActiveTab("software")}
+                        className="h-9 px-4 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-xs font-medium transition-colors"
+                      >
+                        Browse catalog
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                      <AnimatePresence mode="popLayout">
+                        {Object.values(favorites).map((fav: any, idx: number) => {
+                          const itemData: ResourceItem = {
+                            id: fav.id,
+                            Title: fav.title,
+                            ImageURL: fav.image,
+                          };
+                          return (
+                            <CatalogCard
+                              key={fav.id}
+                              item={itemData}
+                              index={idx}
+                              collectionName={fav.type || "assets"}
+                              currency={pricing.currency}
+                              isFavorite={true}
+                              onToggleFavorite={() =>
+                                handleToggleFavorite(fav.id, itemData, fav.type)
+                              }
+                              onClick={() => handleItemClick(fav.type, fav.id)}
+                            />
+                          );
+                        })}
+                      </AnimatePresence>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Request File tab */}
+              {activeTab === "request-resource" && !searchQuery.trim() && (
+                <section className="scroll-mt-24 max-w-xl mx-auto">
+                  <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-6 md:p-8">
+                    <h3 className="text-xl font-medium mb-1 text-[#ededed]">Request a resource</h3>
+                    <p className="text-sm text-[#a1a1a6] mb-6">
+                      Tell us which plugin, script, or package you need.
+                    </p>
+
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const form = e.target as any;
+                        const userName = form["user-name"].value;
+                        const request = form["user-request"].value;
+
+                        try {
+                          await addDoc(collection(firestore, "userMessages"), {
+                            name: userName,
+                            message: request,
+                            email: currentUser?.email || "Anonymous",
+                            type: "Request",
+                            timestamp: Timestamp.now(),
+                            status: "pending"
+                          });
+                          showToast("Request submitted", "success");
+                          form.reset();
+                        } catch (err) {
+                          showToast("Failed to submit request", "error");
+                        }
+                      }}
+                      className="space-y-4"
+                    >
+                      <div>
+                        <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Your name</label>
+                        <input
+                          type="text"
+                          name="user-name"
+                          required
+                          className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg py-2.5 px-3 text-sm text-[#ededed] focus:!border-[#4f8df5] placeholder-[#85858b]"
+                          placeholder="Name"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">
+                          Resource details
+                        </label>
+                        <textarea
+                          name="user-request"
+                          rows={3}
+                          required
+                          className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg py-2.5 px-3 text-sm text-[#ededed] focus:!border-[#4f8df5] placeholder-[#85858b] resize-none"
+                          placeholder="Plugin or extension name and version"
+                        />
+                      </div>
+                      <motion.button
+                        whileTap={{ scale: 0.98 }}
+                        type="submit"
+                        className="w-full h-10 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-xs font-medium transition-colors"
+                      >
+                        Submit request
+                      </motion.button>
+                    </form>
+                  </div>
+                </section>
+              )}
+
+              {/* Grids catalog listing */}
+              {((activeTab !== "home" &&
+                activeTab !== "personal-cloud" &&
+                activeTab !== "favorites" &&
+                activeTab !== "request-resource") ||
+                searchQuery.trim() !== "") && (
+                <CatalogGrid
+                  data={{
+                    adobeSoftware: appData.adobeSoftware,
+                    plugins: appData.plugins,
+                    scripts: appData.scripts,
+                    assets: appData.assets,
+                    utilities: appData.utilities,
+                    courses: appData.courses,
+                    creator_product: appData.creator_product,
+                  }}
+                  sectionNames={appData.sectionNames}
+                  searchQuery={searchQuery}
+                  currency={pricing.currency}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  onItemClick={handleItemClick}
+                  activeTab={activeTab}
+                  onClearSearch={() => setSearchQuery("")}
+                  isLoadingSearch={loadingSearchCatalog}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
 
           {/* Footer */}
-          <footer className="border-t border-white/5 pt-12 pb-6 mt-20 text-xs text-gray-500">
+          <footer className="border-t border-white/[0.08] pt-12 pb-6 mt-16 text-xs text-[#85858b]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 text-left">
               <div>
-                <h4 className="text-sm font-bold text-white mb-3">
-                  Harsh<span className="text-brand-500">Edits</span>
+                <h4 className="text-sm font-medium text-[#ededed] mb-3">
+                  HarshEdits
                 </h4>
-                <p className="leading-relaxed max-w-xs">
-                  Premium, vetted creative assets and extensions created for Adobe Premiere Pro and After Effects workflows.
+                <p className="leading-relaxed max-w-xs text-[#a1a1a6]">
+                  Tested creative assets and extensions for Adobe Premiere Pro and After Effects workflows.
                 </p>
               </div>
               <div>
-                <h5 className="text-white font-bold mb-3 uppercase tracking-wider">Links</h5>
-                <ul className="space-y-1.5 text-gray-400">
-                  <li><Link href="/faq" className="hover:text-brand-400">Help & FAQ</Link></li>
-                  <li><Link href="/about" className="hover:text-brand-400">About us</Link></li>
-                  <li><Link href="/contact" className="hover:text-brand-400">Report Problems</Link></li>
+                <h5 className="text-[#ededed] font-medium mb-3">Links</h5>
+                <ul className="space-y-2 text-[#a1a1a6]">
+                  <li><Link href="/faq" className="hover:text-[#ededed] transition-colors">Help & FAQ</Link></li>
+                  <li><Link href="/about" className="hover:text-[#ededed] transition-colors">About us</Link></li>
+                  <li><Link href="/contact" className="hover:text-[#ededed] transition-colors">Report problems</Link></li>
                 </ul>
               </div>
               <div>
-                <h5 className="text-white font-bold mb-3 uppercase tracking-wider">Legal</h5>
-                <ul className="space-y-1.5 text-gray-400">
-                  <li><Link href="/terms" className="hover:text-brand-400">Terms of Service</Link></li>
-                  <li><Link href="/privacy" className="hover:text-brand-400">Privacy Policy</Link></li>
+                <h5 className="text-[#ededed] font-medium mb-3">Legal</h5>
+                <ul className="space-y-2 text-[#a1a1a6]">
+                  <li><Link href="/terms" className="hover:text-[#ededed] transition-colors">Terms of service</Link></li>
+                  <li><Link href="/privacy" className="hover:text-[#ededed] transition-colors">Privacy policy</Link></li>
                 </ul>
               </div>
             </div>
-            <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div className="border-t border-white/[0.08] pt-6 flex flex-col sm:flex-row justify-between items-center gap-3">
               <p>&copy; {new Date().getFullYear()} Harsh Edits. All rights reserved.</p>
-              <p>Designed & Developed by Harsh Edits</p>
+              <p>SoftwareHubs.in</p>
             </div>
           </footer>
         </div>
       </div>
 
       {/* Profile Modal */}
-      {isProfileOpen && currentUser && (
-        <div className="custom-modal active" onClick={() => setIsProfileOpen(false)}>
-          <div className="custom-modal-card relative text-center bg-[#0f0f15]" onClick={(e) => e.stopPropagation()}>
-            <button
-              onClick={() => setIsProfileOpen(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+      <AnimatePresence>
+        {isProfileOpen && currentUser && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-[30000] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+            onClick={() => setIsProfileOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="relative text-center bg-[#19191b] border border-white/[0.08] rounded-2xl p-8 w-full max-w-[420px] shadow-[0_24px_48px_rgba(0,0,0,0.6)]"
+              onClick={(e) => e.stopPropagation()}
             >
-              <i className="fa-solid fa-xmark text-lg"></i>
-            </button>
-            <div className="flex flex-col items-center">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-brand-500 to-emerald-600 p-[2px] mb-3 shadow-xl">
-                <div className="w-full h-full rounded-full bg-dark-900 flex items-center justify-center overflow-hidden relative">
+              <button
+                onClick={() => setIsProfileOpen(false)}
+                className="absolute top-4 right-4 text-[#85858b] hover:text-[#ededed] transition-colors"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+              <div className="flex flex-col items-center">
+                <div className="w-16 h-16 rounded-full bg-[#232325] border border-white/[0.08] flex items-center justify-center overflow-hidden mb-3">
                   {userProfile?.avatarUrl ? (
                     <img src={userProfile.avatarUrl} alt="" className="w-full h-full object-cover" />
                   ) : currentUser?.photoURL ? (
                     <img src={currentUser.photoURL} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-xl font-bold text-white">
+                    <span className="text-lg font-medium text-[#ededed]">
                       {(currentUser?.displayName || userProfile?.username || "U")[0].toUpperCase()}
                     </span>
                   )}
                 </div>
-              </div>
 
-              <h3 className="text-lg font-bold text-white mb-1">{currentUser?.displayName || userProfile?.username || "User Name"}</h3>
-              <p className="text-gray-500 text-xs mb-6">{currentUser.email}</p>
+                <h3 className="text-base font-medium text-[#ededed] mb-1">
+                  {currentUser?.displayName || userProfile?.username || "User"}
+                </h3>
+                <p className="text-[#85858b] text-xs mb-6">{currentUser.email}</p>
 
-              <div className="w-full space-y-2 mb-6">
-                <div className="bg-dark-900 border border-white/5 rounded-xl p-3 flex items-center justify-between text-xs">
-                  <span className="text-gray-400">Member Since</span>
-                  <span className="font-semibold text-white">
-                    {userProfile?.joinedAt || (currentUser?.metadata?.creationTime ? new Date(currentUser.metadata.creationTime).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : "N/A")}
-                  </span>
+                <div className="w-full space-y-2 mb-6">
+                  <div className="bg-[#141415] border border-white/[0.06] rounded-lg p-3 flex items-center justify-between text-xs">
+                    <span className="text-[#85858b]">Member since</span>
+                    <span className="font-mono text-[#ededed] tabular-nums">
+                      {userProfile?.joinedAt ||
+                        (currentUser?.metadata?.creationTime
+                          ? new Date(currentUser.metadata.creationTime).toLocaleDateString(
+                              undefined,
+                              { year: "numeric", month: "short", day: "numeric" }
+                            )
+                          : "N/A")}
+                    </span>
+                  </div>
+
+                  <div className="bg-[#141415] border border-white/[0.06] rounded-lg p-3 flex items-center justify-between text-xs">
+                    <span className="text-[#85858b]">Status</span>
+                    <span className="font-mono text-xs text-[#ededed]">
+                      {userProfile?.isPaid ||
+                      !!userProfile?.purchased?.["PRO_BUNDLE"] ||
+                      userProfile?.role === "admin"
+                        ? "Pro"
+                        : "Free"}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="bg-dark-900 border border-white/5 rounded-xl p-3 flex items-center justify-between text-xs">
-                  <span className="text-gray-400">Status</span>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400 uppercase tracking-tighter border border-yellow-500/30">
-                    {userProfile?.isPaid || !!userProfile?.purchased?.["PRO_BUNDLE"] || userProfile?.role === "admin" ? "PRO MEMBER" : "FREE TIER"}
-                  </span>
-                </div>
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    logout();
+                    setIsProfileOpen(false);
+                  }}
+                  className="w-full h-10 bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed] font-medium rounded-lg transition-colors flex items-center justify-center gap-2 text-xs"
+                >
+                  <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Log out</span>
+                </motion.button>
               </div>
-
-              <button
-                onClick={() => {
-                  logout();
-                  setIsProfileOpen(false);
-                }}
-                className="w-full bg-red-500/10 hover:bg-red-600 border border-red-500/20 text-white font-bold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
-              >
-                <i className="fa-solid fa-right-from-bracket"></i> Logout
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Detail Drawer */}
       <ProductDrawer
@@ -1128,14 +1495,23 @@ export default function Dashboard() {
 
       {/* Toast Notifications Container */}
       <div id="toast-container">
-        {toasts.map((toast) => (
-          <div key={toast.id} className="toast">
-            {toast.type === "success" && <i className="fa-solid fa-circle-check text-emerald-400"></i>}
-            {toast.type === "error" && <i className="fa-solid fa-circle-xmark text-red-400"></i>}
-            {toast.type === "info" && <i className="fa-solid fa-circle-info text-blue-400"></i>}
-            <span className="text-white text-xs">{toast.msg}</span>
-          </div>
-        ))}
+        <AnimatePresence>
+          {toasts.map((toast) => (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, x: 20, scale: 0.97 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 20, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="toast !bg-[#19191b] !border !border-white/[0.08]"
+            >
+              {toast.type === "success" && <CheckCircle2 className="w-4 h-4 text-[#4cc38a] shrink-0" strokeWidth={1.5} />}
+              {toast.type === "error" && <XCircle className="w-4 h-4 text-[#e5484d] shrink-0" strokeWidth={1.5} />}
+              {toast.type === "info" && <Info className="w-4 h-4 text-[#4f8df5] shrink-0" strokeWidth={1.5} />}
+              <span className="text-[#ededed] text-xs">{toast.msg}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </>
   );

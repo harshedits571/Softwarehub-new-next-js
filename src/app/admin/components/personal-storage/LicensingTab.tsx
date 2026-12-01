@@ -14,6 +14,30 @@ import {
   getDocs,
   serverTimestamp,
 } from "firebase/firestore";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAdminDialog } from "../AdminDialogContext";
+import {
+  Search,
+  Download,
+  Clock,
+  KeyRound,
+  Shield,
+  Check,
+  Copy,
+  Laptop,
+  ArrowUpRight,
+  Pencil,
+  Ban,
+  Trash2,
+  X,
+  Plus,
+  Sparkles,
+  RotateCw,
+  Gift,
+  Monitor,
+  Zap,
+  FileText,
+} from "lucide-react";
 
 export interface DeviceInfo {
   machineGuid: string;
@@ -52,9 +76,12 @@ interface LicensingTabProps {
 }
 
 export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [planFilter, setPlanFilter] = useState("all");
+  const [pageSize, setPageSize] = useState<number>(25);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Modals
@@ -266,6 +293,23 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
     return true;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredLicenses.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedLicenses = filteredLicenses.slice(startIndex, startIndex + pageSize);
+
+  const getVisiblePages = () => {
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages: (number | string)[] = [1];
+    if (safePage > 3) pages.push("...");
+    const start = Math.max(2, safePage - 1);
+    const end = Math.min(totalPages - 1, safePage + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (safePage < totalPages - 2) pages.push("...");
+    pages.push(totalPages);
+    return pages;
+  };
+
   // KPIs
   const totalCount = licenses.length;
   const proCount = licenses.filter((l) => (l.plan || "").toLowerCase() === "pro" || (l.plan || "").toLowerCase() === "family").length;
@@ -280,7 +324,7 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
   const handleGenerateLicense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!genName.trim() || !genEmail.trim()) {
-      alert("Name and email are required!");
+      await alertDialog({ title: "Missing fields", message: "Name and email are required.", variant: "warning" });
       return;
     }
     setGenerating(true);
@@ -327,14 +371,26 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
       if (onRefresh) onRefresh();
 
       if (isTrial) {
-        alert(`⏳ Free Trial License Generated!\n\nCustomer: ${genName.trim()}\nEmail: ${genEmail.trim().toLowerCase()}\nDuration: ${genTrialDays} Days\nKey: ${keyStr}`);
+        await alertDialog({
+          title: "Free trial license generated",
+          message: `Customer: ${genName.trim()}\nEmail: ${genEmail.trim().toLowerCase()}\nDuration: ${genTrialDays} days\nKey: ${keyStr}`,
+          variant: "success",
+        });
       } else if (isGift) {
-        alert(`🎁 Free Gift License Created Successfully!\n\nCustomer: ${genName.trim()}\nEmail: ${genEmail.trim().toLowerCase()}\nPlan: ${genPlan.toUpperCase()}\nKey: ${keyStr}`);
+        await alertDialog({
+          title: "Free gift license created",
+          message: `Customer: ${genName.trim()}\nEmail: ${genEmail.trim().toLowerCase()}\nPlan: ${genPlan.toUpperCase()}\nKey: ${keyStr}`,
+          variant: "success",
+        });
       } else {
-        alert(`License generated successfully!\nKey: ${keyStr}`);
+        await alertDialog({
+          title: "License generated",
+          message: `License key: ${keyStr}`,
+          variant: "success",
+        });
       }
     } catch (err: any) {
-      alert("Error generating license: " + err.message);
+      await alertDialog({ title: "Generation failed", message: "Error generating license: " + err.message, variant: "error" });
     } finally {
       setGenerating(false);
     }
@@ -342,9 +398,12 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
 
   // Instant 1-Click Promote to Pro
   const handleQuickPromoteToPro = async (license: LicenseRecord) => {
-    if (!confirm(`⚡ Upgrade ${license.customerEmail} to Lifetime Pro Plan?\n\nThis will remove trial restrictions, set 3 PC machine slots, and grant permanent Pro access.`)) {
-      return;
-    }
+    const ok = await confirmDialog({
+      title: "Upgrade to Lifetime Pro",
+      message: `Upgrade ${license.customerEmail} to Lifetime Pro? This removes trial restrictions, sets 3 PC machine slots, and grants permanent Pro access.`,
+      confirmLabel: "Upgrade to Pro",
+    });
+    if (!ok) return;
 
     try {
       await updateDoc(doc(db, "licenses", license.id), {
@@ -359,9 +418,13 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
       });
 
       if (onRefresh) onRefresh();
-      alert(`🎉 Successfully upgraded ${license.customerName || license.customerEmail} to Lifetime Pro!`);
+      await alertDialog({
+        title: "Upgraded to Lifetime Pro",
+        message: `Successfully upgraded ${license.customerName || license.customerEmail} to Lifetime Pro.`,
+        variant: "success",
+      });
     } catch (err: any) {
-      alert("Error upgrading to Pro: " + err.message);
+      await alertDialog({ title: "Upgrade failed", message: "Error upgrading to Pro: " + err.message, variant: "error" });
     }
   };
 
@@ -387,9 +450,13 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
       await updateDoc(doc(db, "licenses", license.id), updates);
       if (onRefresh) onRefresh();
       setRenewingLicense(null);
-      alert(`✅ License expiry updated for ${license.customerEmail}!\nNew Expiry: ${formatDate(newExpiry)}`);
+      await alertDialog({
+        title: "License expiry updated",
+        message: `Updated for ${license.customerEmail}.\nNew expiry: ${formatDate(newExpiry)}`,
+        variant: "success",
+      });
     } catch (err: any) {
-      alert("Error extending license: " + err.message);
+      await alertDialog({ title: "Extension failed", message: "Error extending license: " + err.message, variant: "error" });
     }
   };
 
@@ -443,9 +510,9 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
       await updateDoc(doc(db, "licenses", editingLicense.id), updates);
       setEditingLicense(null);
       if (onRefresh) onRefresh();
-      alert("✅ License updated successfully!");
+      await alertDialog({ title: "License updated", message: "License updated successfully.", variant: "success" });
     } catch (err: any) {
-      alert("Error updating license: " + err.message);
+      await alertDialog({ title: "Update failed", message: "Error updating license: " + err.message, variant: "error" });
     } finally {
       setUpdating(false);
     }
@@ -457,18 +524,19 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
       await updateDoc(doc(db, "licenses", license.id), { status: newStatus });
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert("Error updating status: " + err.message);
+      await alertDialog({ title: "Status update failed", message: "Error updating status: " + err.message, variant: "error" });
     }
   };
 
   // Unbind / Reset all devices
   const handleResetDevices = async (license: LicenseRecord) => {
-    if (
-      !confirm(
-        `Are you sure you want to unbind and clear all registered hardware devices for ${license.customerEmail}? This will let the customer bind a new PC.`
-      )
-    )
-      return;
+    const ok = await confirmDialog({
+      title: "Unbind all devices",
+      message: `Unbind and clear all registered hardware devices for ${license.customerEmail}? This lets the customer bind a new PC.`,
+      confirmLabel: "Unbind devices",
+      variant: "warning",
+    });
+    if (!ok) return;
 
     try {
       await updateDoc(doc(db, "licenses", license.id), {
@@ -481,15 +549,21 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
         setViewingDevices({ ...license, devices: [], activatedMachines: 0 });
       }
       if (onRefresh) onRefresh();
-      alert("All device slots reset successfully!");
+      await alertDialog({ title: "Devices reset", message: "All device slots reset successfully.", variant: "success" });
     } catch (err: any) {
-      alert("Error resetting devices: " + err.message);
+      await alertDialog({ title: "Reset failed", message: "Error resetting devices: " + err.message, variant: "error" });
     }
   };
 
   // Delete license completely from database and user profile
   const handleDeleteLicense = async (license: LicenseRecord) => {
-    if (!confirm(`Permanently delete license ${license.key} for ${license.customerEmail || "customer"}?\n\nThis will completely revoke their access, remove it from their dashboard, and reset their trial state across the entire database.`)) return;
+    const ok = await confirmDialog({
+      title: "Delete license permanently",
+      message: `Permanently delete license ${license.key} for ${license.customerEmail || "customer"}? This will revoke access, remove it from their dashboard, and reset their trial state.`,
+      confirmLabel: "Delete license",
+      variant: "danger",
+    });
+    if (!ok) return;
     try {
       // 1. Call server-side cleanup endpoint
       try {
@@ -545,15 +619,22 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
       }
 
       if (onRefresh) onRefresh();
-      alert(`License ${license.key} has been completely deleted and user record was cleared.`);
+      await alertDialog({
+        title: "License deleted",
+        message: `License ${license.key} was deleted and the user record was cleared.`,
+        variant: "success",
+      });
     } catch (err: any) {
-      alert("Error deleting license: " + err.message);
+      await alertDialog({ title: "Delete failed", message: "Error deleting license: " + err.message, variant: "error" });
     }
   };
 
   // Export CSV
   const exportCSV = () => {
-    if (filteredLicenses.length === 0) return alert("No licenses to export");
+    if (filteredLicenses.length === 0) {
+      void alertDialog({ title: "Nothing to export", message: "No licenses match the current filters.", variant: "info" });
+      return;
+    }
     const headers = [
       "License Key",
       "Customer Name",
@@ -600,13 +681,18 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
 
   const handleBulkExtendTrials = async () => {
     if (trialLicenses.length === 0) {
-      return alert("No trial licenses found in the database to extend.");
+      await alertDialog({ title: "No trials found", message: "No trial licenses found in the database to extend.", variant: "info" });
+      return;
     }
 
     const scopeText = bulkScope === "active_only" ? "Active Trials only" : bulkScope === "expired_only" ? "Expired Trials only" : "ALL Free Trials (Active & Expired)";
-    if (!confirm(`Are you sure you want to extend ${scopeText} by +${bulkDays} days across the entire database?`)) {
-      return;
-    }
+    const ok = await confirmDialog({
+      title: "Bulk extend free trials",
+      message: `Extend ${scopeText} by +${bulkDays} days across the database?`,
+      confirmLabel: `Extend +${bulkDays}d`,
+      variant: "warning",
+    });
+    if (!ok) return;
 
     setBulkExtending(true);
     try {
@@ -668,288 +754,320 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
         count++;
       }
 
-      alert(`✅ Success! Extended ${count} trial user(s) by +${bulkDays} days.`);
+      await alertDialog({
+        title: "Trials extended",
+        message: `Extended ${count} trial user(s) by +${bulkDays} days.`,
+        variant: "success",
+      });
       setShowBulkExtendModal(false);
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert("Error extending trials: " + err.message);
+      await alertDialog({ title: "Bulk extend failed", message: "Error extending trials: " + err.message, variant: "error" });
     } finally {
       setBulkExtending(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#ededed]">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {/* Total */}
-        <div className="bg-[#121622] border border-cyan-500/20 rounded-xl p-4 bg-cyan-500/[0.02]">
-          <span className="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider block mb-1">
-            Total Licenses
-          </span>
-          <div className="text-2xl font-bold text-cyan-300">{totalCount}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Registered Users</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Total licenses</span>
+          <div className="text-[22px] font-medium text-[#ededed] tabular-nums">{totalCount}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Registered users</span>
         </div>
 
-        {/* Pro Members */}
-        <div className="bg-[#121622] border border-indigo-500/20 rounded-xl p-4 bg-indigo-500/[0.02]">
-          <span className="text-[11px] font-semibold text-indigo-400 uppercase tracking-wider block mb-1">
-            🌟 Pro Members
-          </span>
-          <div className="text-2xl font-bold text-indigo-300">{proCount}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Pro & Family Tier</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Pro members</span>
+          <div className="text-[22px] font-medium text-[#4f8df5] tabular-nums">{proCount}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Pro &amp; Family tiers</span>
         </div>
 
-        {/* Free Trials */}
-        <div className="bg-[#121622] border border-amber-500/20 rounded-xl p-4 bg-amber-500/[0.02]">
-          <span className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider block mb-1">
-            ⏳ Free Trials
-          </span>
-          <div className="text-2xl font-bold text-amber-300">{trialCount}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Active / Trial users</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Free trials</span>
+          <div className="text-[22px] font-medium text-[#e5a93c] tabular-nums">{trialCount}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Active &amp; trial users</span>
         </div>
 
-        {/* Expiring Soon */}
-        <div className="bg-[#121622] border border-rose-500/20 rounded-xl p-4 bg-rose-500/[0.02]">
-          <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider block mb-1">
-            ⚠️ Expiring (&lt;7d)
-          </span>
-          <div className="text-2xl font-bold text-rose-400">{expiringSoonCount}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Needs renewal</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Expiring (&lt;7d)</span>
+          <div className="text-[22px] font-medium text-[#e5484d] tabular-nums">{expiringSoonCount}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Needs renewal</span>
         </div>
 
-        {/* Suspended */}
-        <div className="bg-[#121622] border border-slate-700 rounded-xl p-4 bg-white/[0.01]">
-          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-            🔒 Suspended
-          </span>
-          <div className="text-2xl font-bold text-slate-300">{suspendedCount}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Blocked / Revoked</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Suspended</span>
+          <div className="text-[22px] font-medium text-[#a1a1a6] tabular-nums">{suspendedCount}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Blocked / revoked</span>
         </div>
       </div>
 
       {/* Controls Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[#121622] p-4 rounded-xl border border-white/5">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[#19191b] p-4 rounded-xl border border-white/[0.08]">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           {/* Search */}
           <div className="relative min-w-[240px] flex-1 max-w-md">
-            <i className="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b] pointer-events-none" strokeWidth={1.5} />
             <input
               type="text"
-              placeholder="Search by key, customer email, name, or machine GUID..."
+              placeholder="Search key, customer email, name, or machine GUID..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#0a0d14] text-white pl-9 pr-3 py-2 rounded-lg text-xs border border-white/10 focus:outline-none focus:border-cyan-500 placeholder:text-slate-600"
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full !bg-[#141415] text-[#ededed] !pl-8 !pr-3 !py-2 !rounded-lg text-[12px] !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 placeholder:text-[#85858b]"
             />
           </div>
 
           {/* Plan Filter */}
           <select
             value={planFilter}
-            onChange={(e) => setPlanFilter(e.target.value)}
-            className="bg-[#0a0d14] text-slate-300 px-3 py-2 rounded-lg text-xs border border-white/10 focus:outline-none focus:border-cyan-500"
+            onChange={(e) => {
+              setPlanFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="!bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg text-[12px] !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
           >
-            <option value="all">All Plans</option>
-            <option value="trial">⏳ Free Trials Only</option>
-            <option value="pro">🌟 Pro (3 PCs)</option>
-            <option value="starter">📦 Starter / Basic (1 PC)</option>
-            <option value="family">👨‍👩‍👧‍👦 Family (5 PCs)</option>
+            <option value="all">All plans</option>
+            <option value="trial">Free trials only</option>
+            <option value="pro">Pro (3 PCs)</option>
+            <option value="starter">Starter / Basic (1 PC)</option>
+            <option value="family">Family (5 PCs)</option>
           </select>
 
           {/* Status & Expiry Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-[#0a0d14] text-slate-300 px-3 py-2 rounded-lg text-xs border border-white/10 focus:outline-none focus:border-cyan-500"
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="!bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg text-[12px] !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
           >
-            <option value="all">All Statuses</option>
-            <option value="active">Active Only</option>
-            <option value="trial_active">⏳ Active Free Trials</option>
-            <option value="expiring_soon">⚠️ Expiring Soon (&lt; 7 Days)</option>
-            <option value="expired">🚨 Expired / Over</option>
-            <option value="suspended">🔒 Suspended</option>
-            <option value="unclaimed">🎁 Unclaimed Gifts</option>
+            <option value="all">All statuses</option>
+            <option value="active">Active only</option>
+            <option value="trial_active">Active free trials</option>
+            <option value="expiring_soon">Expiring soon (&lt; 7 days)</option>
+            <option value="expired">Expired / ended</option>
+            <option value="suspended">Suspended</option>
+            <option value="unclaimed">Unclaimed gifts</option>
           </select>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1 bg-[#141415] border border-white/[0.08] rounded-lg p-1 text-xs">
+            <span className="text-[#85858b] px-2">Show</span>
+            {[25, 50, 100].map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => {
+                  setPageSize(size);
+                  setCurrentPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium tabular-nums transition-colors ${
+                  pageSize === size
+                    ? "bg-[#232325] text-[#ededed] border border-white/[0.12]"
+                    : "text-[#85858b] hover:text-[#ededed] border border-transparent"
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
           <button
             onClick={exportCSV}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs border border-white/10 transition font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#141415] hover:bg-[#232325] text-[#ededed] text-[12px] border border-white/[0.08] transition-colors font-medium cursor-pointer"
           >
-            <i className="fa-solid fa-file-csv text-cyan-400"></i>
-            Export CSV
+            <Download className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <span>Export CSV</span>
           </button>
           <button
             onClick={() => setShowBulkExtendModal(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 text-amber-300 border border-amber-500/30 text-xs font-semibold shadow-lg shadow-amber-500/10 transition active:scale-95 whitespace-nowrap cursor-pointer"
-            title="Bulk extend trial days for all users at once"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#e5a93c]/10 hover:bg-[#e5a93c]/20 text-[#e5a93c] border border-[#e5a93c]/25 text-[12px] font-medium transition-colors whitespace-nowrap cursor-pointer"
+            title="Bulk extend trial days for all users"
           >
-            <i className="fa-solid fa-clock-rotate-left text-amber-400"></i>
-            Bulk Extend All Trials
+            <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Bulk extend trials</span>
           </button>
           <button
             onClick={() => setShowGenModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium text-xs shadow-lg shadow-cyan-500/20 hover:brightness-110 transition active:scale-95 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[12px] transition-colors whitespace-nowrap cursor-pointer"
           >
-            <i className="fa-solid fa-key text-[11px]"></i>
-            Generate Key / Trial
+            <KeyRound className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Generate key / trial</span>
           </button>
         </div>
       </div>
 
       {/* License Inventory Table */}
-      <div className="bg-[#121622] rounded-xl border border-white/5 overflow-hidden shadow-xl">
+      <div className="bg-[#19191b] rounded-xl border border-white/[0.08] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-[12px] border-collapse">
             <thead>
-              <tr className="border-b border-white/5 bg-white/[0.02] text-slate-400 uppercase tracking-wider font-semibold text-[10px]">
-                <th className="py-3.5 px-4">License Key</th>
-                <th className="py-3.5 px-4">Customer & Duration</th>
-                <th className="py-3.5 px-4">Plan & Device Slots</th>
-                <th className="py-3.5 px-4">Expiry / Renewal Status</th>
-                <th className="py-3.5 px-4">Access Status</th>
-                <th className="py-3.5 px-4 text-right">Actions & Upgrade</th>
+              <tr className="border-b border-white/[0.06] bg-[#141415] text-[#85858b] font-medium">
+                <th className="py-3 px-4">License key</th>
+                <th className="py-3 px-4">Customer &amp; duration</th>
+                <th className="py-3 px-4">Plan &amp; device slots</th>
+                <th className="py-3 px-4">Expiry / renewal status</th>
+                <th className="py-3 px-4">Access status</th>
+                <th className="py-3 px-4 text-right">Actions &amp; upgrade</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {filteredLicenses.length === 0 ? (
+            <tbody className="divide-y divide-white/[0.06]">
+              {paginatedLicenses.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
-                    <i className="fa-solid fa-shield-halved text-3xl mb-3 block text-slate-600"></i>
-                    No licenses found matching your filter criteria.
+                  <td colSpan={6} className="py-12 text-center text-[#85858b]">
+                    <Shield className="w-6 h-6 mx-auto mb-2.5 text-[#85858b]" strokeWidth={1.5} />
+                    <span>No licenses found matching your filter criteria.</span>
                   </td>
                 </tr>
               ) : (
-                filteredLicenses.map((lic) => {
+                paginatedLicenses.map((lic) => {
                   const used = lic.devices?.length || lic.activatedMachines || 0;
                   const max = lic.maxMachines || 1;
                   const isFull = used >= max;
                   const exp = getExpiryDetails(lic);
                   const memberDuration = getMemberDuration(lic);
                   const isTrial = Boolean(lic.isTrial || lic.plan?.toLowerCase() === "trial");
-                  const isStarter = (lic.plan?.toLowerCase() === "starter" || lic.plan?.toLowerCase() === "basic");
+                  const isStarter = lic.plan?.toLowerCase() === "starter" || lic.plan?.toLowerCase() === "basic";
 
                   return (
-                    <tr key={lic.id} className="hover:bg-white/[0.02] transition">
+                    <tr key={lic.id} className="hover:bg-[#232325]/50 transition-colors">
                       {/* Key */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-white bg-white/5 px-2.5 py-1 rounded border border-white/10 tracking-wider text-xs">
+                          <span className="font-mono font-medium text-[#ededed] bg-[#141415] px-2.5 py-1 rounded-md border border-white/[0.08] text-[11px]">
                             {lic.key}
                           </span>
                           <button
                             onClick={() => copyKey(lic.key)}
-                            title="Copy License Key"
-                            className={`p-1.5 rounded transition ${
+                            title="Copy license key"
+                            className={`p-1.5 rounded-md border transition-colors ${
                               copiedKey === lic.key
-                                ? "bg-emerald-500/20 text-emerald-400"
-                                : "text-slate-400 hover:text-white hover:bg-white/10"
+                                ? "bg-[#4cc38a]/15 border-[#4cc38a]/25 text-[#4cc38a]"
+                                : "border-transparent text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]"
                             }`}
                           >
-                            <i className={`fa-solid ${copiedKey === lic.key ? "fa-check" : "fa-copy"} text-xs`}></i>
+                            {copiedKey === lic.key ? (
+                              <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            )}
                           </button>
                         </div>
                         {lic.giftNote && (
-                          <div className="text-[10px] text-slate-500 mt-1 max-w-[180px] truncate" title={lic.giftNote}>
-                            📝 {lic.giftNote}
+                          <div
+                            className="text-[11px] text-[#85858b] mt-1 max-w-[200px] truncate flex items-center gap-1"
+                            title={lic.giftNote}
+                          >
+                            <FileText className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                            <span className="truncate">{lic.giftNote}</span>
                           </div>
                         )}
                       </td>
 
                       {/* Customer & Duration */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-200">{lic.customerName || "Customer"}</div>
-                        <div className="text-[11px] text-cyan-400">{lic.customerEmail}</div>
-                        <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
-                          <i className="fa-regular fa-clock text-[9px]"></i>
-                          {memberDuration}
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-[#ededed]">{lic.customerName || "Customer"}</div>
+                        <div className="text-[11px] text-[#4f8df5]">{lic.customerEmail}</div>
+                        <div className="text-[11px] text-[#85858b] mt-0.5 flex items-center gap-1 tabular-nums">
+                          <Clock className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                          <span>{memberDuration}</span>
                         </div>
                       </td>
 
                       {/* Plan & Machine Slots */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2 mb-1">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2 mb-1.5">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-medium border capitalize ${
                               isTrial
-                                ? "bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                                ? "bg-[#e5a93c]/10 text-[#e5a93c] border-[#e5a93c]/25"
                                 : lic.plan?.toLowerCase() === "pro"
-                                ? "bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
+                                ? "bg-[#4f8df5]/10 text-[#4f8df5] border-[#4f8df5]/25"
                                 : lic.plan?.toLowerCase() === "family"
-                                ? "bg-purple-500/10 text-purple-300 border border-purple-500/20"
-                                : "bg-blue-500/10 text-blue-300 border border-blue-500/20"
+                                ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
+                                : "bg-[#141415] text-[#ededed] border-white/[0.08]"
                             }`}
                           >
-                            {isTrial ? "⏳ Free Trial" : lic.plan?.toLowerCase() === "pro" ? "🌟 Pro Edition" : lic.plan}
+                            {isTrial ? "Free Trial" : lic.plan?.toLowerCase() === "pro" ? "Pro Edition" : lic.plan}
                           </span>
                           <button
                             onClick={() => setViewingDevices(lic)}
-                            className="text-[10px] text-cyan-400 hover:underline flex items-center gap-1 font-medium"
+                            className="text-[11px] text-[#4f8df5] hover:underline inline-flex items-center gap-1 font-medium tabular-nums"
                           >
-                            <i className="fa-solid fa-laptop text-[9px]"></i>
-                            {used} / {max} PCs
+                            <Laptop className="w-3 h-3" strokeWidth={1.5} />
+                            <span>
+                              {used} / {max} PCs
+                            </span>
                           </button>
                         </div>
                         {/* Progress Bar */}
-                        <div className="w-24 bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div className="w-24 bg-[#141415] border border-white/[0.06] h-1.5 rounded-full overflow-hidden">
                           <div
-                            className={`h-full ${isFull ? "bg-amber-400" : "bg-cyan-400"}`}
+                            className={`h-full ${isFull ? "bg-[#e5a93c]" : "bg-[#4f8df5]"}`}
                             style={{ width: `${Math.min(100, (used / max) * 100)}%` }}
-                          ></div>
+                          />
                         </div>
                       </td>
 
                       {/* Expiry & Renewal */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5 mb-1">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${exp.colorClass}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${exp.colorClass}`}>
                             {exp.badgeText}
                           </span>
                         </div>
-                        <div className="text-slate-400 text-[10px]">
+                        <div className="text-[#85858b] text-[11px] tabular-nums">
                           Expiry: {formatDate(lic.expiryDate || lic.trialEndDate)}
                         </div>
                       </td>
 
                       {/* Status */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         {lic.claimStatus === "unclaimed" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                            🎁 Unclaimed
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#e5a93c]/10 text-[#e5a93c] border border-[#e5a93c]/25">
+                            <Gift className="w-3 h-3" strokeWidth={1.5} />
+                            <span>Unclaimed</span>
                           </span>
                         ) : (
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium capitalize border ${
                               lic.status === "active"
-                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
                                 : lic.status === "suspended"
-                                ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                                : "bg-slate-500/10 text-slate-400 border border-slate-500/20"
+                                ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/25"
+                                : "bg-[#141415] text-[#85858b] border-white/[0.08]"
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
-                                lic.status === "active" ? "bg-emerald-400" : "bg-rose-400"
+                                lic.status === "active"
+                                  ? "bg-[#4cc38a]"
+                                  : lic.status === "suspended"
+                                  ? "bg-[#e5484d]"
+                                  : "bg-[#85858b]"
                               }`}
-                            ></span>
+                            />
                             {lic.status}
                           </span>
                         )}
                       </td>
 
                       {/* Actions & Upgrade */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1">
                           {/* Quick 1-Click Promote to Pro for Trial or Starter */}
                           {(isTrial || isStarter) && (
                             <button
                               onClick={() => handleQuickPromoteToPro(lic)}
-                              title="⚡ Upgrade User to Lifetime Pro"
-                              className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500/20 to-indigo-500/20 hover:from-amber-500/30 hover:to-indigo-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold transition flex items-center gap-1 shadow-sm active:scale-95"
+                              title="Upgrade user to lifetime Pro"
+                              className="px-2.5 py-1 rounded-md bg-[#e5a93c]/10 hover:bg-[#e5a93c]/20 text-[#e5a93c] border border-[#e5a93c]/25 text-[11px] font-medium transition-colors inline-flex items-center gap-1"
                             >
-                              <span>⚡</span>
+                              <ArrowUpRight className="w-3 h-3" strokeWidth={1.75} />
                               <span>Upgrade Pro</span>
                             </button>
                           )}
@@ -957,56 +1075,56 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
                           {/* Renew / Extend Button */}
                           <button
                             onClick={() => setRenewingLicense(lic)}
-                            title="Extend / Renew License Duration"
-                            className="p-1.5 rounded text-emerald-400 hover:bg-emerald-400/10 text-xs transition"
+                            title="Extend / renew license duration"
+                            className="p-1.5 rounded-md text-[#4cc38a] hover:bg-[#4cc38a]/10 transition-colors"
                           >
-                            <i className="fa-solid fa-clock-rotate-left"></i>
+                            <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
 
                           {/* Edit Details */}
                           <button
                             onClick={() => openEditModal(lic)}
-                            title="Edit Plan, Status & Slots"
-                            className="p-1.5 rounded text-cyan-400 hover:bg-cyan-400/10 text-xs transition"
+                            title="Edit plan, status & slots"
+                            className="p-1.5 rounded-md text-[#4f8df5] hover:bg-[#4f8df5]/10 transition-colors"
                           >
-                            <i className="fa-solid fa-pen-to-square"></i>
+                            <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
 
                           {/* View Devices */}
                           <button
                             onClick={() => setViewingDevices(lic)}
                             title="View registered hardware / unbind"
-                            className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 text-xs transition"
+                            className="p-1.5 rounded-md text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] transition-colors"
                           >
-                            <i className="fa-solid fa-laptop-code"></i>
+                            <Monitor className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
 
                           {/* Suspend / Activate */}
                           {lic.status === "active" ? (
                             <button
                               onClick={() => handleStatusChange(lic, "suspended")}
-                              title="Suspend License Access"
-                              className="p-1.5 rounded text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 text-xs transition"
+                              title="Suspend license access"
+                              className="p-1.5 rounded-md text-[#85858b] hover:text-[#e5a93c] hover:bg-[#e5a93c]/10 transition-colors"
                             >
-                              <i className="fa-solid fa-ban"></i>
+                              <Ban className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </button>
                           ) : (
                             <button
                               onClick={() => handleStatusChange(lic, "active")}
-                              title="Activate License"
-                              className="p-1.5 rounded text-emerald-400 hover:bg-emerald-400/10 text-xs transition"
+                              title="Activate license"
+                              className="p-1.5 rounded-md text-[#4cc38a] hover:bg-[#4cc38a]/10 transition-colors"
                             >
-                              <i className="fa-solid fa-check"></i>
+                              <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
                             </button>
                           )}
 
                           {/* Delete */}
                           <button
                             onClick={() => handleDeleteLicense(lic)}
-                            title="Delete License"
-                            className="p-1.5 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-400/10 text-xs transition"
+                            title="Delete license"
+                            className="p-1.5 rounded-md text-[#85858b] hover:text-[#e5484d] hover:bg-[#e5484d]/10 transition-colors"
                           >
-                            <i className="fa-solid fa-trash"></i>
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
                         </div>
                       </td>
@@ -1017,655 +1135,824 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
             </tbody>
           </table>
         </div>
+        {filteredLicenses.length > 0 && (
+          <div className="px-4 py-3 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#85858b]">
+            <span className="tabular-nums">
+              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredLicenses.length)} of {filteredLicenses.length} licenses
+            </span>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="px-2.5 py-1 rounded-md border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  Prev
+                </button>
+                {getVisiblePages().map((page, idx) =>
+                  page === "..." ? (
+                    <span key={`ellipsis-${idx}`} className="px-1.5 text-[#85858b]">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page as number)}
+                      className={`min-w-[28px] px-2 py-1 rounded-md tabular-nums transition-colors ${
+                        safePage === page
+                          ? "bg-[#232325] text-[#ededed] border border-white/[0.12] font-medium"
+                          : "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]/60 border border-transparent"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="px-2.5 py-1 rounded-md border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Renew / Extend Expiry Modal */}
-      {renewingLicense && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-emerald-500/30 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div className="p-5 border-b border-white/5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-clock-rotate-left text-emerald-400"></i>
-                  Extend / Renew License Expiry
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  User: <span className="font-semibold text-emerald-300">{renewingLicense.customerEmail}</span>
-                </p>
-              </div>
-              <button
-                onClick={() => setRenewingLicense(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition"
-              >
-                <i className="fa-solid fa-xmark text-sm"></i>
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4 text-xs">
-              <div className="bg-white/[0.02] p-3 rounded-lg border border-white/5">
-                <div className="text-slate-400">Current Expiry:</div>
-                <div className="text-sm font-bold text-white mt-0.5">
-                  {formatDate(renewingLicense.expiryDate || renewingLicense.trialEndDate)}
+      <AnimatePresence>
+        {renewingLicense && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setRenewingLicense(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            >
+              <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
+                <div>
+                  <h3 className="text-[15px] font-medium text-[#ededed] flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
+                    Extend / Renew License Expiry
+                  </h3>
+                  <p className="text-[12px] text-[#85858b] mt-0.5">
+                    User: <span className="font-medium text-[#ededed]">{renewingLicense.customerEmail}</span>
+                  </p>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-2">Quick Renewal Presets:</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => handleExtendExpiry(renewingLicense, 7)}
-                    className="p-2.5 rounded-lg bg-[#0a0d14] border border-white/10 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 transition text-left font-semibold"
-                  >
-                    ➕ Add +7 Days Trial
-                  </button>
-                  <button
-                    onClick={() => handleExtendExpiry(renewingLicense, 30)}
-                    className="p-2.5 rounded-lg bg-[#0a0d14] border border-white/10 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 transition text-left font-semibold"
-                  >
-                    ➕ Add +30 Days
-                  </button>
-                  <button
-                    onClick={() => handleExtendExpiry(renewingLicense, 90)}
-                    className="p-2.5 rounded-lg bg-[#0a0d14] border border-white/10 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 transition text-left font-semibold"
-                  >
-                    ➕ Add +90 Days (3 Mo)
-                  </button>
-                  <button
-                    onClick={() => handleExtendExpiry(renewingLicense, 365)}
-                    className="p-2.5 rounded-lg bg-[#0a0d14] border border-white/10 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 transition text-left font-semibold"
-                  >
-                    ➕ Add +1 Year (365d)
-                  </button>
-                </div>
-              </div>
-
-              <div className="pt-2">
                 <button
-                  onClick={() => handleExtendExpiry(renewingLicense, "lifetime")}
-                  className="w-full py-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold transition flex items-center justify-center gap-2"
+                  onClick={() => setRenewingLicense(null)}
+                  className="text-[#85858b] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
                 >
-                  <span>🌟</span>
-                  <span>Make Expiry Permanent (Lifetime Access)</span>
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+
+              <div className="p-5 space-y-4 text-[12px]">
+                <div className="bg-[#141415] p-3.5 rounded-xl border border-white/[0.06]">
+                  <div className="text-[#85858b] text-[11px]">Current expiry</div>
+                  <div className="text-[14px] font-medium text-[#ededed] mt-0.5 tabular-nums">
+                    {formatDate(renewingLicense.expiryDate || renewingLicense.trialEndDate)}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-2">Quick renewal presets</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => handleExtendExpiry(renewingLicense, 7)}
+                      className="p-2.5 rounded-lg bg-[#141415] border border-white/[0.08] hover:border-[#4cc38a]/40 text-[#ededed] hover:text-[#4cc38a] transition-colors text-left font-medium inline-flex items-center gap-2"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.75} />
+                      <span>+7 days trial</span>
+                    </button>
+                    <button
+                      onClick={() => handleExtendExpiry(renewingLicense, 30)}
+                      className="p-2.5 rounded-lg bg-[#141415] border border-white/[0.08] hover:border-[#4cc38a]/40 text-[#ededed] hover:text-[#4cc38a] transition-colors text-left font-medium inline-flex items-center gap-2"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.75} />
+                      <span>+30 days</span>
+                    </button>
+                    <button
+                      onClick={() => handleExtendExpiry(renewingLicense, 90)}
+                      className="p-2.5 rounded-lg bg-[#141415] border border-white/[0.08] hover:border-[#4cc38a]/40 text-[#ededed] hover:text-[#4cc38a] transition-colors text-left font-medium inline-flex items-center gap-2"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.75} />
+                      <span>+90 days (3 mo)</span>
+                    </button>
+                    <button
+                      onClick={() => handleExtendExpiry(renewingLicense, 365)}
+                      className="p-2.5 rounded-lg bg-[#141415] border border-white/[0.08] hover:border-[#4cc38a]/40 text-[#ededed] hover:text-[#4cc38a] transition-colors text-left font-medium inline-flex items-center gap-2"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.75} />
+                      <span>+1 year (365d)</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-1">
+                  <button
+                    onClick={() => handleExtendExpiry(renewingLicense, "lifetime")}
+                    className="w-full py-2.5 rounded-lg bg-[#4cc38a]/10 hover:bg-[#4cc38a]/20 text-[#4cc38a] border border-[#4cc38a]/25 font-medium transition-colors inline-flex items-center justify-center gap-2"
+                  >
+                    <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Make expiry permanent (lifetime access)</span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Edit Plan & Status Modal */}
-      {editingLicense && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-cyan-500/30 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div className="p-5 border-b border-white/5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-pen-to-square text-cyan-400"></i>
-                  Edit License & Plan Status
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Key: <span className="font-mono text-cyan-300 font-bold">{editingLicense.key}</span>
-                </p>
-              </div>
-              <button
-                onClick={() => setEditingLicense(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition"
-              >
-                <i className="fa-solid fa-xmark text-sm"></i>
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEdit} className="p-5 space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Customer</label>
-                <div className="text-slate-200 font-medium">{editingLicense.customerName} ({editingLicense.customerEmail})</div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+      <AnimatePresence>
+        {editingLicense && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setEditingLicense(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            >
+              <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Plan Tier</label>
-                  <select
-                    value={editPlan}
-                    onChange={(e) => {
-                      const p = e.target.value;
-                      setEditPlan(p);
-                      if (p === "trial") setEditMaxMachines(1);
-                      if (p === "starter") setEditMaxMachines(1);
-                      if (p === "pro") setEditMaxMachines(3);
-                      if (p === "family") setEditMaxMachines(5);
-                    }}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 capitalize"
-                  >
-                    <option value="trial">⏳ Free Trial</option>
-                    <option value="starter">📦 Starter (1 PC)</option>
-                    <option value="pro">🌟 Pro (3 PCs)</option>
-                    <option value="family">👨‍👩‍👧‍👦 Family (5 PCs)</option>
-                    <option value="enterprise">🏢 Enterprise (10 PCs)</option>
-                  </select>
+                  <h3 className="text-[15px] font-medium text-[#ededed] flex items-center gap-2">
+                    <Pencil className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                    Edit License &amp; Plan Status
+                  </h3>
+                  <p className="text-[12px] text-[#85858b] mt-0.5">
+                    Key: <span className="font-mono text-[#4f8df5] font-medium">{editingLicense.key}</span>
+                  </p>
                 </div>
-
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Max Machines</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={editMaxMachines}
-                    onChange={(e) => setEditMaxMachines(Number(e.target.value))}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Account Status</label>
-                  <select
-                    value={editStatus}
-                    onChange={(e) => setEditStatus(e.target.value)}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 capitalize"
-                  >
-                    <option value="active">Active</option>
-                    <option value="suspended">Suspended (Blocked)</option>
-                    <option value="expired">Expired</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Expiry Type</label>
-                  <select
-                    value={editExpiry}
-                    onChange={(e) => setEditExpiry(e.target.value)}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
-                  >
-                    <option value="lifetime">Lifetime (No Expiry)</option>
-                    <option value="custom">Custom Date</option>
-                  </select>
-                </div>
-              </div>
-
-              {editExpiry === "custom" && (
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Custom Expiration Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={editCustomDate}
-                    onChange={(e) => setEditCustomDate(e.target.value)}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Admin Notes (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. VIP client, custom license extension"
-                  value={editNote}
-                  onChange={(e) => setEditNote(e.target.value)}
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-white/5 flex items-center justify-end gap-2">
                 <button
-                  type="button"
                   onClick={() => setEditingLicense(null)}
-                  className="px-4 py-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 transition"
+                  className="text-[#85858b] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={updating}
-                  className="px-5 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium shadow-lg shadow-cyan-500/20 hover:brightness-110 transition disabled:opacity-50"
-                >
-                  {updating ? "Saving..." : "Save Changes"}
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <form onSubmit={handleSaveEdit} className="p-5 space-y-4 text-[12px]">
+                <div>
+                  <label className="block text-[#85858b] mb-1">Customer</label>
+                  <div className="text-[#ededed] font-medium">
+                    {editingLicense.customerName} ({editingLicense.customerEmail})
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Plan tier</label>
+                    <select
+                      value={editPlan}
+                      onChange={(e) => {
+                        const p = e.target.value;
+                        setEditPlan(p);
+                        if (p === "trial") setEditMaxMachines(1);
+                        if (p === "starter") setEditMaxMachines(1);
+                        if (p === "pro") setEditMaxMachines(3);
+                        if (p === "family") setEditMaxMachines(5);
+                      }}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 capitalize cursor-pointer"
+                    >
+                      <option value="trial">Free Trial</option>
+                      <option value="starter">Starter (1 PC)</option>
+                      <option value="pro">Pro (3 PCs)</option>
+                      <option value="family">Family (5 PCs)</option>
+                      <option value="enterprise">Enterprise (10 PCs)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Max machines</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      value={editMaxMachines}
+                      onChange={(e) => setEditMaxMachines(Number(e.target.value))}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Account status</label>
+                    <select
+                      value={editStatus}
+                      onChange={(e) => setEditStatus(e.target.value)}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 capitalize cursor-pointer"
+                    >
+                      <option value="active">Active</option>
+                      <option value="suspended">Suspended (blocked)</option>
+                      <option value="expired">Expired</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Expiry type</label>
+                    <select
+                      value={editExpiry}
+                      onChange={(e) => setEditExpiry(e.target.value)}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
+                    >
+                      <option value="lifetime">Lifetime (no expiry)</option>
+                      <option value="custom">Custom date</option>
+                    </select>
+                  </div>
+                </div>
+
+                {editExpiry === "custom" && (
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Custom expiration date</label>
+                    <input
+                      type="date"
+                      required
+                      value={editCustomDate}
+                      onChange={(e) => setEditCustomDate(e.target.value)}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">Admin notes (optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. VIP client, custom license extension"
+                    value={editNote}
+                    onChange={(e) => setEditNote(e.target.value)}
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-white/[0.08] flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingLicense(null)}
+                    className="px-4 py-2 rounded-lg bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updating}
+                    className="px-4 py-2 rounded-lg bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium transition-colors disabled:opacity-50"
+                  >
+                    {updating ? "Saving..." : "Save changes"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Connected Devices Drawer / Modal */}
-      {viewingDevices && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-white/10 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-            <div className="p-5 border-b border-white/5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-laptop text-cyan-400"></i>
-                  Bound Hardware & Device GUIDs
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Key: <span className="font-mono text-cyan-300 font-bold">{viewingDevices.key}</span>
-                </p>
-              </div>
-              <button
-                onClick={() => setViewingDevices(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition"
-              >
-                <i className="fa-solid fa-xmark text-sm"></i>
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="flex items-center justify-between bg-white/[0.02] p-3 rounded-lg border border-white/5 text-xs">
+      <AnimatePresence>
+        {viewingDevices && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setViewingDevices(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl"
+            >
+              <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
                 <div>
-                  <span className="text-slate-400">Assigned To:</span>{" "}
-                  <span className="font-semibold text-white">{viewingDevices.customerName}</span>
+                  <h3 className="text-[15px] font-medium text-[#ededed] flex items-center gap-2">
+                    <Laptop className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                    Bound Hardware &amp; Device GUIDs
+                  </h3>
+                  <p className="text-[12px] text-[#85858b] mt-0.5">
+                    Key: <span className="font-mono text-[#4f8df5] font-medium">{viewingDevices.key}</span>
+                  </p>
                 </div>
+                <button
+                  onClick={() => setViewingDevices(null)}
+                  className="text-[#85858b] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="flex items-center justify-between bg-[#141415] p-3 rounded-xl border border-white/[0.06] text-[12px]">
+                  <div>
+                    <span className="text-[#85858b]">Assigned to:</span>{" "}
+                    <span className="font-medium text-[#ededed]">{viewingDevices.customerName}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#85858b]">Slot limit:</span>{" "}
+                    <span className="font-medium text-[#4f8df5] tabular-nums">
+                      {viewingDevices.devices?.length || 0} / {viewingDevices.maxMachines}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Devices List */}
+                <div className="space-y-2">
+                  {!viewingDevices.devices || viewingDevices.devices.length === 0 ? (
+                    <div className="p-6 text-center text-[#85858b] border border-dashed border-white/[0.1] rounded-xl text-[12px] bg-[#141415]">
+                      <Monitor className="w-6 h-6 mx-auto mb-2 text-[#85858b]" strokeWidth={1.5} />
+                      No machines bound yet. License is ready for activation on the customer's PC.
+                    </div>
+                  ) : (
+                    viewingDevices.devices.map((d: any, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 bg-[#141415] rounded-xl border border-white/[0.08] flex items-center justify-between text-[12px]"
+                      >
+                        <div>
+                          <div className="font-medium text-[#ededed] flex items-center gap-2">
+                            <Monitor className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                            <span>{d.machineName || d.name || `Machine #${idx + 1}`}</span>
+                          </div>
+                          <div className="font-mono text-[11px] text-[#4f8df5] mt-0.5 select-all">
+                            ID: {d.machineId || d.machineGuid || d.id || "N/A"}
+                          </div>
+                          {d.activatedAt && (
+                            <div className="text-[11px] text-[#85858b] mt-0.5 tabular-nums">
+                              Activated: {new Date(d.activatedAt).toLocaleString()}
+                            </div>
+                          )}
+                          {d.osVersion && (
+                            <div className="text-[11px] text-[#85858b]">OS: {d.osVersion}</div>
+                          )}
+                        </div>
+                        <span className="text-[11px] bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 px-2 py-0.5 rounded-md font-medium shrink-0">
+                          Active &amp; bound
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Unbind / Reset Button */}
+                {viewingDevices.devices && viewingDevices.devices.length > 0 && (
+                  <div className="pt-1">
+                    <button
+                      onClick={() => handleResetDevices(viewingDevices)}
+                      className="w-full py-2.5 rounded-lg bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] border border-[#e5484d]/25 text-[12px] font-medium transition-colors inline-flex items-center justify-center gap-2"
+                    >
+                      <RotateCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>Unbind all devices (reset machine slots)</span>
+                    </button>
+                    <p className="text-[11px] text-[#85858b] text-center mt-1.5">
+                      Use this if the customer reinstalled Windows or changed hardware.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Manual License / Trial Generator Modal */}
+      <AnimatePresence>
+        {showGenModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowGenModal(false)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            >
+              <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
                 <div>
-                  <span className="text-slate-400">Slot Limit:</span>{" "}
-                  <span className="font-semibold text-cyan-400">
-                    {(viewingDevices.devices?.length || 0)} / {viewingDevices.maxMachines}
+                  <h3 className="text-[15px] font-medium text-[#ededed] flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                    Generate License Key or Trial
+                  </h3>
+                  <p className="text-[12px] text-[#85858b] mt-0.5">Issue an authorized key or trial for a customer</p>
+                </div>
+                <button
+                  onClick={() => setShowGenModal(false)}
+                  className="text-[#85858b] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+
+              <form onSubmit={handleGenerateLicense} className="p-5 space-y-4 text-[12px]">
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">Customer full name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. John Doe"
+                    value={genName}
+                    onChange={(e) => setGenName(e.target.value)}
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">Customer email address</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="e.g. john@example.com"
+                    value={genEmail}
+                    onChange={(e) => setGenEmail(e.target.value)}
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Tier / plan</label>
+                    <select
+                      value={genPlan}
+                      onChange={(e: any) => {
+                        const p = e.target.value;
+                        setGenPlan(p);
+                        if (p === "trial") {
+                          setGenMaxMachines(1);
+                          setGenExpiry("trial");
+                        } else if (p === "starter") {
+                          setGenMaxMachines(1);
+                        } else if (p === "pro") {
+                          setGenMaxMachines(3);
+                        } else if (p === "family") {
+                          setGenMaxMachines(5);
+                        }
+                      }}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 capitalize cursor-pointer"
+                    >
+                      <option value="trial">Free Trial</option>
+                      <option value="starter">Starter (1 PC)</option>
+                      <option value="pro">Pro (3 PCs)</option>
+                      <option value="family">Family (5 PCs)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Max machines</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      value={genMaxMachines}
+                      onChange={(e) => setGenMaxMachines(Number(e.target.value))}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {genPlan === "trial" ? (
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Trial length</label>
+                    <select
+                      value={genTrialDays}
+                      onChange={(e) => setGenTrialDays(Number(e.target.value))}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
+                    >
+                      <option value={7}>7-day free trial</option>
+                      <option value={14}>14-day free trial</option>
+                      <option value={30}>30-day free trial</option>
+                      <option value={60}>60-day extended trial</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">Expiry</label>
+                    <select
+                      value={genExpiry}
+                      onChange={(e) => setGenExpiry(e.target.value)}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 mb-2 cursor-pointer"
+                    >
+                      <option value="lifetime">Lifetime access</option>
+                      <option value="custom">Custom date</option>
+                    </select>
+
+                    {genExpiry === "custom" && (
+                      <input
+                        type="date"
+                        required
+                        value={genCustomDate}
+                        onChange={(e) => setGenCustomDate(e.target.value)}
+                        className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50"
+                      />
+                    )}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">Grant delivery</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGenIsGift(false)}
+                      className={`p-3 rounded-xl border text-left transition-colors ${
+                        !genIsGift
+                          ? "bg-[#4f8df5]/10 border-[#4f8df5]/40 text-[#ededed]"
+                          : "bg-[#141415] border-white/[0.08] text-[#85858b] hover:text-[#ededed]"
+                      }`}
+                    >
+                      <div className="font-medium flex items-center gap-1.5 text-[12px]">
+                        <KeyRound className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                        <span>Direct active key</span>
+                      </div>
+                      <div className="text-[11px] opacity-75 mt-0.5">Ready for desktop activation</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setGenIsGift(true)}
+                      className={`p-3 rounded-xl border text-left transition-colors ${
+                        genIsGift
+                          ? "bg-[#e5a93c]/10 border-[#e5a93c]/40 text-[#ededed]"
+                          : "bg-[#141415] border-white/[0.08] text-[#85858b] hover:text-[#ededed]"
+                      }`}
+                    >
+                      <div className="font-medium flex items-center gap-1.5 text-[12px]">
+                        <Gift className="w-3.5 h-3.5 text-[#e5a93c]" strokeWidth={1.5} />
+                        <span>Free gift grant</span>
+                      </div>
+                      <div className="text-[11px] opacity-75 mt-0.5">Popup to claim on login</div>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">Grant note (optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Free trial tester, promotional grant"
+                    value={genNote}
+                    onChange={(e) => setGenNote(e.target.value)}
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-white/[0.08] flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowGenModal(false)}
+                    className="px-4 py-2 rounded-lg bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={generating}
+                    className="px-4 py-2 rounded-lg bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium transition-colors disabled:opacity-50"
+                  >
+                    {generating ? "Generating..." : "Generate key / trial"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bulk Extend All Trials Modal */}
+      <AnimatePresence>
+        {showBulkExtendModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowBulkExtendModal(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#141415] border border-white/[0.08] flex items-center justify-center text-[#e5a93c]">
+                    <Clock className="w-4 h-4" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <h3 className="text-[15px] font-medium text-[#ededed]">Bulk Extend Free Trials</h3>
+                    <p className="text-[12px] text-[#85858b]">
+                      Add trial days across active or expired trial accounts
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowBulkExtendModal(false)}
+                  className="text-[#85858b] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+
+              {/* Trial User Counts Summary */}
+              <div className="grid grid-cols-3 gap-3">
+                <div className="bg-[#141415] p-3 rounded-xl border border-white/[0.06] text-center">
+                  <span className="text-[11px] text-[#85858b] block">Total trials</span>
+                  <span className="text-[20px] font-medium text-[#ededed] tabular-nums">
+                    {trialLicenses.length}
+                  </span>
+                </div>
+                <div className="bg-[#141415] p-3 rounded-xl border border-white/[0.06] text-center">
+                  <span className="text-[11px] text-[#85858b] block">Active trials</span>
+                  <span className="text-[20px] font-medium text-[#4cc38a] tabular-nums">
+                    {activeTrialCount}
+                  </span>
+                </div>
+                <div className="bg-[#141415] p-3 rounded-xl border border-white/[0.06] text-center">
+                  <span className="text-[11px] text-[#85858b] block">Expired trials</span>
+                  <span className="text-[20px] font-medium text-[#e5484d] tabular-nums">
+                    {expiredTrialCount}
                   </span>
                 </div>
               </div>
 
-              {/* Devices List */}
-              <div className="space-y-2">
-                {!viewingDevices.devices || viewingDevices.devices.length === 0 ? (
-                  <div className="p-6 text-center text-slate-500 border border-dashed border-white/10 rounded-xl text-xs">
-                    <i className="fa-solid fa-computer text-2xl mb-2 block text-slate-600"></i>
-                    No machines bound yet. License is ready for first activation on customer's PC.
-                  </div>
-                ) : (
-                  viewingDevices.devices.map((d: any, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 bg-[#0a0d14] rounded-lg border border-white/10 flex items-center justify-between text-xs"
+              {/* Quick Presets */}
+              <div>
+                <label className="block text-[#a1a1a6] font-medium text-[12px] mb-2">Days to add</label>
+                <div className="grid grid-cols-5 gap-2 mb-3">
+                  {[7, 14, 30, 60, 90].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setBulkDays(d)}
+                      className={`py-2 rounded-lg text-[12px] font-medium border transition-colors tabular-nums ${
+                        bulkDays === d
+                          ? "bg-[#e5a93c]/15 border-[#e5a93c]/40 text-[#e5a93c]"
+                          : "bg-[#141415] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed]"
+                      }`}
                     >
-                      <div>
-                        <div className="font-semibold text-white flex items-center gap-2">
-                          <i className="fa-solid fa-desktop text-cyan-400"></i>
-                          {d.machineName || d.name || `Machine #${idx + 1}`}
-                        </div>
-                        <div className="font-mono text-[10px] text-cyan-300 mt-0.5 select-all">
-                          ID: {d.machineId || d.machineGuid || d.id || "N/A"}
-                        </div>
-                        {d.activatedAt && (
-                          <div className="text-[10px] text-slate-500 mt-0.5">
-                            Activated: {new Date(d.activatedAt).toLocaleString()}
-                          </div>
-                        )}
-                        {d.osVersion && (
-                          <div className="text-[10px] text-slate-500">OS: {d.osVersion}</div>
-                        )}
-                      </div>
-                      <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-medium">
-                        Active & Bound
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {/* Unbind / Reset Button */}
-              {viewingDevices.devices && viewingDevices.devices.length > 0 && (
-                <div className="pt-2">
-                  <button
-                    onClick={() => handleResetDevices(viewingDevices)}
-                    className="w-full py-2.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-semibold transition flex items-center justify-center gap-2"
-                  >
-                    <i className="fa-solid fa-arrows-rotate"></i>
-                    Unbind All Devices (Reset Machine Slots)
-                  </button>
-                  <p className="text-[10px] text-slate-500 text-center mt-1.5">
-                    Use this if the customer reinstalled Windows or changed their PC motherboard.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Manual License / Trial Generator Modal */}
-      {showGenModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-white/10 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div className="p-5 border-b border-white/5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-key text-cyan-400"></i>
-                  Generate License Key or Free Trial
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">Issue an authorized key or trial for a customer</p>
-              </div>
-              <button
-                onClick={() => setShowGenModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition"
-              >
-                <i className="fa-solid fa-xmark text-sm"></i>
-              </button>
-            </div>
-
-            <form onSubmit={handleGenerateLicense} className="p-5 space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Customer Full Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. John Doe"
-                  value={genName}
-                  onChange={(e) => setGenName(e.target.value)}
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Customer Email Address</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="e.g. john@example.com"
-                  value={genEmail}
-                  onChange={(e) => setGenEmail(e.target.value)}
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Tier / Plan</label>
-                  <select
-                    value={genPlan}
-                    onChange={(e: any) => {
-                      const p = e.target.value;
-                      setGenPlan(p);
-                      if (p === "trial") {
-                        setGenMaxMachines(1);
-                        setGenExpiry("trial");
-                      } else if (p === "starter") {
-                        setGenMaxMachines(1);
-                      } else if (p === "pro") {
-                        setGenMaxMachines(3);
-                      } else if (p === "family") {
-                        setGenMaxMachines(5);
-                      }
-                    }}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 capitalize"
-                  >
-                    <option value="trial">⏳ Free Trial</option>
-                    <option value="starter">📦 Starter (1 PC)</option>
-                    <option value="pro">🌟 Pro (3 PCs)</option>
-                    <option value="family">👨‍👩‍👧‍👦 Family (5 PCs)</option>
-                  </select>
+                      +{d}d
+                    </button>
+                  ))}
                 </div>
 
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Max Machines</label>
+                <div className="flex items-center gap-2">
                   <input
                     type="number"
                     min="1"
-                    max="50"
-                    value={genMaxMachines}
-                    onChange={(e) => setGenMaxMachines(Number(e.target.value))}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
+                    max="365"
+                    value={bulkDays}
+                    onChange={(e) => setBulkDays(Math.max(1, Number(e.target.value)))}
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 text-[12px] font-mono tabular-nums"
+                    placeholder="Custom number of days..."
                   />
+                  <span className="text-[12px] text-[#85858b] shrink-0">days to add</span>
                 </div>
               </div>
 
-              {genPlan === "trial" ? (
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Trial Length</label>
-                  <select
-                    value={genTrialDays}
-                    onChange={(e) => setGenTrialDays(Number(e.target.value))}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
+              {/* Target Scope Selection */}
+              <div>
+                <label className="block text-[#a1a1a6] font-medium text-[12px] mb-2">Target scope</label>
+                <div className="space-y-2">
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                      bulkScope === "all_trials"
+                        ? "bg-[#e5a93c]/10 border-[#e5a93c]/35 text-[#ededed]"
+                        : "bg-[#141415] border-white/[0.06] text-[#a1a1a6]"
+                    }`}
                   >
-                    <option value={7}>7-Day Free Trial</option>
-                    <option value={14}>14-Day Free Trial</option>
-                    <option value={30}>30-Day Free Trial</option>
-                    <option value={60}>60-Day Extended Trial</option>
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Expiry</label>
-                  <select
-                    value={genExpiry}
-                    onChange={(e) => setGenExpiry(e.target.value)}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 mb-2"
-                  >
-                    <option value="lifetime">Lifetime Access</option>
-                    <option value="custom">Custom Date</option>
-                  </select>
-
-                  {genExpiry === "custom" && (
                     <input
-                      type="date"
-                      required
-                      value={genCustomDate}
-                      onChange={(e) => setGenCustomDate(e.target.value)}
-                      className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
+                      type="radio"
+                      name="bulkScope"
+                      checked={bulkScope === "all_trials"}
+                      onChange={() => setBulkScope("all_trials")}
+                      className="mt-0.5 accent-[#e5a93c]"
                     />
-                  )}
-                </div>
-              )}
+                    <div>
+                      <div className="text-[12px] font-medium text-[#ededed] tabular-nums">
+                        All free trials ({trialLicenses.length} users)
+                      </div>
+                      <div className="text-[11px] text-[#85858b] mt-0.5">
+                        Adds +{bulkDays} days to active trials and reactivates expired users for +{bulkDays} days.
+                      </div>
+                    </div>
+                  </label>
 
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Grant Delivery</label>
-                <div className="grid grid-cols-2 gap-2 mb-3">
-                  <button
-                    type="button"
-                    onClick={() => setGenIsGift(false)}
-                    className={`p-2.5 rounded-lg border text-left transition ${
-                      !genIsGift
-                        ? "bg-cyan-500/10 border-cyan-500/50 text-cyan-300"
-                        : "bg-[#0a0d14] border-white/10 text-slate-400 hover:text-white"
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                      bulkScope === "active_only"
+                        ? "bg-[#4cc38a]/10 border-[#4cc38a]/35 text-[#ededed]"
+                        : "bg-[#141415] border-white/[0.06] text-[#a1a1a6]"
                     }`}
                   >
-                    <div className="font-bold flex items-center gap-1.5 text-xs">
-                      <span>🔑</span>
-                      <span>Direct Active Key</span>
+                    <input
+                      type="radio"
+                      name="bulkScope"
+                      checked={bulkScope === "active_only"}
+                      onChange={() => setBulkScope("active_only")}
+                      className="mt-0.5 accent-[#4cc38a]"
+                    />
+                    <div>
+                      <div className="text-[12px] font-medium text-[#4cc38a] tabular-nums">
+                        Only active trials ({activeTrialCount} users)
+                      </div>
+                      <div className="text-[11px] text-[#85858b] mt-0.5">
+                        Adds +{bulkDays} days on top of their remaining countdown.
+                      </div>
                     </div>
-                    <div className="text-[10px] opacity-75 mt-0.5">
-                      Ready to activate on Desktop App
-                    </div>
-                  </button>
+                  </label>
 
-                  <button
-                    type="button"
-                    onClick={() => setGenIsGift(true)}
-                    className={`p-2.5 rounded-lg border text-left transition ${
-                      genIsGift
-                        ? "bg-amber-500/10 border-amber-500/50 text-amber-300"
-                        : "bg-[#0a0d14] border-white/10 text-slate-400 hover:text-white"
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                      bulkScope === "expired_only"
+                        ? "bg-[#e5484d]/10 border-[#e5484d]/35 text-[#ededed]"
+                        : "bg-[#141415] border-white/[0.06] text-[#a1a1a6]"
                     }`}
                   >
-                    <div className="font-bold flex items-center gap-1.5 text-xs">
-                      <span>🎁</span>
-                      <span>Free Gift Grant</span>
+                    <input
+                      type="radio"
+                      name="bulkScope"
+                      checked={bulkScope === "expired_only"}
+                      onChange={() => setBulkScope("expired_only")}
+                      className="mt-0.5 accent-[#e5484d]"
+                    />
+                    <div>
+                      <div className="text-[12px] font-medium text-[#e5484d] tabular-nums">
+                        Only expired trials ({expiredTrialCount} users)
+                      </div>
+                      <div className="text-[11px] text-[#85858b] mt-0.5">
+                        Re-activates expired trial accounts with +{bulkDays} fresh days.
+                      </div>
                     </div>
-                    <div className="text-[10px] opacity-75 mt-0.5">
-                      Popup to claim on website login
-                    </div>
-                  </button>
+                  </label>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Grant Note (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Free trial tester, promotional grant"
-                  value={genNote}
-                  onChange={(e) => setGenNote(e.target.value)}
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 mb-3"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-white/5 flex items-center justify-end gap-2">
+              {/* Action Buttons */}
+              <div className="pt-3 border-t border-white/[0.08] flex items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowGenModal(false)}
-                  className="px-4 py-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 transition"
+                  onClick={() => setShowBulkExtendModal(false)}
+                  className="px-4 py-2 rounded-lg bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] transition-colors text-[12px] font-medium"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
-                  disabled={generating}
-                  className="px-5 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium shadow-lg shadow-cyan-500/20 hover:brightness-110 transition disabled:opacity-50"
+                  type="button"
+                  disabled={bulkExtending || trialLicenses.length === 0}
+                  onClick={handleBulkExtendTrials}
+                  className="px-4 py-2 rounded-lg bg-[#e5a93c] hover:bg-[#d89c2e] text-[#141415] font-medium text-[12px] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  {generating ? "Generating..." : "Generate Key / Trial"}
+                  <Zap className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>{bulkExtending ? "Extending trials..." : `Extend +${bulkDays} days for all`}</span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================
-          BULK EXTEND ALL TRIALS MODAL
-         ======================================================== */}
-      {showBulkExtendModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#121622] border border-amber-500/30 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg">
-                  <i className="fa-solid fa-clock-rotate-left"></i>
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white">Bulk Extend Free Trials</h3>
-                  <p className="text-xs text-slate-400">Add free trial days to all users across the entire database</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowBulkExtendModal(false)}
-                className="text-slate-400 hover:text-white p-1"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Trial User Counts Summary */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-[#0a0d14] p-3 rounded-xl border border-white/5 text-center">
-                <span className="text-[10px] text-slate-400 uppercase font-bold block">Total Trials</span>
-                <span className="text-xl font-black text-white">{trialLicenses.length}</span>
-              </div>
-              <div className="bg-[#0a0d14] p-3 rounded-xl border border-emerald-500/20 text-center">
-                <span className="text-[10px] text-emerald-400 uppercase font-bold block">Active Trials</span>
-                <span className="text-xl font-black text-emerald-300">{activeTrialCount}</span>
-              </div>
-              <div className="bg-[#0a0d14] p-3 rounded-xl border border-rose-500/20 text-center">
-                <span className="text-[10px] text-rose-400 uppercase font-bold block">Expired Trials</span>
-                <span className="text-xl font-black text-rose-300">{expiredTrialCount}</span>
-              </div>
-            </div>
-
-            {/* Quick Presets */}
-            <div>
-              <label className="block text-slate-300 font-semibold text-xs mb-2">Select Days to Add</label>
-              <div className="grid grid-cols-5 gap-2 mb-3">
-                {[7, 14, 30, 60, 90].map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setBulkDays(d)}
-                    className={`py-2 rounded-lg text-xs font-bold border transition ${
-                      bulkDays === d
-                        ? "bg-amber-500/20 border-amber-500 text-amber-300 shadow-md shadow-amber-500/10"
-                        : "bg-[#0a0d14] border-white/10 text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    +{d} Days
-                  </button>
-                ))}
-              </div>
-
-              {/* Custom input */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="1"
-                  max="365"
-                  value={bulkDays}
-                  onChange={(e) => setBulkDays(Math.max(1, Number(e.target.value)))}
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-amber-500 text-xs font-mono font-bold"
-                  placeholder="Custom number of days..."
-                />
-                <span className="text-xs text-slate-400 shrink-0 font-medium">days to add</span>
-              </div>
-            </div>
-
-            {/* Target Scope Selection */}
-            <div>
-              <label className="block text-slate-300 font-semibold text-xs mb-2">Target Scope</label>
-              <div className="space-y-2">
-                <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${bulkScope === "all_trials" ? "bg-amber-500/10 border-amber-500/40 text-white" : "bg-[#0a0d14] border-white/5 text-slate-400"}`}>
-                  <input
-                    type="radio"
-                    name="bulkScope"
-                    checked={bulkScope === "all_trials"}
-                    onChange={() => setBulkScope("all_trials")}
-                    className="mt-0.5 accent-amber-500"
-                  />
-                  <div>
-                    <div className="text-xs font-bold text-white">⚡ All Free Trials ({trialLicenses.length} users)</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">Adds +{bulkDays} days to active users and reactivates expired users for +{bulkDays} fresh days from now.</div>
-                  </div>
-                </label>
-
-                <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${bulkScope === "active_only" ? "bg-emerald-500/10 border-emerald-500/40 text-white" : "bg-[#0a0d14] border-white/5 text-slate-400"}`}>
-                  <input
-                    type="radio"
-                    name="bulkScope"
-                    checked={bulkScope === "active_only"}
-                    onChange={() => setBulkScope("active_only")}
-                    className="mt-0.5 accent-emerald-500"
-                  />
-                  <div>
-                    <div className="text-xs font-bold text-emerald-300">⏳ Only Active Trials ({activeTrialCount} users)</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">Adds +{bulkDays} days on top of their existing remaining countdown.</div>
-                  </div>
-                </label>
-
-                <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${bulkScope === "expired_only" ? "bg-rose-500/10 border-rose-500/40 text-white" : "bg-[#0a0d14] border-white/5 text-slate-400"}`}>
-                  <input
-                    type="radio"
-                    name="bulkScope"
-                    checked={bulkScope === "expired_only"}
-                    onChange={() => setBulkScope("expired_only")}
-                    className="mt-0.5 accent-rose-500"
-                  />
-                  <div>
-                    <div className="text-xs font-bold text-rose-300">🚨 Only Expired Trials ({expiredTrialCount} users)</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">Re-activates all expired trial accounts with +{bulkDays} fresh days.</div>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-3 border-t border-white/5 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowBulkExtendModal(false)}
-                className="px-4 py-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 transition text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={bulkExtending || trialLicenses.length === 0}
-                onClick={handleBulkExtendTrials}
-                className="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-xs shadow-lg shadow-amber-500/20 transition active:scale-95 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
-              >
-                <i className={`fa-solid ${bulkExtending ? "fa-spinner fa-spin" : "fa-bolt"}`}></i>
-                <span>{bulkExtending ? "Extending Database Trials..." : `Extend +${bulkDays} Days For All`}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

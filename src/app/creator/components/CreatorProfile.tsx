@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { firestore, storage } from "../../../utils/firebase";
+import { Store, Save, CheckCircle2, AlertTriangle, Info } from "lucide-react";
 
 interface CreatorProfileProps {
   currentUser: any;
@@ -158,13 +159,16 @@ export default function CreatorProfile({ currentUser, userProfile, onRefresh }: 
   return (
     <div className="space-y-8 animate-fade-in text-white">
       <div>
-        <h3 className="text-lg font-bold text-white">🏪 Creator Storefront Settings</h3>
-        <p className="text-gray-400 text-xs mt-1">Configure your public store details, banners, and payouts configuration</p>
+        <h3 className="text-xl font-medium tracking-[-0.015em] text-[#ededed] flex items-center gap-2">
+          <Store className="w-5 h-5 text-[#4f8df5]" strokeWidth={1.5} />
+          <span>Creator storefront settings</span>
+        </h3>
+        <p className="text-[#a1a1a6] text-xs mt-1">Configure your public store details, banners, and payout settings</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="glass-card p-6 md:p-8 rounded-3xl space-y-6">
-          <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-widest border-b border-white/5 pb-2">Profile & Branding</h4>
+        <div className="bg-[#19191b] border border-white/[0.08] p-5 md:p-6 rounded-2xl space-y-5">
+          <h4 className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider border-b border-white/[0.06] pb-2">Profile &amp; branding</h4>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Avatar Upload */}
@@ -410,31 +414,37 @@ export default function CreatorProfile({ currentUser, userProfile, onRefresh }: 
           </div>
         </div>
 
-        <div className="flex justify-end pt-6 border-t border-white/5">
+        <div className="flex justify-end pt-5 border-t border-white/[0.06]">
           <button
             type="submit"
             disabled={saving}
-            className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-8 rounded-xl flex items-center gap-2 transition-all disabled:opacity-50 text-sm shadow-[0_0_20px_rgba(79,70,229,0.3)] hover:shadow-[0_0_30px_rgba(79,70,229,0.5)]"
+            className="h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium px-6 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 text-xs cursor-pointer"
           >
             {saving ? (
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              <div className="w-4 h-4 border-2 border-[#141415]/30 border-t-[#141415] rounded-full animate-spin"></div>
             ) : (
-              <i className="fa-solid fa-floppy-disk"></i>
+              <Save className="w-4 h-4" strokeWidth={1.5} />
             )}
-            {saving ? "Saving Changes..." : "Save Storefront Details"}
+            {saving ? "Saving changes..." : "Save storefront details"}
           </button>
         </div>
 
         {/* Toast Notifier */}
         <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-2">
           {toasts.map((t) => (
-            <div key={t.id} className={`px-4 py-3 rounded-xl text-xs font-bold shadow-lg animate-fade-in flex items-center gap-3 border ${
-              t.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-              t.type === 'error' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-              'bg-blue-500/10 text-blue-400 border-blue-500/20'
+            <div key={t.id} className={`px-4 py-3 rounded-xl text-xs font-medium shadow-2xl flex items-center gap-2.5 border backdrop-blur-md ${
+              t.type === 'success' ? 'bg-[#19191b]/95 text-[#4cc38a] border-[#4cc38a]/30' :
+              t.type === 'error' ? 'bg-[#19191b]/95 text-[#e5484d] border-[#e5484d]/30' :
+              'bg-[#19191b]/95 text-[#ededed] border-white/[0.1]'
             }`}>
-              <i className={`fa-solid ${t.type === 'success' ? 'fa-check-circle' : t.type === 'error' ? 'fa-triangle-exclamation' : 'fa-info-circle'}`}></i>
-              {t.msg}
+              {t.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              ) : t.type === 'error' ? (
+                <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              ) : (
+                <Info className="w-4 h-4 text-[#4f8df5] shrink-0" strokeWidth={1.5} />
+              )}
+              <span>{t.msg}</span>
             </div>
           ))}
         </div>

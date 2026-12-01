@@ -5,20 +5,21 @@ import { useAuth } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import { auth as firebaseAuth } from "../../utils/firebase";
 import { signOut } from "firebase/auth";
-
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { Menu, ShieldAlert, ExternalLink } from "lucide-react";
 
-// Lightweight immediate shell component
 import AdminSidebar from "./components/AdminSidebar";
+import { AdminDialogProvider } from "./components/AdminDialogContext";
 
-// Tab Loading Placeholder
 const TabLoading = () => (
-  <div className="flex items-center justify-center py-24">
-    <div className="w-8 h-8 border-2 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin" />
+  <div className="flex flex-col items-center justify-center py-24 gap-3">
+    <div className="w-6 h-6 border-2 border-white/[0.12] border-t-[#4f8df5] rounded-full animate-spin" />
+    <span className="font-mono text-xs text-[#85858b]">Loading panel</span>
   </div>
 );
 
-// Dynamically imported tabs (compiled on-demand on client only when selected, skipping server compile)
 const DashboardStats = dynamic(() => import("./components/DashboardStats"), { ssr: false, loading: TabLoading });
 const ProductManager = dynamic(() => import("./components/ProductManager"), { ssr: false, loading: TabLoading });
 const RatingManager = dynamic(() => import("./components/RatingManager"), { ssr: false, loading: TabLoading });
@@ -36,7 +37,6 @@ const RevenueUsers = dynamic(() => import("./components/RevenueUsers"), { ssr: f
 const ProductApprovals = dynamic(() => import("./components/ProductApprovals"), { ssr: false, loading: TabLoading });
 const FirebaseTelemetry = dynamic(() => import("./components/FirebaseTelemetry"), { ssr: false, loading: TabLoading });
 const PersonalStorageDashboard = dynamic(() => import("./components/personal-storage/PersonalStorageDashboard"), { ssr: false, loading: TabLoading });
-import ScrollReveal from "../../components/ScrollReveal";
 
 export default function AdminRoutePage() {
   const { currentUser, userProfile, loading } = useAuth();
@@ -44,8 +44,6 @@ export default function AdminRoutePage() {
   const [authorized, setAuthorized] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  // State to pass prefilled GDrive synced details to ProductManager
   const [importedItem, setImportedItem] = useState<any | null>(null);
 
   useEffect(() => {
@@ -57,30 +55,8 @@ export default function AdminRoutePage() {
     }
 
     const isAdmin = userProfile?.role === "admin" || userProfile?.role === "sub-admin";
-    if (!isAdmin) {
-      setAuthorized(false);
-    } else {
-      setAuthorized(true);
-    }
+    setAuthorized(Boolean(isAdmin));
   }, [currentUser, userProfile, loading, router]);
-
-  // Spotlight mouse tracking effect for glass-cards
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      const card = target?.closest(".glass-card, .sidebar-link") as HTMLElement | null;
-      if (card) {
-        const rect = card.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        card.style.setProperty("--mouse-x", `${x}px`);
-        card.style.setProperty("--mouse-y", `${y}px`);
-      }
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, []);
 
   const handleLogout = async () => {
     try {
@@ -102,28 +78,28 @@ export default function AdminRoutePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#050505] text-white">
-        <div className="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-xs uppercase tracking-widest text-gray-500 font-bold">Verifying Permissions...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#141415] text-[#ededed] gap-3">
+        <div className="w-6 h-6 border-2 border-white/[0.12] border-t-[#4f8df5] rounded-full animate-spin" />
+        <p className="font-mono text-xs text-[#85858b]">Verifying permissions</p>
       </div>
     );
   }
 
   if (!authorized) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#050505] text-white p-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 text-2xl mb-6">
-          <i className="fa-solid fa-shield-halved"></i>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#141415] text-[#ededed] p-6 text-center">
+        <div className="w-12 h-12 rounded-xl bg-[#19191b] border border-white/[0.08] flex items-center justify-center text-[#e5484d] mb-5">
+          <ShieldAlert className="w-5 h-5" strokeWidth={1.5} />
         </div>
-        <h2 className="text-2xl font-black mb-2 tracking-tight">Access Denied</h2>
-        <p className="text-gray-400 text-xs max-w-sm leading-relaxed mb-6">
-          You do not have the required administrative rights to view this dashboard. If you believe this is an error, please contact support.
+        <h2 className="text-xl font-medium mb-2 tracking-[-0.01em]">Access denied</h2>
+        <p className="text-[#a1a1a6] text-sm max-w-sm leading-relaxed mb-6">
+          You do not have administrative permissions to view this dashboard.
         </p>
         <button
           onClick={() => router.push("/")}
-          className="bg-white/5 hover:bg-white/10 text-white font-bold text-xs px-6 py-2.5 rounded-full border border-white/10 transition-all"
+          className="h-10 px-5 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] font-medium text-xs transition-colors"
         >
-          Return to Hub
+          Return to catalog
         </button>
       </div>
     );
@@ -185,50 +161,49 @@ export default function AdminRoutePage() {
         return <GDriveSync onImportFile={handleImportFile} />;
       case "siteSettings":
         return (
-          <div className="space-y-12">
+          <div className="space-y-10">
             <SettingsConfig />
             <SubAdminManager />
           </div>
         );
       default:
         return (
-          <div className="py-20 text-center text-gray-500">
-            <h3 className="text-sm font-semibold">Under Construction</h3>
-            <p className="text-xs text-gray-600 mt-1">This panel is currently being developed.</p>
+          <div className="py-20 text-center text-[#85858b]">
+            <h3 className="text-sm font-medium text-[#ededed]">Unavailable</h3>
+            <p className="text-xs mt-1">Select another panel from the sidebar.</p>
           </div>
         );
     }
   };
 
   const TAB_TITLES: Record<string, string> = {
-    dashboard: "Dashboard Overview",
-    personalStorage: "Personal Storage Management",
-    banners: "Highlights / Banners",
-    adobeSoftware: "Adobe Software Items",
+    dashboard: "Overview",
+    personalStorage: "Personal Cloud",
+    banners: "Banners",
+    adobeSoftware: "Adobe Software",
     plugins: "Plugins",
     scripts: "Scripts & Extensions",
-    assets: "Creative Assets",
-    utilities: "Utilities & Other Software",
-    courses: "Video Courses",
+    assets: "Assets",
+    utilities: "Utilities",
+    courses: "Courses",
     simplePluginsList: "100+ Plugins List",
     userMessages: "User Messages",
     brokenLinks: "Broken Link Reports",
-    auditLogs: "Audit Trail Activity Log",
-    creatorCRM: "Creator Analytics & CRM",
-    revenueDashboard: "Revenue & User Directory",
-    productApprovals: "Creator Submission Approvals",
-    firebaseTelemetry: "Blaze Infrastructure Telemetry",
-    imageAssets: "Site Image Assets",
+    auditLogs: "Activity Log",
+    creatorCRM: "Creator CRM",
+    revenueDashboard: "Revenue & Users",
+    productApprovals: "Submission Approvals",
+    firebaseTelemetry: "Infrastructure Telemetry",
     ratings: "Ratings & Feedback",
-    siteSettings: "Branding & Site Config",
-    analytics: "Detailed Traffic Analytics",
-    vendorAnalytics: "Vendor Sales Performance Dashboard",
-    driveImport: "Google Drive recursive importer",
+    siteSettings: "Settings",
+    analytics: "Traffic Analytics",
+    vendorAnalytics: "My Sales",
+    driveImport: "Google Drive Import",
   };
 
   return (
-    <div className="flex bg-[#07070c] min-h-screen">
-      {/* Sidebar navigation */}
+    <AdminDialogProvider>
+    <div className="flex bg-[#141415] text-[#ededed] min-h-screen">
       <AdminSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -239,32 +214,51 @@ export default function AdminRoutePage() {
         setIsMobileMenuOpen={setIsMobileMenuOpen}
       />
 
-      {/* Main dashboard content area */}
-      <main className="flex-1 flex flex-col min-w-0 bg-[#09090f]/10 overflow-hidden max-h-screen">
+      <main className="flex-1 flex flex-col min-w-0 bg-[#141415] overflow-hidden max-h-screen">
         {/* Top Header Bar */}
-        <header className="bg-[#0b0b10] border-b border-white/5 p-6 flex justify-between items-center z-20 shrink-0">
-          <div className="flex items-center gap-4">
-            <button 
-              className="text-gray-400 hover:text-white lg:hidden"
+        <header className="h-14 bg-[#0f0f10]/90 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 flex justify-between items-center z-20 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              className="text-[#a1a1a6] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] lg:hidden transition-colors"
               onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open menu"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
             </button>
-            <h2 className="text-xl font-black text-white tracking-tight">
+            <h2 className="text-[15px] font-medium text-[#ededed] truncate">
               {TAB_TITLES[activeTab] || activeTab}
             </h2>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/"
+              className="h-8 px-3 rounded-lg bg-[#19191b] hover:bg-[#232325] border border-white/[0.08] text-xs font-medium text-[#a1a1a6] hover:text-[#ededed] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span className="hidden sm:inline">View storefront</span>
+              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </Link>
           </div>
         </header>
 
         {/* Scrollable content body */}
-        <div className="flex-1 p-8 md:p-10 overflow-y-auto custom-scrollbar">
-          <ScrollReveal key={activeTab}>
-            {renderActiveTabContent()}
-          </ScrollReveal>
+        <div className="flex-1 p-5 sm:p-6 md:p-8 overflow-y-auto custom-scrollbar">
+          <div className="max-w-[1440px] mx-auto w-full">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {renderActiveTabContent()}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </main>
     </div>
+    </AdminDialogProvider>
   );
 }

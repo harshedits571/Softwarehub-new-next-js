@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { collection, getDocs, query, where, Timestamp } from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
+import { HardDrive, Network, CloudUpload, CloudDownload, BarChart3 } from "lucide-react";
 
 interface StorageAudit {
   ownerUid: string;
@@ -119,130 +120,124 @@ export default function FirebaseTelemetry() {
   });
 
   return (
-    <div className="space-y-8 text-white animate-fade-in">
+    <div className="space-y-6 text-[#ededed]">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-white">Firebase Telemetry Monitor</h2>
-        <p className="text-gray-400 text-sm mt-1">Blaze Plan infrastructure tracking & real-time cost estimation</p>
+        <h2 className="text-xl font-medium tracking-[-0.01em]">Firebase telemetry</h2>
+        <p className="text-[#a1a1a6] text-xs mt-1">Infrastructure usage and monthly cost estimation</p>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Storage */}
-        <div className="glass-card p-6 rounded-2xl border border-white/5 bg-[#0f0f15]/50 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <i className="fa-solid fa-hard-drive text-4xl"></i>
-          </div>
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Total Storage</span>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-[#19191b] p-5 rounded-xl border border-white/[0.08] flex flex-col justify-between gap-3">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-[#a1a1a6]">Total storage</span>
+            <HardDrive className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-3xl font-black text-indigo-400">{totalSizeGB.toFixed(3)} <span className="text-sm font-medium text-gray-400">GB</span></p>
-            <p className="text-[10px] text-gray-500 mt-1">Free Limit: 5.00 GB</p>
+            <p className="text-2xl font-medium text-[#ededed] tabular-nums">
+              {totalSizeGB.toFixed(3)} <span className="text-xs text-[#85858b] font-mono">GB</span>
+            </p>
+            <p className="font-mono text-[11px] text-[#85858b] mt-1">Free quota: 5.00 GB</p>
           </div>
         </div>
 
-        {/* Bandwidth */}
-        <div className="glass-card p-6 rounded-2xl border border-white/5 bg-[#0f0f15]/50 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <i className="fa-solid fa-network-wired text-4xl"></i>
-          </div>
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Est. Bandwidth (30d)</span>
+        <div className="bg-[#19191b] p-5 rounded-xl border border-white/[0.08] flex flex-col justify-between gap-3">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-[#a1a1a6]">Est. bandwidth (30d)</span>
+            <Network className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-3xl font-black text-blue-400">{totalDownloadedGB.toFixed(3)} <span className="text-sm font-medium text-gray-400">GB</span></p>
-            <p className="text-[10px] text-gray-500 mt-1">Free Limit: ~30.00 GB / month</p>
+            <p className="text-2xl font-medium text-[#ededed] tabular-nums">
+              {totalDownloadedGB.toFixed(3)} <span className="text-xs text-[#85858b] font-mono">GB</span>
+            </p>
+            <p className="font-mono text-[11px] text-[#85858b] mt-1">Free quota: 30.00 GB/mo</p>
           </div>
         </div>
 
-        {/* Uploads */}
-        <div className="glass-card p-6 rounded-2xl border border-white/5 bg-[#0f0f15]/50 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <i className="fa-solid fa-cloud-arrow-up text-4xl"></i>
-          </div>
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Upload Ops</span>
+        <div className="bg-[#19191b] p-5 rounded-xl border border-white/[0.08] flex flex-col justify-between gap-3">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-[#a1a1a6]">Upload operations</span>
+            <CloudUpload className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-3xl font-black text-purple-400">{totalUploadOps.toLocaleString()}</p>
-            <p className="text-[10px] text-gray-500 mt-1">Free Limit: 600k / month</p>
+            <p className="text-2xl font-medium text-[#ededed] tabular-nums">{totalUploadOps.toLocaleString()}</p>
+            <p className="font-mono text-[11px] text-[#85858b] mt-1">Free quota: 600k/mo</p>
           </div>
         </div>
 
-        {/* Downloads */}
-        <div className="glass-card p-6 rounded-2xl border border-white/5 bg-[#0f0f15]/50 flex flex-col justify-between relative overflow-hidden">
-           <div className="absolute top-0 right-0 p-4 opacity-10">
-            <i className="fa-solid fa-cloud-arrow-down text-4xl"></i>
-          </div>
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Download Ops (30d)</span>
+        <div className="bg-[#19191b] p-5 rounded-xl border border-white/[0.08] flex flex-col justify-between gap-3">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-[#a1a1a6]">Download operations (30d)</span>
+            <CloudDownload className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-3xl font-black text-cyan-400">{totalDownloadOps.toLocaleString()}</p>
-            <p className="text-[10px] text-gray-500 mt-1">Free Limit: 1.5M / month</p>
+            <p className="text-2xl font-medium text-[#ededed] tabular-nums">{totalDownloadOps.toLocaleString()}</p>
+            <p className="font-mono text-[11px] text-[#85858b] mt-1">Free quota: 1.5M/mo</p>
           </div>
         </div>
       </div>
 
       {/* Pricing Banner */}
-      <div className={`glass-card p-6 rounded-2xl border ${totalCostUSD > 0 ? 'border-red-500/30 bg-red-500/5' : 'border-emerald-500/30 bg-emerald-500/5'} flex items-center justify-between`}>
+      <div
+        className={`bg-[#19191b] p-5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+          totalCostUSD > 0 ? "border-[#e5484d]/30" : "border-[#4cc38a]/25"
+        }`}
+      >
         <div>
-          <h3 className="text-lg font-bold text-white mb-1">
-            {totalCostUSD > 0 ? "You have exceeded the Free Tier" : "You are within the Free Tier limits"}
+          <h3 className="text-sm font-medium text-[#ededed] mb-1">
+            {totalCostUSD > 0 ? "Free tier quota exceeded" : "Within free tier limits"}
           </h3>
-          <p className="text-sm text-gray-400">
-            {totalCostUSD > 0 
-              ? "Your current usage has exceeded the 5GB storage or daily operation limits. See estimated costs below." 
-              : "All your storage, bandwidth, and operations are fully covered by Firebase's no-cost quota! You owe nothing."}
+          <p className="text-xs text-[#a1a1a6]">
+            {totalCostUSD > 0
+              ? "Usage has exceeded the 5 GB storage or daily operation limits."
+              : "Storage, bandwidth, and operations are covered by Firebase's no-cost quota."}
           </p>
         </div>
-        <div className="text-right">
-          <p className={`text-4xl font-black ${totalCostUSD > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+        <div className="sm:text-right shrink-0">
+          <p className={`text-2xl font-medium font-mono tabular-nums ${totalCostUSD > 0 ? "text-[#e5484d]" : "text-[#4cc38a]"}`}>
             ₹{totalCostINR.toFixed(2)}
           </p>
-          <p className="text-xs text-gray-500 mt-1">Est. Monthly Bill (${totalCostUSD.toFixed(3)} USD)</p>
+          <p className="font-mono text-[11px] text-[#85858b] mt-0.5 tabular-nums">Est. monthly (${totalCostUSD.toFixed(3)} USD)</p>
         </div>
       </div>
 
       {/* Creator Storage Breakdown */}
-      <div className="glass-card rounded-2xl border border-white/5 overflow-hidden">
-        <h3 className="px-6 py-4 text-xs font-bold text-white border-b border-white/5 uppercase bg-white/5">Storage Allocation By Creator</h3>
+      <div className="bg-[#19191b] rounded-xl border border-white/[0.08] overflow-hidden">
+        <h3 className="px-5 py-3.5 text-sm font-medium text-[#ededed] border-b border-white/[0.08]">
+          Storage allocation by creator
+        </h3>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-            <div className="w-8 h-8 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-            <p className="text-[10px] font-bold">Summing storage allocations...</p>
-          </div>
+          <div className="p-10 text-center text-xs text-[#85858b]">Loading storage telemetry...</div>
         ) : Object.keys(creatorUsage).length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/5 text-gray-400 text-xs bg-white/5 font-bold uppercase">
-                  <th className="px-6 py-4">Creator Name</th>
-                  <th className="px-6 py-4">Uploaded Files Count</th>
-                  <th className="px-6 py-4">Total Space Used</th>
-                  <th className="px-6 py-4">Est. Creator Cost</th>
+                <tr className="border-b border-white/[0.08] text-[#85858b] text-xs bg-[#0f0f10]">
+                  <th className="px-5 py-3 font-medium">Creator</th>
+                  <th className="px-5 py-3 font-medium">Files</th>
+                  <th className="px-5 py-3 font-medium">Space used</th>
+                  <th className="px-5 py-3 font-medium text-right">Est. cost</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs text-gray-300">
+              <tbody className="divide-y divide-white/[0.06] text-xs">
                 {Object.entries(creatorUsage).map(([uid, data]) => {
                   const sizeMB = data.size / (1024 * 1024);
                   const sizeGB = data.size / (1024 * 1024 * 1024);
-                  // Only calculate cost if they independently exceed free limits (or show absolute raw cost)
-                  const rawCostUSD = sizeGB > 5 ? (sizeGB - 5) * 0.026 : 0; 
+                  const rawCostUSD = sizeGB > 5 ? (sizeGB - 5) * 0.026 : 0;
                   const costINR = rawCostUSD * 83;
                   const creatorName = usersMap[uid] || uid;
 
                   return (
-                    <tr key={uid} className="hover:bg-white/5 transition-all">
-                      <td className="px-6 py-4 font-mono text-indigo-400">{creatorName}</td>
-                      <td className="px-6 py-4 font-semibold text-white">{data.count} Files</td>
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-white leading-tight">{sizeMB.toFixed(2)} MB</p>
-                        <p className="text-[10px] text-gray-500 mt-1">{sizeGB.toFixed(6)} GB</p>
+                    <tr key={uid} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="px-5 py-3.5 font-mono text-[#ededed]">{creatorName}</td>
+                      <td className="px-5 py-3.5 font-mono text-[#a1a1a6] tabular-nums">{data.count}</td>
+                      <td className="px-5 py-3.5 font-mono tabular-nums">
+                        <p className="text-[#ededed]">{sizeMB.toFixed(2)} MB</p>
+                        <p className="text-[11px] text-[#85858b] mt-0.5">{sizeGB.toFixed(6)} GB</p>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className={`font-black ${costINR > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                      <td className="px-5 py-3.5 text-right font-mono tabular-nums">
+                        <span className={costINR > 0 ? "text-[#e5484d]" : "text-[#4cc38a]"}>
                           ₹{costINR.toFixed(2)}
                         </span>
                       </td>
@@ -253,9 +248,9 @@ export default function FirebaseTelemetry() {
             </table>
           </div>
         ) : (
-          <div className="text-center py-20 text-gray-500">
-            <span className="text-3xl block mb-2">📊</span>
-            <p className="text-xs font-semibold">No uploads registered in storage audits telemetry.</p>
+          <div className="text-center py-16 text-[#85858b]">
+            <BarChart3 className="w-5 h-5 mx-auto mb-2" strokeWidth={1.5} />
+            <p className="text-xs">No storage audit records registered.</p>
           </div>
         )}
       </div>

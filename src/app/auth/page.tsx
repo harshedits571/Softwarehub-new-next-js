@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { doc, getDoc, setDoc, updateDoc, Timestamp } from "firebase/firestore";
 import { auth, firestore } from "../../utils/firebase";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { AlertCircle, ArrowLeft, ShieldCheck } from "lucide-react";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -66,45 +69,43 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative bg-[#050505] overflow-hidden selection:bg-brand-500/30 selection:text-white">
-      {/* Background Animated Elements */}
-      <div className="absolute inset-0 z-0 bg-radial-gradient">
-        <div className="absolute top-[10%] left-[20%] w-[30rem] h-[30rem] bg-indigo-600/10 rounded-full blur-[10rem]"></div>
-        <div className="absolute bottom-[10%] right-[20%] w-[30rem] h-[30rem] bg-purple-600/10 rounded-full blur-[10rem]"></div>
-      </div>
-
-      <div className="w-full max-w-[420px] relative z-10">
-        {/* Logo Header */}
-        <div className="text-center mb-10">
-          <div className="inline-block cursor-pointer">
-            <h1
-              className="text-5xl font-black tracking-tighter mb-2"
-              style={{ textShadow: "0 0 30px rgba(168,85,247,0.3)" }}
-            >
-              <span>Softwhere</span>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
-                Hub
-              </span>
-            </h1>
-          </div>
-          <p className="text-gray-400 text-xs font-bold tracking-widest uppercase opacity-85 mt-2">
-            Welcome to the Ultimate Editing Hub
-          </p>
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[#141415] text-[#ededed]">
+      <div className="w-full max-w-[400px]">
+        <div className="mb-6">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-[12px] text-[#85858b] hover:text-[#ededed] transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Back to catalog</span>
+          </Link>
         </div>
 
         {/* Auth Card */}
-        <div className="glass-card rounded-3xl p-8 relative overflow-hidden bg-[#0f0f15]/85 border border-white/5 shadow-2xl">
-          <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-white mb-2">Welcome Back</h2>
-            <p className="text-gray-400 text-xs">
-              Sign in using Google for instant access to premium editing tools and resources.
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-7 relative overflow-hidden shadow-2xl"
+        >
+          {/* Brand Header */}
+          <div className="flex items-center gap-2.5 mb-6">
+            <span className="w-2 h-2 rounded-full bg-[#4f8df5]" />
+            <span className="text-[14px] font-medium tracking-tight text-[#ededed]">HarshEdits</span>
+            <span className="text-[11px] text-[#85858b] ml-auto font-mono">softwarehubs.in</span>
+          </div>
+
+          <div className="mb-6">
+            <h1 className="text-[20px] font-medium tracking-tight text-[#ededed]">Sign in to continue</h1>
+            <p className="text-[#85858b] text-[13px] mt-1 leading-relaxed">
+              Use your Google account to access downloads, purchases, and your creator or admin workspace.
             </p>
           </div>
 
           {/* Error Message */}
           {error && (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-200 px-4 py-3 rounded-xl mb-6 text-xs flex items-center gap-3 animate-pulse">
-              <i className="fas fa-exclamation-circle text-red-400 text-base"></i>
+            <div className="bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] px-3.5 py-2.5 rounded-xl mb-5 text-[12px] flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
               <span>{error}</span>
             </div>
           )}
@@ -114,41 +115,33 @@ export default function AuthPage() {
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full py-4 rounded-xl font-bold text-white tracking-wide border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 px-4 rounded-xl font-medium text-[13px] text-[#141415] bg-[#ededed] hover:bg-white transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <img
               src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
               alt="Google"
-              className="w-5 h-5"
+              className="w-4 h-4"
             />
-            <span>{loading ? "Signing in..." : "Sign in with Google"}</span>
+            <span>{loading ? "Signing in..." : "Continue with Google"}</span>
           </button>
 
-          {/* Loading Indicator inside Card */}
+          <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-center gap-1.5 text-[11px] text-[#85858b]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+            <span>Authenticated via Firebase Security</span>
+          </div>
+
+          {/* Loading Overlay */}
           {loading && (
-            <div className="absolute inset-0 bg-[#050505]/85 flex flex-col items-center justify-center z-50 rounded-3xl">
-              <div className="relative">
-                <div className="w-16 h-16 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin"></div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <i className="fas fa-bolt text-purple-500 text-xl animate-pulse"></i>
-                </div>
-              </div>
-              <div className="text-white font-medium tracking-wide mt-4 animate-pulse text-sm">
-                Processing...
-              </div>
+            <div className="absolute inset-0 bg-[#19191b]/90 backdrop-blur-sm flex flex-col items-center justify-center z-50 rounded-2xl">
+              <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin" />
+              <div className="text-[#a1a1a6] font-medium mt-3 text-[12px]">Verifying account...</div>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* Footer info */}
-        <div className="text-center mt-8">
-          <p className="text-gray-600 text-xs">
-            &copy; {new Date().getFullYear()} SoftwhereHub. All rights reserved.
-          </p>
-          <p className="text-[10px] text-gray-700 mt-2">
-            Designed & Developed by{" "}
-            <span className="text-gray-500 font-semibold">Harsh Edits</span>
-          </p>
+        <div className="text-center mt-6 text-[11px] text-[#85858b]">
+          &copy; {new Date().getFullYear()} HarshEdits · Resource Catalog
         </div>
       </div>
     </div>

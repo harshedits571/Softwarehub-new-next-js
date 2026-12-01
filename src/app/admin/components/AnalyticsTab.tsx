@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { ref, get } from "firebase/database";
 import { db } from "../../../utils/firebase";
+import { motion } from "framer-motion";
+import { Monitor, Smartphone, Tablet, Info } from "lucide-react";
 
 export default function AnalyticsTab() {
   const [totalViews, setTotalViews] = useState(0);
@@ -32,7 +34,6 @@ export default function AnalyticsTab() {
         const todayUniqueSnap = await get(ref(db, `analytics/daily/${today}/uniqueVisitors`));
         setTodayUnique(todayUniqueSnap.val() || 0);
 
-        // Daily chart last 7 days
         const dailySnap = await get(ref(db, "analytics/daily"));
         const dailyVal = dailySnap.val() || {};
         const days = [];
@@ -40,19 +41,21 @@ export default function AnalyticsTab() {
           const d = new Date();
           d.setDate(d.getDate() - i);
           const key = d.toISOString().split("T")[0];
-          const label = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+          const label = d.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          });
           days.push({
             label,
             views: dailyVal[key]?.pageViews || 0,
+            isToday: i === 0,
           });
         }
         setDailyChart(days);
 
-        // Device breakdown
         const deviceSnap = await get(ref(db, "analytics/byDevice"));
         setDeviceBreakdown(deviceSnap.val() || {});
 
-        // Region breakdown
         const regionSnap = await get(ref(db, "analytics/byRegion"));
         setRegionBreakdown(regionSnap.val() || {});
       } catch (err) {
@@ -67,141 +70,198 @@ export default function AnalyticsTab() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-        <div className="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-sm font-semibold">Loading visitor analytics...</p>
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-24 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer"
+            />
+          ))}
+        </div>
+        <div className="h-64 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer" />
       </div>
     );
   }
 
-  // Calculate chart max values
   const maxViews = Math.max(...dailyChart.map((d) => d.views), 1);
-  const totalDeviceViews = Object.values(deviceBreakdown).reduce((a, b) => a + b, 0) || 1;
+  const totalDeviceViews =
+    Object.values(deviceBreakdown).reduce((a, b) => a + b, 0) || 1;
   const regionList = Object.entries(regionBreakdown)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8);
   const maxRegionViews = regionList[0] ? regionList[0][1] : 1;
 
-  const deviceColors: Record<string, string> = {
-    desktop: "bg-indigo-500",
-    mobile: "bg-pink-500",
-    tablet: "bg-emerald-500",
-  };
-
-  const deviceIcons: Record<string, string> = {
-    desktop: "fa-solid fa-desktop",
-    mobile: "fa-solid fa-mobile-screen",
-    tablet: "fa-solid fa-tablet-screen-button",
+  const deviceIcons: Record<string, React.ComponentType<any>> = {
+    desktop: Monitor,
+    mobile: Smartphone,
+    tablet: Tablet,
   };
 
   return (
-    <div className="space-y-8 animate-fade-in text-white">
+    <div className="space-y-6 text-[#ededed]">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            Visitor <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-emerald-400">Analytics</span>
+          <h2 className="text-xl font-medium tracking-[-0.01em]">
+            Visitor analytics
           </h2>
-          <p className="text-gray-400 text-xs mt-1">Real-time visitor data from Firebase</p>
+          <p className="text-[#a1a1a6] text-xs mt-1">
+            Real-time page views and unique session counts
+          </p>
         </div>
-        <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live
-        </div>
+        <span className="inline-flex items-center gap-2 font-mono text-xs text-[#4cc38a] bg-[#19191b] px-3 py-1.5 rounded-lg border border-white/[0.08]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+          Live
+        </span>
       </div>
 
       {/* Top Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: "Total Page Views", val: totalViews },
-          { label: "Unique Visitors", val: uniqueVisitors },
-          { label: "Views Today", val: todayViews },
-          { label: "Unique Today", val: todayUnique },
+          { label: "Total page views", val: totalViews },
+          { label: "Unique visitors", val: uniqueVisitors },
+          { label: "Views today", val: todayViews, accent: true },
+          { label: "Unique today", val: todayUnique },
         ].map((item, idx) => (
-          <div key={idx} className="glass-card p-6 rounded-2xl text-center hover:border-purple-500/30 transition-all">
-            <div className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-emerald-400">
+          <div
+            key={idx}
+            className="bg-[#19191b] border border-white/[0.08] rounded-xl p-5"
+          >
+            <div className="text-xs text-[#a1a1a6] mb-2">{item.label}</div>
+            <div
+              className={`text-[28px] font-medium leading-none tabular-nums ${
+                item.accent ? "text-[#4f8df5]" : "text-[#ededed]"
+              }`}
+            >
               {item.val.toLocaleString()}
             </div>
-            <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-2">{item.label}</div>
           </div>
         ))}
       </div>
 
-      {/* Charts section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Charts section: 2/3 primary 7-day trend + 1/3 device list */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Last 7 Days Daily Views */}
-        <div className="glass-card p-6 rounded-2xl space-y-4">
-          <h3 className="text-sm font-bold text-gray-300">📈 Last 7 Days (Page Views)</h3>
-          <div className="space-y-3">
+        <div className="lg:col-span-8 bg-[#19191b] border border-white/[0.08] p-5 rounded-xl space-y-4">
+          <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+            <h3 className="text-sm font-medium text-[#ededed]">
+              Page views (last 7 days)
+            </h3>
+            <span className="font-mono text-xs text-[#85858b]">Daily</span>
+          </div>
+          <div className="space-y-3 pt-1">
             {dailyChart.map((d, i) => (
               <div key={i} className="flex items-center gap-4">
-                <span className="text-[10px] text-gray-400 w-16 font-semibold shrink-0">{d.label}</span>
-                <div className="flex-1 bg-white/5 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-gradient-to-r from-purple-600 to-emerald-500 h-full rounded-full transition-all duration-1000"
-                    style={{ width: `${(d.views / maxViews) * 100}%` }}
+                <span className="font-mono text-xs text-[#85858b] w-14 shrink-0 tabular-nums">
+                  {d.label}
+                </span>
+                <div className="flex-1 bg-[#141415] h-2 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(d.views / maxViews) * 100}%` }}
+                    transition={{
+                      duration: 0.45,
+                      delay: i * 0.04,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={`h-full rounded-full ${
+                      d.isToday ? "bg-[#4f8df5]" : "bg-[#3f3f46]"
+                    }`}
                   />
                 </div>
-                <span className="text-[10px] text-gray-500 w-10 text-right font-bold shrink-0">{d.views}</span>
+                <span className="font-mono text-xs text-[#a1a1a6] w-12 text-right tabular-nums shrink-0">
+                  {d.views.toLocaleString()}
+                </span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Device breakdown */}
-        <div className="glass-card p-6 rounded-2xl space-y-4">
-          <h3 className="text-sm font-bold text-gray-300">📱 Device Breakdown</h3>
-          <div className="space-y-3">
+        <div className="lg:col-span-4 bg-[#19191b] border border-white/[0.08] p-5 rounded-xl space-y-4">
+          <div className="border-b border-white/[0.08] pb-3">
+            <h3 className="text-sm font-medium text-[#ededed]">Devices</h3>
+          </div>
+          <div className="space-y-3.5 pt-1">
             {Object.entries(deviceBreakdown).length > 0 ? (
-              Object.entries(deviceBreakdown).map(([device, val]) => (
-                <div key={device} className="flex items-center gap-4">
-                  <span className="text-[10px] text-gray-400 w-16 font-semibold shrink-0 capitalize flex items-center gap-1.5">
-                    <i className={`${deviceIcons[device] || "fa-solid fa-display"} text-[10px]`}></i> {device}
-                  </span>
-                  <div className="flex-1 bg-white/5 h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`${deviceColors[device] || "bg-indigo-500"} h-full rounded-full transition-all duration-1000`}
-                      style={{ width: `${(val / totalDeviceViews) * 100}%` }}
-                    />
+              Object.entries(deviceBreakdown).map(([device, val]) => {
+                const Icon = deviceIcons[device] || Monitor;
+                const pct = Math.round((val / totalDeviceViews) * 100);
+                return (
+                  <div key={device} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#a1a1a6] capitalize flex items-center gap-2">
+                        <Icon className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                        {device}
+                      </span>
+                      <span className="font-mono text-[#ededed] tabular-nums">
+                        {pct}%
+                      </span>
+                    </div>
+                    <div className="bg-[#141415] h-1.5 rounded-full overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(val / totalDeviceViews) * 100}%` }}
+                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                        className="bg-[#4f8df5] h-full rounded-full"
+                      />
+                    </div>
                   </div>
-                  <span className="text-[10px] text-gray-500 w-10 text-right font-bold shrink-0">{val}</span>
-                </div>
-              ))
+                );
+              })
             ) : (
-              <p className="text-xs text-gray-500 py-6">No device analytics logs recorded yet.</p>
+              <p className="text-xs text-[#85858b] py-6">
+                No device logs recorded yet.
+              </p>
             )}
           </div>
         </div>
       </div>
 
       {/* Top Visitor Regions */}
-      <div className="glass-card p-6 rounded-2xl space-y-4">
-        <h3 className="text-sm font-bold text-gray-300">🌍 Top Visitor Regions</h3>
+      <div className="bg-[#19191b] border border-white/[0.08] p-5 rounded-xl space-y-4">
+        <div className="border-b border-white/[0.08] pb-3">
+          <h3 className="text-sm font-medium text-[#ededed]">Top regions</h3>
+        </div>
         <div className="space-y-3">
           {regionList.length > 0 ? (
-            regionList.map(([region, val]) => (
+            regionList.map(([region, val], idx) => (
               <div key={region} className="flex items-center gap-4">
-                <span className="text-[10px] text-gray-400 w-32 font-semibold shrink-0 truncate capitalize">
+                <span className="text-xs text-[#a1a1a6] w-36 shrink-0 truncate capitalize">
                   {region.replace(/_/g, " ")}
                 </span>
-                <div className="flex-1 bg-white/5 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-indigo-500 h-full rounded-full transition-all duration-1000"
-                    style={{ width: `${(val / maxRegionViews) * 100}%` }}
+                <div className="flex-1 bg-[#141415] h-2 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(val / maxRegionViews) * 100}%` }}
+                    transition={{
+                      duration: 0.45,
+                      delay: idx * 0.03,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={`h-full rounded-full ${
+                      idx === 0 ? "bg-[#4f8df5]" : "bg-[#3f3f46]"
+                    }`}
                   />
                 </div>
-                <span className="text-[10px] text-gray-500 w-10 text-right font-bold shrink-0">{val}</span>
+                <span className="font-mono text-xs text-[#a1a1a6] w-12 text-right tabular-nums shrink-0">
+                  {val.toLocaleString()}
+                </span>
               </div>
             ))
           ) : (
-            <p className="text-xs text-gray-500 py-6">No regional analytics logs recorded yet.</p>
+            <p className="text-xs text-[#85858b] py-4">
+              No regional logs recorded yet.
+            </p>
           )}
         </div>
       </div>
 
-      {/* Info Tips */}
-      <div className="bg-indigo-600/5 border border-indigo-500/10 p-4 rounded-xl flex gap-3 items-start">
-        <span className="text-lg">💡</span>
-        <p className="text-xs text-gray-400 leading-relaxed">
-          Analytics are compiled automatically when visitors load the SoftwhereHub landing pages. Unique visitors are logged daily using a one-way hashed browser session fingerprint.
+      {/* Info Note */}
+      <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl flex gap-3 items-start">
+        <Info className="w-4 h-4 text-[#85858b] shrink-0 mt-0.5" strokeWidth={1.5} />
+        <p className="text-xs text-[#a1a1a6] leading-relaxed">
+          Analytics are compiled when visitors load storefront pages. Unique visitors are counted daily using a one-way hashed session fingerprint.
         </p>
       </div>
     </div>

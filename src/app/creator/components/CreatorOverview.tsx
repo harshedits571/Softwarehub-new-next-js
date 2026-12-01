@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { collection, query, where, getDocs, limit, orderBy } from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
+import { CheckCircle2, Clock, TrendingUp, Download, Wallet, Star } from "lucide-react";
 
 interface CreatorOverviewProps {
   currentUser: any;
@@ -162,145 +163,154 @@ export default function CreatorOverview({ currentUser, setActiveTab }: CreatorOv
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-        <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-xs font-semibold">Generating storefront analytics...</p>
+      <div className="flex flex-col items-center justify-center py-20 text-[#85858b]">
+        <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3"></div>
+        <p className="text-xs font-medium">Generating storefront analytics...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 animate-fade-in text-white">
+    <div className="space-y-6 text-[#ededed]">
       {/* Vital stats row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-        <div className="glass-card p-5 rounded-2xl flex flex-col justify-between h-36">
-          <div className="flex justify-between items-center text-gray-400">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Active Assets</span>
-            <span>✅</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl flex flex-col justify-between h-32">
+          <div className="flex justify-between items-center text-[#85858b]">
+            <span className="text-xs font-medium">Active assets</span>
+            <CheckCircle2 className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
           </div>
           <div>
-            <h4 className="text-2xl font-black text-white">{stats.approved}</h4>
-            <p className="text-[10px] text-gray-500 mt-1">Live Storefront Listings</p>
+            <h4 className="text-2xl font-medium text-[#ededed] tabular-nums">{stats.approved}</h4>
+            <p className="text-[11px] text-[#85858b] mt-1">Live storefront listings</p>
           </div>
         </div>
 
-        <div className="glass-card p-5 rounded-2xl flex flex-col justify-between h-36">
-          <div className="flex justify-between items-center text-gray-400">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Pending Review</span>
-            <span>🕒</span>
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl flex flex-col justify-between h-32">
+          <div className="flex justify-between items-center text-[#85858b]">
+            <span className="text-xs font-medium">Pending review</span>
+            <Clock className="w-4 h-4 text-[#e5a93c]" strokeWidth={1.5} />
           </div>
           <div>
-            <h4 className="text-2xl font-black text-yellow-500">{stats.pending}</h4>
-            <p className="text-[10px] text-gray-500 mt-1">Awaiting Approvals</p>
+            <h4 className="text-2xl font-medium text-[#e5a93c] tabular-nums">{stats.pending}</h4>
+            <p className="text-[11px] text-[#85858b] mt-1">Awaiting approvals</p>
           </div>
         </div>
 
-        <div className="glass-card p-5 rounded-2xl flex flex-col justify-between h-36">
-          <div className="flex justify-between items-center text-gray-400">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Completed Sales</span>
-            <span>📈</span>
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl flex flex-col justify-between h-32">
+          <div className="flex justify-between items-center text-[#85858b]">
+            <span className="text-xs font-medium">Completed sales</span>
+            <TrendingUp className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
           </div>
           <div>
-            <h4 className="text-2xl font-black text-emerald-400">{stats.salesCount}</h4>
-            <p className="text-[10px] text-gray-500 mt-1">Lifetime Orders</p>
+            <h4 className="text-2xl font-medium text-[#4cc38a] tabular-nums">{stats.salesCount}</h4>
+            <p className="text-[11px] text-[#85858b] mt-1">Lifetime orders</p>
           </div>
         </div>
 
-        <div className="glass-card p-5 rounded-2xl flex flex-col justify-between h-36">
-          <div className="flex justify-between items-center text-gray-400">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Total Downloads</span>
-            <span>⬇️</span>
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl flex flex-col justify-between h-32">
+          <div className="flex justify-between items-center text-[#85858b]">
+            <span className="text-xs font-medium">Total downloads</span>
+            <Download className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
           </div>
           <div>
-            <h4 className="text-2xl font-black text-cyan-400">{stats.downloadsCount}</h4>
-            <p className="text-[10px] text-gray-500 mt-1">Product Acquisitions</p>
+            <h4 className="text-2xl font-medium text-[#4f8df5] tabular-nums">{stats.downloadsCount}</h4>
+            <p className="text-[11px] text-[#85858b] mt-1">Product acquisitions</p>
           </div>
         </div>
 
-        <div className="glass-card p-5 rounded-2xl flex flex-col justify-between h-36">
-          <div className="flex justify-between items-center text-gray-400">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Gross Earnings</span>
-            <span>💰</span>
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl flex flex-col justify-between h-32">
+          <div className="flex justify-between items-center text-[#85858b]">
+            <span className="text-xs font-medium">Gross earnings</span>
+            <Wallet className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
           </div>
           <div>
-            <h4 className="text-lg font-black text-indigo-400">₹{stats.revenueINR.toLocaleString()}</h4>
-            <h4 className="text-lg font-black text-indigo-400">${stats.revenueUSD.toFixed(2)}</h4>
-            <p className="text-[10px] text-gray-500 mt-1">Pre-commission splits</p>
+            <h4 className="text-base font-medium text-[#ededed] tabular-nums">₹{stats.revenueINR.toLocaleString()}</h4>
+            <h4 className="text-base font-medium text-[#a1a1a6] tabular-nums">${stats.revenueUSD.toFixed(2)}</h4>
+            <p className="text-[11px] text-[#85858b] mt-0.5">Pre-commission splits</p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         {/* Recent Activity */}
-        <div className="glass-card p-6 rounded-3xl space-y-4">
-          <h3 className="text-sm font-bold text-gray-300">🕒 Recent Storefront Orders</h3>
-          <div className="divide-y divide-white/5">
+        <div className="bg-[#19191b] border border-white/[0.08] p-5 rounded-xl space-y-4">
+          <h3 className="text-sm font-medium text-[#ededed] flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+            <span>Recent storefront orders</span>
+          </h3>
+          <div className="divide-y divide-white/[0.06]">
             {recentSales.length > 0 ? (
               recentSales.map((sale) => (
-                <div key={sale.id} className="py-3 flex justify-between items-center group">
+                <div key={sale.id} className="py-3 flex justify-between items-center gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white group-hover:text-indigo-400 transition-colors truncate">{sale.itemTitle}</p>
-                    <p className="text-[10px] text-gray-500 mt-0.5">{sale.userName} • {new Date(sale.timestamp).toLocaleDateString()}</p>
+                    <p className="text-xs font-medium text-[#ededed] truncate">{sale.itemTitle}</p>
+                    <p className="text-[11px] text-[#85858b] mt-0.5">{sale.userName} • {new Date(sale.timestamp).toLocaleDateString()}</p>
                   </div>
-                  <span className="text-xs font-black text-emerald-400 shrink-0">
+                  <span className="text-xs font-medium text-[#4cc38a] shrink-0 tabular-nums">
                     {sale.currency === "USD" ? `$${sale.amount}` : `₹${sale.amount}`}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="text-xs text-gray-500 py-10 text-center">No orders registered yet.</p>
+              <p className="text-xs text-[#85858b] py-10 text-center">No orders registered yet.</p>
             )}
           </div>
         </div>
 
         {/* Recent Downloads */}
-        <div className="glass-card p-6 rounded-3xl space-y-4">
-          <h3 className="text-sm font-bold text-gray-300">⬇️ Recent Storefront Downloads</h3>
-          <div className="divide-y divide-white/5">
+        <div className="bg-[#19191b] border border-white/[0.08] p-5 rounded-xl space-y-4">
+          <h3 className="text-sm font-medium text-[#ededed] flex items-center gap-2">
+            <Download className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+            <span>Recent storefront downloads</span>
+          </h3>
+          <div className="divide-y divide-white/[0.06]">
             {recentDownloads.length > 0 ? (
               recentDownloads.map((dl) => (
-                <div key={dl.id} className="py-3 flex justify-between items-center group">
+                <div key={dl.id} className="py-3 flex justify-between items-center">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white group-hover:text-cyan-400 transition-colors truncate">{dl.itemTitle}</p>
-                    <p className="text-[10px] text-gray-500 mt-0.5">{dl.email} • {dl.versionName} • {new Date(dl.timestamp).toLocaleDateString()}</p>
+                    <p className="text-xs font-medium text-[#ededed] truncate">{dl.itemTitle}</p>
+                    <p className="text-[11px] text-[#85858b] mt-0.5 truncate">{dl.email} • {dl.versionName} • {new Date(dl.timestamp).toLocaleDateString()}</p>
                   </div>
                 </div>
               ))
             ) : (
-              <p className="text-xs text-gray-500 py-10 text-center">No downloads registered yet.</p>
+              <p className="text-xs text-[#85858b] py-10 text-center">No downloads registered yet.</p>
             )}
           </div>
         </div>
 
         {/* Recent Reviews */}
-        <div className="glass-card p-6 rounded-3xl space-y-6">
-          <h3 className="text-sm font-bold text-gray-300">⭐ Recent Customer Reviews</h3>
-          
-          <div className="divide-y divide-white/5">
+        <div className="bg-[#19191b] border border-white/[0.08] p-5 rounded-xl space-y-4">
+          <h3 className="text-sm font-medium text-[#ededed] flex items-center gap-2">
+            <Star className="w-4 h-4 text-[#e5a93c]" strokeWidth={1.5} />
+            <span>Recent customer reviews</span>
+          </h3>
+
+          <div className="divide-y divide-white/[0.06]">
             {recentReviews.length > 0 ? (
               recentReviews.map((review) => (
-                <div key={review.id} className="py-3 flex flex-col gap-1 group">
+                <div key={review.id} className="py-3 flex flex-col gap-1">
                   <div className="flex justify-between items-center">
-                    <p className="text-[10px] text-gray-500 font-bold uppercase">{review.userName}</p>
-                    <div className="flex items-center text-yellow-500 text-xs">
+                    <p className="text-[11px] text-[#85858b] font-medium">{review.userName}</p>
+                    <div className="flex items-center gap-0.5 text-[#e5a93c]">
                       {Array(review.rating).fill(0).map((_, i) => (
-                        <i key={i} className="fa-solid fa-star"></i>
+                        <Star key={i} className="w-3 h-3 fill-[#e5a93c]" strokeWidth={1.5} />
                       ))}
                       {Array(5 - review.rating).fill(0).map((_, i) => (
-                        <i key={i} className="fa-regular fa-star opacity-30"></i>
+                        <Star key={i} className="w-3 h-3 text-[#85858b]/30" strokeWidth={1.5} />
                       ))}
                     </div>
                   </div>
                   {review.feedback ? (
-                    <p className="text-xs text-gray-300 mt-1 italic leading-relaxed">"{review.feedback}"</p>
+                    <p className="text-xs text-[#a1a1a6] mt-1 leading-relaxed">&ldquo;{review.feedback}&rdquo;</p>
                   ) : (
-                    <p className="text-[10px] text-gray-600 mt-1 italic">No written feedback provided.</p>
+                    <p className="text-[11px] text-[#85858b] mt-1">No written feedback provided.</p>
                   )}
-                  <p className="text-[9px] text-gray-600 mt-1">{new Date(review.timestamp).toLocaleDateString()}</p>
+                  <p className="text-[10px] text-[#85858b] mt-0.5 tabular-nums">{new Date(review.timestamp).toLocaleDateString()}</p>
                 </div>
               ))
             ) : (
-              <p className="text-xs text-gray-500 py-10 text-center">No reviews received yet.</p>
+              <p className="text-xs text-[#85858b] py-10 text-center">No reviews received yet.</p>
             )}
           </div>
         </div>

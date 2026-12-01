@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface Banner {
   id: string;
@@ -27,6 +29,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({
   settings = { autoSlide: true, slideSpeed: 5 },
 }) => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const activeBanners = banners
     .filter((b) => b.active)
     .sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -37,9 +40,9 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({
   const speedMs = (settings?.slideSpeed || 5) * 1000;
 
   useEffect(() => {
-    if (activeBanners.length <= 1) return;
+    if (activeBanners.length <= 1 || isPaused) return;
 
-    let startTime = Date.now();
+    const startTime = Date.now() - (progressWidth / 100) * speedMs;
     const tick = () => {
       const elapsed = Date.now() - startTime;
       const percent = Math.min((elapsed / speedMs) * 100, 100);
@@ -62,18 +65,21 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({
         cancelAnimationFrame(progressTimerRef.current);
       }
     };
-  }, [currentSlide, activeBanners.length, speedMs, settings?.autoSlide]);
+  }, [currentSlide, activeBanners.length, speedMs, settings?.autoSlide, isPaused]);
 
   if (activeBanners.length === 0) {
     return (
-      <section className="mb-20 relative group px-4 sm:px-0">
-        <div className="relative w-full aspect-[4/3] sm:aspect-[21/9] md:aspect-[32/10] rounded-3xl overflow-hidden border border-white/5 bg-dark-800 flex items-center justify-center text-center p-6 md:p-8">
+      <section className="max-w-6xl mx-auto w-full">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#19191b] px-6 py-10 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-white mb-2">
-              Welcome to Harsh<span className="text-brand-500">Edits</span>
+            <p className="font-mono text-xs text-[#85858b] mb-2">HarshEdits</p>
+            <h2 className="text-xl sm:text-2xl font-medium text-[#ededed]">
+              Curated tools for Premiere Pro and After Effects
             </h2>
-            <p className="text-sm text-gray-400">The ultimate resource hub for editors.</p>
           </div>
+          <span className="font-mono text-xs text-[#a1a1a6] shrink-0">
+            Updated weekly
+          </span>
         </div>
       </section>
     );
@@ -94,84 +100,89 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({
     setProgressWidth(0);
   };
 
+  const currentBanner = activeBanners[currentSlide] || activeBanners[0];
+  const isEasyWorkflow = currentBanner.buttonURL?.includes("showEasyWorkflowView");
+  const btnUrl = isEasyWorkflow ? "#" : currentBanner.buttonURL || "#";
+
   return (
-    <section id="banner-carousel-section" className="mb-12 md:mb-20 relative group px-4 sm:px-0">
-      <div className="relative w-full aspect-[4/5] sm:aspect-[21/9] md:aspect-[32/10] rounded-3xl overflow-hidden border border-white/5 bg-dark-800">
-        <div
-          id="banner-slides"
-          className="w-full h-full flex transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-        >
-          {activeBanners.map((banner) => {
-            const isEasyWorkflow = banner.buttonURL?.includes("showEasyWorkflowView");
-            const btnUrl = isEasyWorkflow ? "#" : banner.buttonURL || "#";
-
-            return (
-              <div key={banner.id} className="w-full flex-shrink-0 relative h-full text-left">
-                <div className="banner-card-container h-full flex items-center justify-center px-2 sm:px-8 md:px-16">
-                  <div className="banner-tilt-card w-full max-w-6xl bg-gradient-to-br from-gray-900/95 via-gray-900/90 to-gray-950/95 rounded-[1.5rem] md:rounded-[2rem] border border-white/10 shadow-[0_20px_80px_rgba(0,0,0,0.8)] overflow-hidden relative h-full flex flex-col justify-center">
-                    <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-purple-500/5 pointer-events-none"></div>
-
-                    <div className="flex flex-col md:flex-row items-center gap-0 relative z-10 w-full">
-                      {/* Left: Image */}
-                      <div className="w-full md:w-[45%] p-4 md:p-8 pb-2 md:pb-8">
-                        <div className="relative rounded-xl md:rounded-2xl overflow-hidden aspect-video bg-gradient-to-br from-indigo-500/10 to-purple-500/10 ring-1 ring-white/10">
-                          <img
-                            src={banner.imageURL}
-                            className="w-full h-full object-cover"
-                            alt={banner.title}
-                            loading="lazy"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Right: Content */}
-                      <div className="flex-1 p-4 md:p-8 md:pr-12 pt-2 md:pt-8">
-                        <span className="inline-block px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/40 text-[10px] md:text-xs font-bold text-indigo-300 mb-2 md:mb-4 uppercase tracking-widest">
-                          {banner.subtitle || "Featured"}
-                        </span>
-                        <h2 className="text-lg sm:text-3xl md:text-4xl lg:text-5xl font-black text-white leading-snug md:leading-tight mb-2 md:mb-3 tracking-tight line-clamp-1 sm:line-clamp-none">
-                          {banner.title}
-                        </h2>
-                        <p className="text-xs md:text-base text-gray-300 leading-relaxed mb-4 md:mb-6 line-clamp-2">
-                          {banner.description || ""}
-                        </p>
-                        {banner.buttonText && banner.buttonURL && (
-                          <a
-                            href={btnUrl}
-                            target={isEasyWorkflow ? undefined : "_blank"}
-                            rel={isEasyWorkflow ? undefined : "noopener noreferrer"}
-                            className="inline-block mt-2 md:mt-6 gradient-btn text-white font-bold py-2.5 px-6 md:py-3 md:px-8 rounded-full shadow-lg shadow-indigo-500/30 hover:scale-105 transition-transform text-xs md:text-sm"
-                          >
-                            {banner.buttonText}
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+    <section
+      id="banner-carousel-section"
+      className="max-w-6xl mx-auto w-full relative group"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className="relative w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-[#19191b]">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentBanner.id}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -16 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full text-left"
+          >
+            <div className="flex flex-col md:flex-row items-center gap-6 p-5 md:p-8">
+              {/* Left: Image */}
+              <div className="w-full md:w-[44%] shrink-0">
+                <div className="relative rounded-lg overflow-hidden aspect-video bg-[#141415] border border-white/[0.06]">
+                  <img
+                    src={currentBanner.imageURL}
+                    className="w-full h-full object-cover"
+                    alt={currentBanner.title}
+                    loading="lazy"
+                  />
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              {/* Right: Content */}
+              <div className="w-full md:flex-1 min-w-0">
+                <span className="inline-block font-mono text-xs text-[#4f8df5] mb-2">
+                  {currentBanner.subtitle || "Featured"}
+                </span>
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-medium text-[#ededed] leading-tight mb-2 tracking-[-0.01em]">
+                  {currentBanner.title}
+                </h2>
+                {currentBanner.description && (
+                  <p className="text-sm text-[#a1a1a6] leading-relaxed mb-5 line-clamp-2 max-w-xl">
+                    {currentBanner.description}
+                  </p>
+                )}
+                {currentBanner.buttonText && currentBanner.buttonURL && (
+                  <a
+                    href={btnUrl}
+                    target={isEasyWorkflow ? undefined : "_blank"}
+                    rel={isEasyWorkflow ? undefined : "noopener noreferrer"}
+                    className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-xs font-medium transition-colors active:scale-[0.98]"
+                  >
+                    {currentBanner.buttonText}
+                  </a>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
 
         {/* Navigation Arrows */}
         {activeBanners.length > 1 && (
           <>
-            <button
+            <motion.button
+              whileTap={{ scale: 0.92 }}
               id="carousel-prev"
               onClick={handlePrev}
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/80 border border-white/10 text-white flex items-center justify-center transition-all opacity-0 group-hover:opacity-100"
+              aria-label="Previous slide"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-[#141415]/90 hover:bg-[#232325] border border-white/[0.1] text-[#ededed] flex items-center justify-center transition-opacity opacity-0 group-hover:opacity-100"
             >
-              <i className="fa-solid fa-chevron-left text-xs"></i>
-            </button>
-            <button
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.92 }}
               id="carousel-next"
               onClick={handleNext}
-              className="absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/80 border border-white/10 text-white flex items-center justify-center transition-all opacity-0 group-hover:opacity-100"
+              aria-label="Next slide"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-[#141415]/90 hover:bg-[#232325] border border-white/[0.1] text-[#ededed] flex items-center justify-center transition-opacity opacity-0 group-hover:opacity-100"
             >
-              <i className="fa-solid fa-chevron-right text-xs"></i>
-            </button>
+              <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+            </motion.button>
           </>
         )}
 
@@ -179,25 +190,25 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({
         {activeBanners.length > 1 && settings?.autoSlide && (
           <div
             id="slide-progress-bar"
-            className="absolute bottom-0 left-0 h-[2px] bg-brand-500"
+            className="absolute bottom-0 left-0 h-[2px] bg-[#4f8df5]"
             style={{ width: `${progressWidth}%`, transition: "none" }}
-          ></div>
+          />
         )}
 
         {/* Indicator dots */}
         {activeBanners.length > 1 && (
-          <div id="carousel-dots" className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+          <div id="carousel-dots" className="absolute bottom-3 right-5 flex gap-1.5 z-10">
             {activeBanners.map((_, idx) => (
               <button
                 key={idx}
                 onClick={() => handleDotClick(idx)}
-                className={`transition-all duration-300 rounded-full ${
+                className={`h-1.5 rounded-full transition-all duration-200 ${
                   idx === currentSlide
-                    ? "bg-white w-6 md:w-8 h-2 md:h-3"
-                    : "bg-white/40 hover:bg-white/70 w-2 md:w-3 h-2 md:h-3"
+                    ? "bg-[#ededed] w-5"
+                    : "bg-white/25 hover:bg-white/50 w-1.5"
                 }`}
                 aria-label={`Go to slide ${idx + 1}`}
-              ></button>
+              />
             ))}
           </div>
         )}

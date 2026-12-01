@@ -3,6 +3,21 @@
 import React, { useState } from "react";
 import { firestore as db } from "@/utils/firebase";
 import { doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAdminDialog } from "../AdminDialogContext";
+import {
+  Search,
+  Download,
+  Receipt,
+  Check,
+  Copy,
+  ShieldCheck,
+  RotateCcw,
+  FileText,
+  Trash2,
+  Printer,
+  X,
+} from "lucide-react";
 
 export interface PaymentRecord {
   id: string;
@@ -31,9 +46,12 @@ interface PaymentsTabProps {
 }
 
 export default function PaymentsTab({ payments, onRefresh }: PaymentsTabProps) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState("all");
   const [refundFilter, setRefundFilter] = useState("all");
+  const [pageSize, setPageSize] = useState<number>(25);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentRecord | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -77,6 +95,23 @@ export default function PaymentsTab({ payments, onRefresh }: PaymentsTabProps) {
     return true;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredPayments.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedPayments = filteredPayments.slice(startIndex, startIndex + pageSize);
+
+  const getVisiblePages = () => {
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages: (number | string)[] = [1];
+    if (safePage > 3) pages.push("...");
+    const start = Math.max(2, safePage - 1);
+    const end = Math.min(totalPages - 1, safePage + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (safePage < totalPages - 2) pages.push("...");
+    pages.push(totalPages);
+    return pages;
+  };
+
   // KPIs
   const totalRev = payments
     .filter((p) => p.refundStatus !== "refunded" && p.gatewayStatus !== "failed")
@@ -87,7 +122,10 @@ export default function PaymentsTab({ payments, onRefresh }: PaymentsTabProps) {
 
   // CSV Export
   const exportCSV = () => {
-    if (filteredPayments.length === 0) return alert("No transactions to export");
+    if (filteredPayments.length === 0) {
+      void alertDialog({ title: "Nothing to export", message: "No transactions match the current filters.", variant: "info" });
+      return;
+    }
     const headers = [
       "Invoice Number",
       "Payment ID",
@@ -134,14 +172,15 @@ export default function PaymentsTab({ payments, onRefresh }: PaymentsTabProps) {
   const handleToggleRefund = async (p: PaymentRecord) => {
     const isRefunded = p.refundStatus === "refunded";
     const newStatus = isRefunded ? "none" : "refunded";
-    if (
-      !confirm(
-        `Are you sure you want to mark payment ${p.paymentId} as ${
-          newStatus === "refunded" ? "REFUNDED" : "ACTIVE / NOT REFUNDED"
-        }?`
-      )
-    )
-      return;
+    const ok = await confirmDialog({
+      title: newStatus === "refunded" ? "Mark payment as refunded" : "Restore captured status",
+      message: `Are you sure you want to mark payment ${p.paymentId} as ${
+        newStatus === "refunded" ? "refunded" : "active / not refunded"
+      }?`,
+      confirmLabel: newStatus === "refunded" ? "Mark refunded" : "Mark active",
+      variant: newStatus === "refunded" ? "warning" : "default",
+    });
+    if (!ok) return;
 
     try {
       await updateDoc(doc(db, "payments", p.id), {
@@ -150,248 +189,278 @@ export default function PaymentsTab({ payments, onRefresh }: PaymentsTabProps) {
       });
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert("Error updating refund status: " + err.message);
+      await alertDialog({ title: "Update failed", message: "Error updating refund status: " + err.message, variant: "error" });
     }
   };
 
   // Delete Payment record
   const handleDeletePayment = async (p: PaymentRecord) => {
-    if (
-      !confirm(
-        `Are you sure you want to permanently delete payment record ${p.paymentId || p.id}?`
-      )
-    )
-      return;
+    const ok = await confirmDialog({
+      title: "Delete payment record",
+      message: `Are you sure you want to permanently delete payment record ${p.paymentId || p.id}?`,
+      confirmLabel: "Delete record",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     try {
       await deleteDoc(doc(db, "payments", p.id));
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert("Error deleting payment: " + err.message);
+      await alertDialog({ title: "Delete failed", message: "Error deleting payment: " + err.message, variant: "error" });
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#ededed]">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-[#121622] border border-emerald-500/20 rounded-xl p-4 bg-emerald-500/[0.02]">
-          <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider block mb-1">
-            Settled Revenue
-          </span>
-          <div className="text-2xl font-bold text-emerald-400">₹{totalRev.toLocaleString()}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Net successful charges</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Settled revenue</span>
+          <div className="text-[22px] font-medium text-[#4cc38a] tabular-nums">₹{totalRev.toLocaleString()}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Net successful charges</span>
         </div>
 
-        <div className="bg-[#121622] border border-cyan-500/20 rounded-xl p-4 bg-cyan-500/[0.02]">
-          <span className="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider block mb-1">
-            Total Transactions
-          </span>
-          <div className="text-2xl font-bold text-cyan-300">{totalCount}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">All time processed</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Total transactions</span>
+          <div className="text-[22px] font-medium text-[#4f8df5] tabular-nums">{totalCount}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">All time processed</span>
         </div>
 
-        <div className="bg-[#121622] border border-purple-500/20 rounded-xl p-4 bg-purple-500/[0.02]">
-          <span className="text-[11px] font-semibold text-purple-400 uppercase tracking-wider block mb-1">
-            Avg. Order Value
-          </span>
-          <div className="text-2xl font-bold text-purple-300">₹{aov.toLocaleString()}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Per customer spend</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Avg. order value</span>
+          <div className="text-[22px] font-medium text-[#ededed] tabular-nums">₹{aov.toLocaleString()}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Per customer spend</span>
         </div>
 
-        <div className="bg-[#121622] border border-rose-500/20 rounded-xl p-4 bg-rose-500/[0.02]">
-          <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider block mb-1">
-            Refunds Issued
-          </span>
-          <div className="text-2xl font-bold text-rose-300">{refundedCount}</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Cases settled</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-4">
+          <span className="text-[12px] font-medium text-[#85858b] block mb-1">Refunds issued</span>
+          <div className="text-[22px] font-medium text-[#e5484d] tabular-nums">{refundedCount}</div>
+          <span className="text-[11px] text-[#85858b] mt-1 block">Cases settled</span>
         </div>
       </div>
 
       {/* Control Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[#121622] p-4 rounded-xl border border-white/5">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[#19191b] p-4 rounded-xl border border-white/[0.08]">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           {/* Search */}
           <div className="relative min-w-[240px] flex-1 max-w-md">
-            <i className="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b] pointer-events-none" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search payment ID, email, invoice, name..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#0a0d14] text-white pl-9 pr-3 py-2 rounded-lg text-xs border border-white/10 focus:outline-none focus:border-cyan-500 placeholder:text-slate-600"
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full !bg-[#141415] text-[#ededed] !pl-8 !pr-3 !py-2 !rounded-lg text-[12px] !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 placeholder:text-[#85858b]"
             />
           </div>
 
           {/* Plan Filter */}
           <select
             value={planFilter}
-            onChange={(e) => setPlanFilter(e.target.value)}
-            className="bg-[#0a0d14] text-slate-300 px-3 py-2 rounded-lg text-xs border border-white/10 focus:outline-none focus:border-cyan-500"
+            onChange={(e) => {
+              setPlanFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="!bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg text-[12px] !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
           >
-            <option value="all">All Plans</option>
-            <option value="starter">Starter Plan</option>
-            <option value="pro">Pro Plan</option>
-            <option value="family">Family Plan</option>
+            <option value="all">All plans</option>
+            <option value="starter">Starter plan</option>
+            <option value="pro">Pro plan</option>
+            <option value="family">Family plan</option>
           </select>
 
           {/* Refund Filter */}
           <select
             value={refundFilter}
-            onChange={(e) => setRefundFilter(e.target.value)}
-            className="bg-[#0a0d14] text-slate-300 px-3 py-2 rounded-lg text-xs border border-white/10 focus:outline-none focus:border-cyan-500"
+            onChange={(e) => {
+              setRefundFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="!bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg text-[12px] !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
           >
-            <option value="all">All Statuses</option>
-            <option value="none">Successful Only</option>
-            <option value="refunded">Refunded Only</option>
+            <option value="all">All statuses</option>
+            <option value="none">Successful only</option>
+            <option value="refunded">Refunded only</option>
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1 bg-[#141415] border border-white/[0.08] rounded-lg p-1 text-xs">
+            <span className="text-[#85858b] px-2">Show</span>
+            {[25, 50, 100].map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => {
+                  setPageSize(size);
+                  setCurrentPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium tabular-nums transition-colors ${
+                  pageSize === size
+                    ? "bg-[#232325] text-[#ededed] border border-white/[0.12]"
+                    : "text-[#85858b] hover:text-[#ededed] border border-transparent"
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
           <button
             onClick={exportCSV}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs border border-white/10 transition font-medium"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#141415] hover:bg-[#232325] text-[#ededed] text-[12px] border border-white/[0.08] transition-colors font-medium"
           >
-            <i className="fa-solid fa-file-csv text-cyan-400"></i>
-            Export CSV
+            <Download className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <span>Export CSV</span>
           </button>
         </div>
       </div>
 
       {/* Payments Ledger Table */}
-      <div className="bg-[#121622] rounded-xl border border-white/5 overflow-hidden">
+      <div className="bg-[#19191b] rounded-xl border border-white/[0.08] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-[12px] border-collapse">
             <thead>
-              <tr className="border-b border-white/5 bg-white/[0.02] text-slate-400 uppercase tracking-wider font-semibold text-[10px]">
-                <th className="py-3.5 px-4">Transaction / Invoice</th>
-                <th className="py-3.5 px-4">Customer Details</th>
-                <th className="py-3.5 px-4">Purchased Plan</th>
-                <th className="py-3.5 px-4">Amount Paid</th>
-                <th className="py-3.5 px-4">Gateway</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Date & Time</th>
-                <th className="py-3.5 px-4 text-right">Receipt / Invoice</th>
+              <tr className="border-b border-white/[0.06] bg-[#141415] text-[#85858b] font-medium">
+                <th className="py-3 px-4">Transaction / Invoice</th>
+                <th className="py-3 px-4">Customer details</th>
+                <th className="py-3 px-4">Purchased plan</th>
+                <th className="py-3 px-4">Amount paid</th>
+                <th className="py-3 px-4">Gateway</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Date &amp; time</th>
+                <th className="py-3 px-4 text-right">Receipt / Invoice</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {filteredPayments.length === 0 ? (
+            <tbody className="divide-y divide-white/[0.06]">
+              {paginatedPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
-                    <i className="fa-solid fa-receipt text-3xl mb-3 block text-slate-600"></i>
-                    No payments found matching the current criteria.
+                  <td colSpan={8} className="py-12 text-center text-[#85858b]">
+                    <Receipt className="w-6 h-6 mx-auto mb-2.5 text-[#85858b]" strokeWidth={1.5} />
+                    <span>No payments found matching the current criteria.</span>
                   </td>
                 </tr>
               ) : (
-                filteredPayments.map((p) => {
+                paginatedPayments.map((p) => {
                   const isRefunded = p.refundStatus === "refunded" || p.gatewayStatus === "refunded";
                   const invNum = p.invoiceNumber || `INV-${(p.paymentId || p.id).slice(-8).toUpperCase()}`;
 
                   return (
-                    <tr key={p.id} className="hover:bg-white/[0.02] transition">
+                    <tr key={p.id} className="hover:bg-[#232325]/50 transition-colors">
                       {/* Transaction / Invoice */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-cyan-400 font-medium text-[11px]">
+                          <span className="font-mono text-[#4f8df5] font-medium text-[11px]">
                             {p.paymentId || p.id}
                           </span>
                           <button
                             onClick={() => copyToClipboard(p.paymentId || p.id, p.id)}
-                            className="text-slate-500 hover:text-white transition"
+                            className="text-[#85858b] hover:text-[#ededed] transition-colors p-0.5"
                             title="Copy payment ID"
                           >
-                            <i className={`fa-solid ${copiedId === p.id ? "fa-check text-emerald-400" : "fa-copy"} text-[10px]`}></i>
+                            {copiedId === p.id ? (
+                              <Check className="w-3 h-3 text-[#4cc38a]" strokeWidth={1.75} />
+                            ) : (
+                              <Copy className="w-3 h-3" strokeWidth={1.5} />
+                            )}
                           </button>
                         </div>
-                        <span className="text-[10px] text-slate-500 font-mono block mt-0.5">
+                        <span className="text-[11px] text-[#85858b] font-mono block mt-0.5">
                           #{invNum}
                         </span>
                       </td>
 
                       {/* Customer */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-200">{p.customerName || "Customer"}</div>
-                        <div className="text-[11px] text-slate-400">{p.customerEmail}</div>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-[#ededed]">{p.customerName || "Customer"}</div>
+                        <div className="text-[11px] text-[#85858b]">{p.customerEmail}</div>
                         {p.customerPhone && (
-                          <div className="text-[10px] text-slate-500">{p.customerPhone}</div>
+                          <div className="text-[11px] text-[#85858b] tabular-nums">{p.customerPhone}</div>
                         )}
                       </td>
 
                       {/* Purchased Plan */}
-                      <td className="py-3.5 px-4">
-                        <span className="font-semibold text-white capitalize">
-                          {p.planName || p.planId || "Starter"}
-                        </span>
-                        {p.referralCode && (
-                          <span className="text-[10px] bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded font-mono ml-2">
-                            {p.referralCode}
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-[#ededed] capitalize">
+                            {p.planName || p.planId || "Starter"}
                           </span>
-                        )}
+                          {p.referralCode && (
+                            <span className="text-[10px] bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/20 px-1.5 py-0.5 rounded font-mono">
+                              {p.referralCode}
+                            </span>
+                          )}
+                        </div>
                         {p.licenseKey && (
-                          <div className="text-[10px] font-mono text-slate-500 mt-0.5 truncate max-w-[130px]">
+                          <div className="text-[11px] font-mono text-[#85858b] mt-0.5 truncate max-w-[140px]">
                             Key: {p.licenseKey}
                           </div>
                         )}
                       </td>
 
                       {/* Amount Paid */}
-                      <td className="py-3.5 px-4 font-bold text-white text-sm">
+                      <td className="py-3 px-4 font-medium text-[#ededed] text-[13px] tabular-nums">
                         ₹{(p.amount || 0).toLocaleString()}
                       </td>
 
                       {/* Gateway */}
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium text-[11px]">
-                          <i className="fa-solid fa-shield-halved text-[10px]"></i>
+                      <td className="py-3 px-4">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#141415] text-[#a1a1a6] border border-white/[0.08] font-medium text-[11px]">
+                          <ShieldCheck className="w-3 h-3 text-[#4f8df5]" strokeWidth={1.5} />
                           {p.gateway || "Razorpay"}
                         </span>
                       </td>
 
                       {/* Status */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         {isRefunded ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                            <i className="fa-solid fa-rotate-left text-[9px]"></i> Refunded
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#e5484d]/10 text-[#e5484d] border border-[#e5484d]/25">
+                            <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
+                            Refunded
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <i className="fa-solid fa-check text-[9px]"></i> Captured
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25">
+                            <Check className="w-3 h-3" strokeWidth={1.75} />
+                            Captured
                           </span>
                         )}
                       </td>
 
                       {/* Date */}
-                      <td className="py-3.5 px-4 text-slate-400 text-[11px] whitespace-nowrap">
+                      <td className="py-3 px-4 text-[#85858b] text-[11px] whitespace-nowrap tabular-nums">
                         {formatDate(p.transactionDate)}
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => setSelectedReceipt(p)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/20 transition text-[11px] font-medium"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#141415] text-[#4f8df5] hover:bg-[#232325] border border-white/[0.08] transition-colors text-[11px] font-medium"
                           >
-                            <i className="fa-solid fa-file-invoice text-xs"></i>
-                            Invoice
+                            <FileText className="w-3 h-3" strokeWidth={1.5} />
+                            <span>Invoice</span>
                           </button>
                           <button
                             onClick={() => handleToggleRefund(p)}
                             title={isRefunded ? "Mark as not refunded" : "Mark as refunded"}
-                            className={`p-1.5 rounded text-xs transition ${
+                            className={`p-1.5 rounded-md transition-colors ${
                               isRefunded
-                                ? "text-slate-500 hover:text-white hover:bg-white/5"
-                                : "text-slate-400 hover:text-amber-400 hover:bg-amber-400/10"
+                                ? "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]"
+                                : "text-[#85858b] hover:text-[#e5a93c] hover:bg-[#e5a93c]/10"
                             }`}
                           >
-                            <i className="fa-solid fa-undo"></i>
+                            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
                           <button
                             onClick={() => handleDeletePayment(p)}
-                            title="Delete Payment Record"
-                            className="p-1.5 rounded text-xs text-slate-400 hover:text-rose-400 hover:bg-rose-400/10 transition"
+                            title="Delete payment record"
+                            className="p-1.5 rounded-md text-[#85858b] hover:text-[#e5484d] hover:bg-[#e5484d]/10 transition-colors"
                           >
-                            <i className="fa-solid fa-trash"></i>
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
                         </div>
                       </td>
@@ -402,142 +471,209 @@ export default function PaymentsTab({ payments, onRefresh }: PaymentsTabProps) {
             </tbody>
           </table>
         </div>
+        {filteredPayments.length > 0 && (
+          <div className="px-4 py-3 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#85858b]">
+            <span className="tabular-nums">
+              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredPayments.length)} of {filteredPayments.length} transactions
+            </span>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="px-2.5 py-1 rounded-md border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  Prev
+                </button>
+                {getVisiblePages().map((page, idx) =>
+                  page === "..." ? (
+                    <span key={`ellipsis-${idx}`} className="px-1.5 text-[#85858b]">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page as number)}
+                      className={`min-w-[28px] px-2 py-1 rounded-md tabular-nums transition-colors ${
+                        safePage === page
+                          ? "bg-[#232325] text-[#ededed] border border-white/[0.12] font-medium"
+                          : "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]/60 border border-transparent"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="px-2.5 py-1 rounded-md border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Tax Invoice & Printable Receipt Modal */}
-      {selectedReceipt && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-white/10 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-            {/* Header with actions */}
-            <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-              <span className="font-semibold text-white text-xs flex items-center gap-2">
-                <i className="fa-solid fa-file-invoice text-cyan-400"></i>
-                Official Payment Receipt & Tax Invoice
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="px-3 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-medium border border-cyan-500/20 transition flex items-center gap-1.5"
-                >
-                  <i className="fa-solid fa-print"></i> Print / PDF
-                </button>
-                <button
-                  onClick={() => setSelectedReceipt(null)}
-                  className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition"
-                >
-                  <i className="fa-solid fa-xmark text-sm"></i>
-                </button>
+      <AnimatePresence>
+        {selectedReceipt && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setSelectedReceipt(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+            >
+              {/* Header with actions */}
+              <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-[#141415]">
+                <span className="font-medium text-[#ededed] text-[13px] flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                  Official Payment Receipt &amp; Tax Invoice
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => window.print()}
+                    className="px-3 py-1.5 rounded-lg bg-[#4f8df5] hover:bg-[#3d7ce4] text-white text-[12px] font-medium transition-colors inline-flex items-center gap-1.5"
+                  >
+                    <Printer className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Print / PDF</span>
+                  </button>
+                  <button
+                    onClick={() => setSelectedReceipt(null)}
+                    className="p-1.5 rounded-lg hover:bg-[#232325] text-[#85858b] hover:text-[#ededed] transition-colors"
+                    aria-label="Close receipt modal"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Printable Receipt Paper Container */}
-            <div className="p-6 overflow-y-auto space-y-6 text-slate-300 print:text-black print:bg-white bg-[#0e121b]">
-              {/* Brand & Invoice Meta */}
-              <div className="flex items-start justify-between border-b border-white/10 pb-6">
-                <div>
-                  <h2 className="text-xl font-black text-white tracking-wider flex items-center gap-2">
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
-                      SOFTWAREHUBS
+              {/* Printable Receipt Paper Container */}
+              <div className="p-6 overflow-y-auto space-y-6 text-[#a1a1a6] print:text-black print:bg-white bg-[#141415]">
+                {/* Brand & Invoice Meta */}
+                <div className="flex items-start justify-between border-b border-white/[0.08] pb-5">
+                  <div>
+                    <h2 className="text-[18px] font-medium text-[#ededed] tracking-tight">
+                      SoftwareHubs
+                    </h2>
+                    <p className="text-[12px] text-[#a1a1a6] mt-0.5">Personal Cloud Storage System</p>
+                    <p className="text-[11px] text-[#85858b]">support@softwarehubs.in · softwarehubs.in</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] font-medium text-[#4f8df5] bg-[#4f8df5]/10 px-2.5 py-0.5 rounded-md border border-[#4f8df5]/25">
+                      Tax invoice
                     </span>
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-1">Personal Cloud Storage System</p>
-                  <p className="text-[11px] text-slate-500">support@softwarehubs.in | softwarehubs.in</p>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
-                    TAX INVOICE
-                  </span>
-                  <div className="text-xs font-mono font-bold text-white mt-2">
-                    #{selectedReceipt.invoiceNumber || `INV-${(selectedReceipt.paymentId || selectedReceipt.id).slice(-8).toUpperCase()}`}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    Date: {formatDate(selectedReceipt.transactionDate)}
+                    <div className="text-[13px] font-mono font-medium text-[#ededed] mt-2">
+                      #{selectedReceipt.invoiceNumber || `INV-${(selectedReceipt.paymentId || selectedReceipt.id).slice(-8).toUpperCase()}`}
+                    </div>
+                    <div className="text-[11px] text-[#85858b] mt-0.5 tabular-nums">
+                      Date: {formatDate(selectedReceipt.transactionDate)}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Billed To */}
-              <div className="grid grid-cols-2 gap-4 text-xs">
-                <div>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Billed To Customer:
-                  </span>
-                  <div className="text-white font-bold text-sm">{selectedReceipt.customerName || "Customer"}</div>
-                  <div className="text-slate-400">{selectedReceipt.customerEmail}</div>
-                  {selectedReceipt.customerPhone && (
-                    <div className="text-slate-400">{selectedReceipt.customerPhone}</div>
-                  )}
+                {/* Billed To */}
+                <div className="grid grid-cols-2 gap-4 text-[12px]">
+                  <div>
+                    <span className="text-[11px] text-[#85858b] block mb-1">Billed to customer</span>
+                    <div className="text-[#ededed] font-medium text-[14px]">
+                      {selectedReceipt.customerName || "Customer"}
+                    </div>
+                    <div className="text-[#a1a1a6]">{selectedReceipt.customerEmail}</div>
+                    {selectedReceipt.customerPhone && (
+                      <div className="text-[#a1a1a6] tabular-nums">{selectedReceipt.customerPhone}</div>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-[#85858b] block mb-1">Payment gateway details</span>
+                    <div className="text-[#ededed]">Method: {selectedReceipt.gateway || "Razorpay"}</div>
+                    <div className="font-mono text-[11px] text-[#4f8df5]">{selectedReceipt.paymentId}</div>
+                    <div className="text-[#4cc38a] font-medium text-[11px] mt-0.5">
+                      Status: Paid &amp; verified
+                    </div>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Payment Gateway Info:
-                  </span>
-                  <div className="text-slate-300">Method: {selectedReceipt.gateway || "Razorpay"}</div>
-                  <div className="font-mono text-[11px] text-cyan-400">{selectedReceipt.paymentId}</div>
-                  <div className="text-emerald-400 font-semibold text-[11px] mt-0.5">Status: Paid & Verified</div>
-                </div>
-              </div>
 
-              {/* Items Table */}
-              <div className="border border-white/10 rounded-lg overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-white/5 text-slate-400 font-semibold text-[10px] uppercase">
-                    <tr>
-                      <th className="py-2.5 px-3">Item & Description</th>
-                      <th className="py-2.5 px-3 text-center">Qty</th>
-                      <th className="py-2.5 px-3 text-right">Price</th>
-                      <th className="py-2.5 px-3 text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    <tr>
-                      <td className="py-3 px-3">
-                        <div className="text-white font-bold capitalize">
-                          Personal Cloud — {selectedReceipt.planName || selectedReceipt.planId || "Starter"} License
-                        </div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">
-                          Lifetime Software License for Windows PC Storage
-                        </div>
-                        {selectedReceipt.licenseKey && (
-                          <div className="font-mono text-[11px] text-cyan-300 mt-1">
-                            License Key: {selectedReceipt.licenseKey}
+                {/* Items Table */}
+                <div className="border border-white/[0.08] rounded-xl overflow-hidden bg-[#19191b]">
+                  <table className="w-full text-left text-[12px] border-collapse">
+                    <thead className="border-b border-white/[0.06] bg-[#141415] text-[#85858b] font-medium">
+                      <tr>
+                        <th className="py-2.5 px-3.5">Item &amp; description</th>
+                        <th className="py-2.5 px-3.5 text-center">Qty</th>
+                        <th className="py-2.5 px-3.5 text-right">Price</th>
+                        <th className="py-2.5 px-3.5 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      <tr>
+                        <td className="py-3 px-3.5">
+                          <div className="text-[#ededed] font-medium capitalize">
+                            Personal Cloud — {selectedReceipt.planName || selectedReceipt.planId || "Starter"} License
                           </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 text-center text-slate-300">1</td>
-                      <td className="py-3 px-3 text-right text-slate-300">₹{selectedReceipt.amount}</td>
-                      <td className="py-3 px-3 text-right text-white font-bold">₹{selectedReceipt.amount}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+                          <div className="text-[11px] text-[#85858b] mt-0.5">
+                            Lifetime software license for Windows PC storage
+                          </div>
+                          {selectedReceipt.licenseKey && (
+                            <div className="font-mono text-[11px] text-[#4f8df5] mt-1">
+                              License key: {selectedReceipt.licenseKey}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-3.5 text-center text-[#a1a1a6] tabular-nums">1</td>
+                        <td className="py-3 px-3.5 text-right text-[#a1a1a6] tabular-nums">
+                          ₹{selectedReceipt.amount}
+                        </td>
+                        <td className="py-3 px-3.5 text-right text-[#ededed] font-medium tabular-nums">
+                          ₹{selectedReceipt.amount}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
 
-              {/* Total Calculation */}
-              <div className="flex justify-end text-xs">
-                <div className="w-64 space-y-1.5 border-t border-white/10 pt-3">
-                  <div className="flex justify-between text-slate-400">
-                    <span>Subtotal:</span>
-                    <span>₹{selectedReceipt.amount}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>GST / Taxes:</span>
-                    <span>Included (0%)</span>
-                  </div>
-                  <div className="flex justify-between text-white font-bold text-sm pt-2 border-t border-white/10">
-                    <span>Total Paid:</span>
-                    <span className="text-emerald-400">₹{selectedReceipt.amount} INR</span>
+                {/* Total Calculation */}
+                <div className="flex justify-end text-[12px]">
+                  <div className="w-64 space-y-1.5 border-t border-white/[0.08] pt-3">
+                    <div className="flex justify-between text-[#85858b]">
+                      <span>Subtotal</span>
+                      <span className="tabular-nums">₹{selectedReceipt.amount}</span>
+                    </div>
+                    <div className="flex justify-between text-[#85858b]">
+                      <span>GST / taxes</span>
+                      <span>Included (0%)</span>
+                    </div>
+                    <div className="flex justify-between text-[#ededed] font-medium text-[14px] pt-2 border-t border-white/[0.08]">
+                      <span>Total paid</span>
+                      <span className="text-[#4cc38a] tabular-nums">₹{selectedReceipt.amount} INR</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Footer Note */}
-              <div className="border-t border-white/10 pt-4 text-center text-[11px] text-slate-500">
-                This is an electronically generated receipt for your Personal Cloud software license. For support or queries, reach us at support@softwarehubs.in.
+                {/* Footer Note */}
+                <div className="border-t border-white/[0.08] pt-4 text-center text-[11px] text-[#85858b]">
+                  Electronically generated receipt for your Personal Cloud software license. For support, reach out to support@softwarehubs.in.
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

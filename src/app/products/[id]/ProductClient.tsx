@@ -1,17 +1,45 @@
 "use client";
 
-import React, { useEffect, useState, use } from "react";
-import { doc, getDoc, collection, query, where, getDocs, onSnapshot, updateDoc, addDoc, Timestamp } from "firebase/firestore";
+import React, { useEffect, useState, use, useMemo } from "react";
+import {
+  doc,
+  collection,
+  query,
+  where,
+  getDocs,
+  onSnapshot,
+  updateDoc,
+  addDoc,
+  Timestamp,
+} from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
 import { useAuth } from "../../../context/AuthContext";
 import { useCurrency } from "../../../hooks/useCurrency";
-import { ProductDrawer } from "../../../components/ProductDrawer";
 import { CheckoutModal } from "../../../components/CheckoutModal";
 import DownloadLimitModal from "../../../components/DownloadLimitModal";
 import { RatingModal } from "../../../components/RatingModal";
 import { BrokenLinkModal } from "../../../components/BrokenLinkModal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import {
+  ArrowLeft,
+  ChevronRight,
+  ChevronDown,
+  Download,
+  Heart,
+  Flag,
+  Star,
+  Check,
+  Link2,
+  Package,
+  CheckCircle2,
+  XCircle,
+  Info,
+  Search,
+  Sparkles,
+  FileText,
+} from "lucide-react";
 
 interface Version {
   id?: string;
@@ -54,7 +82,80 @@ interface ResourceItem {
   isFlatCreatorProduct?: boolean;
 }
 
-export default function ProductDetailsClient({ params }: { params: Promise<{ id: string }> }) {
+const COMP_APP_NAMES: Record<string, { short: string; full: string }> = {
+  afterEffects: { short: "Ae", full: "After Effects" },
+  premierePro: { short: "Pr", full: "Premiere Pro" },
+  photoshop: { short: "Ps", full: "Photoshop" },
+  illustrator: { short: "Ai", full: "Illustrator" },
+  davinciResolve: { short: "Dr", full: "DaVinci Resolve" },
+  all: { short: "All", full: "All Creative Apps" },
+};
+
+function getInitials(title: string) {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+  return title.slice(0, 2).toUpperCase() || "HE";
+}
+
+/** Extract a sortable numeric score (year or semver) so newest version is recommended by default. */
+function getRecommendedVersionIndex(versions: Version[]): number {
+  if (versions.length <= 1) return 0;
+
+  let bestIndex = versions.length - 1;
+  let bestScore = -1;
+
+  versions.forEach((v, idx) => {
+    const name = v?.Name || "";
+    const yearMatch = name.match(/\b(20\d{2})\b/);
+    if (yearMatch) {
+      const yr = parseInt(yearMatch[1], 10) * 10000;
+      if (yr >= bestScore) {
+        bestScore = yr;
+        bestIndex = idx;
+      }
+      return;
+    }
+
+    const verMatch = name.match(/v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/i);
+    if (verMatch) {
+      const score =
+        parseInt(verMatch[1] || "0", 10) * 10000 +
+        parseInt(verMatch[2] || "0", 10) * 100 +
+        parseInt(verMatch[3] || "0", 10);
+      if (score >= bestScore) {
+        bestScore = score;
+        bestIndex = idx;
+      }
+    }
+  });
+
+  return bestIndex;
+}
+
+/** Produce a compact chip label when a product has many versions (e.g. "Premiere Pro 2024" -> "2024"). */
+function getCompactVersionLabel(name: string, productTitle: string): string {
+  const cleaned = name.trim();
+  const titleWords = productTitle
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+
+  let short = cleaned;
+  for (const word of titleWords) {
+    const re = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "ig");
+    short = short.replace(re, "");
+  }
+  short = short.replace(/\s+/g, " ").trim();
+  return short.length >= 2 && short.length <= 20 ? short : cleaned;
+}
+
+export default function ProductDetailsClient({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const resolvedParams = use(params);
   const id = resolvedParams.id;
 
@@ -64,12 +165,19 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
 
   const [product, setProduct] = useState<ResourceItem | null>(null);
   const [loading, setLoading] = useState(true);
-  
+
   // Image Slideshow
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [images, setImages] = useState<string[]>([]);
+  const [imgError, setImgError] = useState(false);
+  const [isSquareMedia, setIsSquareMedia] = useState(false);
 
-  // Variants/Versions
+  // UI Interactive States
+  const [selectedVersionIndex, setSelectedVersionIndex] = useState(0);
+  const [hasUserPickedVersion, setHasUserPickedVersion] = useState(false);
+  const [versionSearch, setVersionSearch] = useState("");
+  const [descOpen, setDescOpen] = useState(true);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Ratings
   const [ratingSummary, setRatingSummary] = useState<{
@@ -80,27 +188,55 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
 
   // Favorites & Toasts
   const [favorites, setFavorites] = useState<Record<string, any>>({});
-  const [toasts, setToasts] = useState<{ id: string; msg: string; type: "success" | "error" | "info" }[]>([]);
+  const [toasts, setToasts] = useState<
+    { id: string; msg: string; type: "success" | "error" | "info" }[]
+  >([]);
 
   // Payment/Review Modal States
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [checkoutItem, setCheckoutItem] = useState<{ id: string | null; title: string | null; amount: number } | null>(null);
+  const [checkoutItem, setCheckoutItem] = useState<{
+    id: string | null;
+    title: string | null;
+    amount: number;
+  } | null>(null);
 
   const [isRatingOpen, setIsRatingOpen] = useState(false);
-  const [ratingItem, setRatingItem] = useState<{ id: string; title: string; version: string } | null>(null);
+  const [ratingItem, setRatingItem] = useState<{
+    id: string;
+    title: string;
+    version: string;
+  } | null>(null);
 
   const [isBrokenLinkOpen, setIsBrokenLinkOpen] = useState(false);
-  const [brokenLinkItem, setBrokenLinkItem] = useState<{ name: string; category: string } | null>(null);
+  const [brokenLinkItem, setBrokenLinkItem] = useState<{
+    name: string;
+    category: string;
+  } | null>(null);
 
   const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
 
-  const showToast = (msg: string, type: "success" | "error" | "info" = "info") => {
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 240,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  const showToast = (
+    msg: string,
+    type: "success" | "error" | "info" = "info"
+  ) => {
     const toastId = Math.random().toString(36).substr(2, 9);
     setToasts((prev) => [...prev, { id: toastId, msg, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== toastId));
     }, 4000);
   };
+
+  useEffect(() => {
+    setImgError(false);
+    setIsSquareMedia(false);
+  }, [activeImageIndex, images]);
 
   useEffect(() => {
     if (userProfile) {
@@ -113,14 +249,12 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
   useEffect(() => {
     if (!id) return;
 
-    // 1. Fetch Product details
     const docRef = doc(firestore, "products", id);
     const unsubscribeProduct = onSnapshot(docRef, (snapshot) => {
       if (snapshot.exists()) {
         const { id: _id, ...data } = snapshot.data() as ResourceItem;
         setProduct({ ...data, id: snapshot.id });
 
-        // Set Images slideshow array
         const list: string[] = [];
         if (data.ImageURL) list.push(data.ImageURL);
         if (data.extraImages && Array.isArray(data.extraImages)) {
@@ -133,7 +267,6 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
       setLoading(false);
     });
 
-    // 2. Fetch rating summaries
     const ratingsCol = collection(firestore, "ratings");
     const qRatings = query(ratingsCol, where("resourceId", "==", id));
     const unsubscribeRatings = onSnapshot(qRatings, (snapshot) => {
@@ -141,7 +274,7 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
         let total = 0;
         const count = snapshot.size;
         const versionsMap: Record<string, { total: number; count: number }> = {};
-        
+
         snapshot.forEach((docSnap) => {
           const ratingData = docSnap.data();
           const stars = Number(ratingData.stars || ratingData.rating || 5);
@@ -156,18 +289,21 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
           versionsMap[safeVName].count += 1;
         });
 
-        const versionsResult: Record<string, { average: number; count: number }> = {};
+        const versionsResult: Record<
+          string,
+          { average: number; count: number }
+        > = {};
         for (const key in versionsMap) {
           versionsResult[key] = {
             average: versionsMap[key].total / versionsMap[key].count,
-            count: versionsMap[key].count
+            count: versionsMap[key].count,
           };
         }
 
         setRatingSummary({
           average: total / count,
           count: count,
-          versions: versionsResult
+          versions: versionsResult,
         });
       } else {
         setRatingSummary(null);
@@ -180,25 +316,59 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
     };
   }, [id]);
 
+  const versionsList = useMemo(
+    () => (product?.Versions ? Object.values(product.Versions) : []),
+    [product?.Versions]
+  );
+
+  const recommendedIndex = useMemo(
+    () => getRecommendedVersionIndex(versionsList),
+    [versionsList]
+  );
+
+  // Default to the recommended (latest) version for new users until they manually choose another
+  useEffect(() => {
+    if (!hasUserPickedVersion && versionsList.length > 0) {
+      setSelectedVersionIndex(recommendedIndex);
+    }
+  }, [recommendedIndex, versionsList.length, hasUserPickedVersion]);
+
+  const filteredVersions = useMemo(() => {
+    const q = versionSearch.trim().toLowerCase();
+    return versionsList
+      .map((v, originalIndex) => ({ version: v, originalIndex }))
+      .filter(
+        ({ version }) =>
+          !q ||
+          version.Name?.toLowerCase().includes(q) ||
+          version.Description?.toLowerCase().includes(q)
+      );
+  }, [versionsList, versionSearch]);
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050508] flex flex-col items-center justify-center text-white">
-        <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Loading product detail details...</p>
+      <div className="min-h-screen bg-[#141415] flex flex-col items-center justify-center text-[#ededed] gap-3">
+        <div className="w-6 h-6 border-2 border-white/[0.12] border-t-[#4f8df5] rounded-full animate-spin" />
+        <p className="font-mono text-xs text-[#85858b]">Loading package</p>
       </div>
     );
   }
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-[#050508] flex flex-col items-center justify-center text-white text-center p-6">
-        <span className="text-4xl mb-4">🛍️</span>
-        <h2 className="text-xl font-bold mb-2">Resource Not Found</h2>
-        <p className="text-xs text-gray-500 max-w-sm mb-6 leading-relaxed">
+      <div className="min-h-screen bg-[#141415] flex flex-col items-center justify-center text-[#ededed] text-center p-6">
+        <div className="w-12 h-12 rounded-xl bg-[#19191b] border border-white/[0.08] flex items-center justify-center mb-4 text-[#85858b]">
+          <Package className="w-5 h-5" strokeWidth={1.5} />
+        </div>
+        <h2 className="text-xl font-medium mb-2">Resource not found</h2>
+        <p className="text-sm text-[#a1a1a6] max-w-sm mb-6 leading-relaxed">
           The requested package could not be retrieved. It may have been unlisted or removed.
         </p>
-        <Link href="/" className="bg-white/5 hover:bg-white/10 text-white font-bold text-xs px-6 py-2.5 rounded-full border border-white/10 transition-all">
-          Browse Catalog Directory
+        <Link
+          href="/"
+          className="h-10 px-5 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-xs font-medium inline-flex items-center justify-center transition-colors"
+        >
+          Back to catalog
         </Link>
       </div>
     );
@@ -208,25 +378,67 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
     adobeSoftware: "Adobe Software",
     plugins: "Plugins",
     scripts: "Scripts & Extensions",
-    assets: "Asset Pack",
-    courses: "Premium Course",
+    assets: "VFX Assets",
+    courses: "Courses",
     utilities: "Utilities",
+    creator_product: "Community Creations",
   };
 
-  const displayCategory = product.Category ? categoryMap[product.Category] || product.Category : "Resource";
+  const displayCategory = product.Category
+    ? categoryMap[product.Category] || product.Category
+    : "Resource";
 
-  // Calculate pricing values
   const priceVal = parseFloat(product.price as any) || 0;
   const priceUSDVal = parseFloat(product.priceUSD as any) || 0;
-  
-  // Versions
-  const versionsList = product.Versions ? Object.values(product.Versions) : [];
-
   const activePrice = pricing.currency === "INR" ? priceVal : priceUSDVal;
+  const isCreatorProduct =
+    product?.isFlatCreatorProduct ||
+    (product?.ownerUid && product?.ownerUid !== "platform");
+  const isFavorite = !!favorites[product.id];
+
+  const selectedVersion =
+    versionsList[selectedVersionIndex] || versionsList[0] || null;
+  const selectedSafeName = selectedVersion
+    ? selectedVersion.Name.replace(/[.#$\[\]]/g, "_")
+    : "";
+  const selectedVerRating = selectedSafeName
+    ? ratingSummary?.versions?.[selectedSafeName]
+    : undefined;
+  const isSelectedRecommended =
+    versionsList.length > 1 && selectedVersionIndex === recommendedIndex;
+
+  const getVersionButtonLabel = (version: Version | null) => {
+    if (!isCreatorProduct) {
+      return version ? `Download ${getCompactVersionLabel(version.Name, product.Title)}` : "Unlock & download";
+    }
+    if (!version?.price && !product?.price) return "Download";
+    if (Number(version?.price || product?.price || 0) === 0) return "Download";
+    if (
+      (product?.id && userProfile?.purchased?.[product.id]) ||
+      userProfile?.role === "admin" ||
+      userProfile?.role === "creator"
+    ) {
+      return "Download";
+    }
+    return "Buy now";
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => {
+        setCopiedLink(true);
+        showToast("Link copied", "success");
+        setTimeout(() => setCopiedLink(false), 2000);
+      })
+      .catch(() => {
+        showToast("Could not copy link", "error");
+      });
+  };
 
   const handleToggleFavorite = async () => {
     if (!currentUser) {
-      showToast("Please sign in to add favorites", "info");
+      showToast("Please sign in to save favorites", "info");
       return;
     }
 
@@ -236,11 +448,12 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
       showToast("Removed from favorites", "info");
     } else {
       updatedFavs[product.id] = {
+        id: product.id,
         title: product.Title || "Untitled",
         type: product.Category || "plugins",
-        image: product.ImageURL || "/assets/SM.png",
+        image: product.ImageURL || "",
       };
-      showToast("Added to favorites!", "success");
+      showToast("Added to favorites", "success");
     }
 
     setFavorites(updatedFavs);
@@ -260,16 +473,14 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
       return;
     }
 
-    const targetVariant = version || (product.Versions && product.Versions[0]);
+    const targetVariant = version || selectedVersion || (product.Versions && product.Versions[0]);
     const versionName = targetVariant?.Name || "Latest";
     const rawLink = targetVariant?.Link || product.DownloadLink || "#";
 
-    // Helper: open download link + log to downloadLogs
     const executeDownloadLink = async () => {
       const win = window.open(rawLink, "_blank");
       if (win) win.focus();
 
-      // Log download details
       await addDoc(collection(firestore, "downloadLogs"), {
         uid: currentUser.uid,
         email: currentUser.email || "Anonymous",
@@ -286,12 +497,10 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
           resourceTitle: product.Title,
           versionName: versionName,
           timestamp: Timestamp.now(),
-        }
+        },
       });
     };
 
-    // Helper: create a ₹0 transaction for free product acquisitions 
-    // so it shows up in Creator Sales & Admin CRM
     const logFreeOrder = async () => {
       try {
         await addDoc(collection(firestore, "transactions"), {
@@ -303,7 +512,8 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
           itemId: product.id,
           productId: product.id,
           itemTitle: product.Title,
-          paymentId: "FREE_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
+          paymentId:
+            "FREE_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
           type: "individual",
           vendorId: product.vendorId || product.ownerUid || "platform",
           payoutAccountId: "",
@@ -312,7 +522,6 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
           timestamp: Timestamp.now(),
         });
 
-        // Mark as free-downloaded so we don't double-log
         const userDocRef = doc(firestore, "users", currentUser.uid);
         await updateDoc(userDocRef, {
           [`freeDownloads.${product.id}`]: Timestamp.now(),
@@ -322,12 +531,14 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
       }
     };
 
-    const isAdmin = userProfile?.role === "admin" || userProfile?.role === "sub-admin" || userProfile?.role === "creator";
-    const isPaid = userProfile?.isPaid || !!userProfile?.purchased?.["PRO_BUNDLE"] || isAdmin;
+    const isAdmin =
+      userProfile?.role === "admin" ||
+      userProfile?.role === "sub-admin" ||
+      userProfile?.role === "creator";
+    const isPaid =
+      userProfile?.isPaid || !!userProfile?.purchased?.["PRO_BUNDLE"] || isAdmin;
     const alreadyPurchased = !!userProfile?.purchased?.[product.id];
-    const alreadyFreeDownloaded = !!userProfile?.freeDownloads?.[product.id];
 
-    // PAID PRODUCT: send to checkout if not purchased yet
     if (activePrice > 0) {
       if (!alreadyPurchased && !isAdmin) {
         setCheckoutItem({
@@ -338,13 +549,10 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
         setIsCheckoutOpen(true);
         return;
       }
-      // Already purchased or admin — just download
       await executeDownloadLink();
       return;
     }
 
-    // FREE PRODUCT (activePrice === 0):
-    // Log a ₹0 order if never logged before (for creator CRM + payouts)
     try {
       const q = query(
         collection(firestore, "transactions"),
@@ -359,13 +567,11 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
       console.error("Failed to check existing free transaction:", err);
     }
 
-    // Admins/paid users skip the free-download limit
     if (isAdmin || isPaid) {
       await executeDownloadLink();
       return;
     }
 
-    // Free download limit check for regular users
     const freeDownloads = userProfile?.freeDownloads || {};
     const downloadCount = Object.keys(freeDownloads).length;
 
@@ -376,336 +582,793 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
     }
   };
 
+  const currentImage = images[activeImageIndex];
+  const hasValidPreview =
+    Boolean(currentImage) && currentImage !== "assets/SM.png" && !imgError;
+
   return (
-    <div className="min-h-screen bg-[#050508] text-gray-300 relative overflow-x-hidden selection:bg-brand-500/30 selection:text-white flex flex-col justify-between">
-      {/* Background decorations */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute top-0 left-[10%] w-[40rem] h-[40rem] bg-indigo-900/5 rounded-full blur-[12rem]"></div>
-        <div className="absolute bottom-0 right-[10%] w-[40rem] h-[40rem] bg-purple-900/5 rounded-full blur-[12rem]"></div>
-      </div>
-      
-      {(() => {
-        const isCreatorProduct = product?.isFlatCreatorProduct || (product?.ownerUid && product?.ownerUid !== "platform");
-        return (
-          <>
+    <div className="min-h-screen bg-[#141415] text-[#ededed] flex flex-col justify-between">
+      {/* Top Scroll Progress */}
+      <motion.div
+        style={{ scaleX: smoothProgress }}
+        className="fixed top-0 left-0 right-0 h-[2px] bg-[#4f8df5] origin-left z-[9999] pointer-events-none"
+      />
 
-      {/* Toast Notifier */}
-      <div className="toast-container">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.type}`}>
-            {t.msg}
-          </div>
-        ))}
+      {/* Toast Container */}
+      <div id="toast-container">
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              initial={{ opacity: 0, x: 20, scale: 0.97 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 20, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="toast !bg-[#19191b] !border !border-white/[0.08]"
+            >
+              {t.type === "success" && (
+                <CheckCircle2
+                  className="w-4 h-4 text-[#4cc38a] shrink-0"
+                  strokeWidth={1.5}
+                />
+              )}
+              {t.type === "error" && (
+                <XCircle
+                  className="w-4 h-4 text-[#e5484d] shrink-0"
+                  strokeWidth={1.5}
+                />
+              )}
+              {t.type === "info" && (
+                <Info
+                  className="w-4 h-4 text-[#4f8df5] shrink-0"
+                  strokeWidth={1.5}
+                />
+              )}
+              <span className="text-[#ededed] text-xs">{t.msg}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
 
-      {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 py-4 px-6 md:px-8 max-w-[1400px] mx-auto w-full">
-        <div className="glass-card !rounded-full px-6 py-2.5 flex justify-between items-center w-full bg-[#0f0f15]/80 border border-white/5 shadow-lg backdrop-blur-md">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="font-bold tracking-tighter text-white hover:scale-105 transition-all text-lg">
-              Harsh<span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Edits</span>
+      {/* Quiet Top Bar */}
+      <header className="sticky top-0 z-50 h-14 bg-[#0f0f10]/90 backdrop-blur-md border-b border-white/[0.08]">
+        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-6">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 text-[#ededed] select-none group"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#4f8df5] transition-transform duration-200 group-hover:scale-125" />
+              <span className="text-[16px] font-medium tracking-[-0.01em]">
+                HarshEdits
+              </span>
             </Link>
+            <nav className="hidden md:flex items-center gap-5 text-[13px] text-[#a1a1a6]">
+              <Link href="/" className="hover:text-[#ededed] transition-colors">
+                Catalog
+              </Link>
+              <Link href="/creators" className="hover:text-[#ededed] transition-colors">
+                Creators
+              </Link>
+              <Link href="/faq" className="hover:text-[#ededed] transition-colors">
+                FAQ
+              </Link>
+              <Link href="/contact" className="hover:text-[#ededed] transition-colors">
+                Contact
+              </Link>
+            </nav>
           </div>
-          <nav className="hidden md:flex items-center gap-6 font-medium text-xs text-gray-400">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <Link href="/faq" className="hover:text-white transition-colors">FAQ</Link>
-            <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
-          </nav>
-          <div className="flex items-center gap-4">
-            <Link href="/" className="bg-white/5 hover:bg-white/10 text-white font-bold text-xs px-5 py-2 rounded-full border border-white/10 transition-all">
-              Back to Hub
-            </Link>
-          </div>
+
+          <Link
+            href="/"
+            className="h-8 px-3 rounded-lg bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Back to catalog</span>
+          </Link>
         </div>
       </header>
 
-      {/* Main Viewport */}
-      <main className="pt-28 pb-20 px-6 max-w-[1400px] mx-auto w-full relative z-10 flex-1 space-y-12">
-        {/* Breadcrumb path */}
-        <div className="flex items-center gap-2 text-xs text-gray-500 font-bold uppercase tracking-widest">
-          <Link href="/" className="hover:text-white transition-colors">Catalog</Link>
-          <span>/</span>
-          <span className="text-gray-400">{displayCategory}</span>
-          <span>/</span>
-          <span className="text-white truncate">{product.Title}</span>
-        </div>
+      {/* Main Content */}
+      <main className="py-8 md:py-12 px-4 sm:px-6 max-w-6xl mx-auto w-full flex-1 space-y-12">
+        {/* Breadcrumb */}
+        <motion.nav
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-center gap-2 text-xs text-[#85858b]"
+          aria-label="Breadcrumb"
+        >
+          <Link href="/" className="hover:text-[#ededed] transition-colors">
+            Catalog
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+          <span className="text-[#a1a1a6] truncate">{displayCategory}</span>
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+          <span className="text-[#ededed] truncate font-medium">
+            {product.Title}
+          </span>
+        </motion.nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* LEFT: Slideshow & Gallery */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="aspect-video w-full rounded-[2.5rem] overflow-hidden border border-white/10 bg-dark-900 shadow-2xl relative">
-              {images.length > 0 ? (
-                <img
-                  src={images[activeImageIndex]}
-                  alt={product.Title}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs">No image preview</div>
-              )}
+        {/* Product Two-Column Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* LEFT: Preview, Package Details & Full Versions Directory */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-7 space-y-6"
+          >
+            {/* Main Visual Frame */}
+            <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-2">
+              <div className="aspect-video w-full rounded-lg overflow-hidden bg-[#111113] border border-white/[0.06] relative flex items-center justify-center">
+                <AnimatePresence mode="wait">
+                  {hasValidPreview ? (
+                    isSquareMedia ? (
+                      <motion.div
+                        key={`sq-${activeImageIndex}`}
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        className="w-full h-full flex items-center justify-center bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.04)_0%,transparent_70%)]"
+                      >
+                        <img
+                          src={currentImage}
+                          alt={product.Title}
+                          onError={() => setImgError(true)}
+                          className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-contain shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
+                        />
+                      </motion.div>
+                    ) : (
+                      <motion.img
+                        key={`wide-${activeImageIndex}`}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        src={currentImage}
+                        alt={product.Title}
+                        onLoad={(e) => {
+                          const { naturalWidth, naturalHeight } = e.currentTarget;
+                          if (
+                            naturalWidth > 0 &&
+                            naturalHeight > 0 &&
+                            naturalWidth / naturalHeight < 1.25
+                          ) {
+                            setIsSquareMedia(true);
+                          }
+                        }}
+                        onError={() => setImgError(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    )
+                  ) : (
+                    <motion.div
+                      key="fallback"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="w-full h-full flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,rgba(79,141,245,0.07),transparent_65%)]"
+                    >
+                      <div className="w-16 h-16 rounded-2xl bg-[#19191b] border border-white/[0.1] flex items-center justify-center text-lg font-mono font-medium text-[#ededed]">
+                        {getInitials(product.Title)}
+                      </div>
+                      <span className="font-mono text-xs text-[#85858b]">
+                        {displayCategory}
+                      </span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
 
-            {/* Thumbnail selector */}
+            {/* Thumbnail Selector */}
             {images.length > 1 && (
-              <div className="flex gap-4 overflow-x-auto pb-2 select-none scrollbar-hide">
-                {images.map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveImageIndex(idx)}
-                    className={`w-24 aspect-video rounded-xl overflow-hidden border shrink-0 transition-all ${
-                      activeImageIndex === idx ? "border-indigo-500 scale-105" : "border-white/10 opacity-60 hover:opacity-100"
-                    }`}
-                  >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
-                  </button>
-                ))}
+              <div className="flex gap-3 overflow-x-auto pb-1 select-none">
+                {images.map((img, idx) => {
+                  const isActive = activeImageIndex === idx;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => setActiveImageIndex(idx)}
+                      className={`relative w-24 aspect-video rounded-lg overflow-hidden border shrink-0 transition-opacity bg-[#19191b] ${
+                        isActive
+                          ? "border-[#4f8df5] opacity-100"
+                          : "border-white/[0.08] opacity-60 hover:opacity-100"
+                      }`}
+                    >
+                      <img src={img} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* Showcase Video Embed */}
-            {product.videoUrl && (
-              <div className="space-y-4 border-t border-white/5 pt-6">
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Video Showcase Demo</h4>
-                <div className="aspect-video w-full rounded-[2rem] overflow-hidden border border-white/5 bg-black">
-                  <iframe
-                    src={product.videoUrl.replace("watch?v=", "embed/")}
-                    title="Product Trailer Showcase"
-                    className="w-full h-full border-none"
-                    allowFullScreen
-                  />
+            {/* Package Details & Installation Guide for New Users */}
+            <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                  <h3 className="text-sm font-medium text-[#ededed]">
+                    Package details & setup
+                  </h3>
+                </div>
+                <span className="font-mono text-xs text-[#85858b]">
+                  {versionsList.length > 0
+                    ? `${versionsList.length} ${versionsList.length === 1 ? "release" : "releases"}`
+                    : "Direct package"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="bg-[#141415] border border-white/[0.06] rounded-lg p-3">
+                  <span className="block text-[#85858b] mb-1">Category</span>
+                  <span className="text-[#ededed] font-medium">{displayCategory}</span>
+                </div>
+                <div className="bg-[#141415] border border-white/[0.06] rounded-lg p-3">
+                  <span className="block text-[#85858b] mb-1">Compatibility</span>
+                  <span className="text-[#ededed] font-medium">
+                    {product.compatibleWith && product.compatibleWith.length > 0
+                      ? product.compatibleWith
+                          .map((c) => COMP_APP_NAMES[c]?.full || c)
+                          .join(", ")
+                      : displayCategory === "Adobe Software"
+                      ? "Windows / macOS"
+                      : "Adobe Creative Suite"}
+                  </span>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* RIGHT: Price card & Checkout actions */}
-          <div className="lg:col-span-5 space-y-6 bg-black/40 border border-white/5 p-6 md:p-8 rounded-[2.5rem] shadow-2xl backdrop-blur-xl">
-            <div>
-              <span className="bg-indigo-500/10 text-indigo-400 text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-md border border-indigo-500/20">
-                {displayCategory}
-              </span>
-              <h1 className="text-3xl md:text-4xl font-black text-white mt-4 tracking-tight leading-tight">
-                {product.Title}
-              </h1>
-
-              {/* Rating stars review summary */}
-              {ratingSummary && (
-                <div className="mt-3 flex items-center gap-2">
-                  <div className="flex text-yellow-500 gap-0.5">
-                    {Array(5)
-                      .fill(0)
-                      .map((_, i) => (
-                        <i
-                          key={i}
-                          className={`${
-                            i < Math.round(ratingSummary.average || 0) ? "fa-solid" : "fa-regular"
-                          } fa-star text-[10px]`}
-                        ></i>
-                      ))}
-                  </div>
-                  <span className="text-yellow-400 font-bold text-xs">
-                    {ratingSummary.average?.toFixed(1)}
+              {product.DownloadDescription ? (
+                <div className="bg-[#141415] border border-white/[0.06] rounded-lg p-3.5">
+                  <span className="block text-xs font-medium text-[#ededed] mb-1">
+                    Installation notes
                   </span>
-                  <span className="text-gray-500 text-xs">({ratingSummary.count} reviews)</span>
+                  <p className="text-xs text-[#a1a1a6] leading-relaxed whitespace-pre-wrap">
+                    {product.DownloadDescription}
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-[#141415] border border-white/[0.06] rounded-lg p-3.5">
+                  <span className="block text-xs font-medium text-[#ededed] mb-1">
+                    Getting started
+                  </span>
+                  <p className="text-xs text-[#a1a1a6] leading-relaxed">
+                    {versionsList.length > 1
+                      ? "New to this package? The latest release is pre-selected on the right for you. Pick an older year or build only if your project requires a specific legacy version."
+                      : "Download the package using the button on the right and follow the included setup instructions inside the archive."}
+                  </p>
                 </div>
               )}
             </div>
 
-            {/* Price Tag Details */}
-            {isCreatorProduct && activePrice > 0 && (
-              <div className="border-t border-white/5 pt-6 space-y-4">
-                <div className="flex items-baseline gap-4">
-                  <span className="text-4xl font-black text-emerald-400">
-                    {pricing.currency === "USD" ? `$${activePrice.toFixed(2)}` : `₹${activePrice}`}
-                  </span>
-                  {product.isPro && (
-                    <span className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white text-[9px] font-black px-2.5 py-1 rounded shadow">
-                      💎 ULTIMATE PRO
-                    </span>
+            {/* All Versions Directory (shown cleanly on the left when multiple versions exist) */}
+            {versionsList.length > 1 && (
+              <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl overflow-hidden">
+                <div className="p-5 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-medium text-[#ededed]">
+                      All available versions
+                    </h3>
+                    <p className="text-xs text-[#85858b] mt-0.5">
+                      Select any release to inspect details or download directly
+                    </p>
+                  </div>
+
+                  {versionsList.length >= 4 && (
+                    <div className="relative w-full sm:w-52">
+                      <Search
+                        className="w-3.5 h-3.5 text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-20"
+                        strokeWidth={1.5}
+                      />
+                      <input
+                        type="text"
+                        value={versionSearch}
+                        onChange={(e) => setVersionSearch(e.target.value)}
+                        placeholder="Filter versions"
+                        className="w-full !pl-8 !pr-3 !py-1.5 text-xs !rounded-lg !bg-[#141415] !border !border-white/[0.08] text-[#ededed] placeholder-[#85858b]"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="divide-y divide-white/[0.06]">
+                  {filteredVersions.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-[#85858b]">
+                      No versions match &ldquo;{versionSearch}&rdquo;
+                    </div>
+                  ) : (
+                    filteredVersions.map(({ version, originalIndex }) => {
+                      const isSelected = originalIndex === selectedVersionIndex;
+                      const isRec = originalIndex === recommendedIndex;
+                      const safeVName = version.Name.replace(/[.#$\[\]]/g, "_");
+                      const verRating = ratingSummary?.versions?.[safeVName];
+                      const verPrice =
+                        pricing.currency === "USD"
+                          ? version.priceUSD || version.price || priceUSDVal
+                          : version.inrPrice || version.price || priceVal;
+
+                      return (
+                        <div
+                          key={originalIndex}
+                          onClick={() => {
+                            setHasUserPickedVersion(true);
+                            setSelectedVersionIndex(originalIndex);
+                          }}
+                          className={`px-5 py-3.5 flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                            isSelected
+                              ? "bg-[#232325]"
+                              : "hover:bg-white/[0.02]"
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono text-[11px] text-[#85858b] tabular-nums w-10 shrink-0">
+                                Rev {originalIndex + 1}
+                              </span>
+                              <span className="text-[13px] font-medium text-[#ededed] truncate">
+                                {version.Name}
+                              </span>
+                              {isRec && (
+                                <span className="font-mono text-[10px] text-[#4cc38a] bg-[#4cc38a]/10 border border-[#4cc38a]/25 px-1.5 py-0.5 rounded">
+                                  Recommended
+                                </span>
+                              )}
+                              {isSelected && (
+                                <span className="font-mono text-[10px] text-[#4f8df5]">
+                                  Selected
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-[#85858b] mt-1 pl-12 truncate">
+                              {version.Description ||
+                                (isRec
+                                  ? "Latest release · Direct cloud mirror"
+                                  : "Legacy compatibility build · Direct cloud mirror")}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-3 shrink-0">
+                            {verRating?.average && (
+                              <span className="hidden sm:inline-flex items-center gap-1 font-mono text-xs text-[#a1a1a6] tabular-nums">
+                                <Star
+                                  className="w-3 h-3 text-[#e5a93c]"
+                                  strokeWidth={1.5}
+                                  fill="currentColor"
+                                />
+                                {verRating.average.toFixed(1)}
+                              </span>
+                            )}
+                            {isCreatorProduct && Number(verPrice) > 0 && (
+                              <span className="font-mono text-xs text-[#ededed] tabular-nums">
+                                {pricing.currency === "USD"
+                                  ? `$${Number(verPrice).toFixed(2)}`
+                                  : `₹${verPrice}`}
+                              </span>
+                            )}
+                            <motion.button
+                              whileTap={{ scale: 0.94 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setHasUserPickedVersion(true);
+                                setSelectedVersionIndex(originalIndex);
+                                handleDownload(version);
+                              }}
+                              aria-label={`Download ${version.Name}`}
+                              className={`h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                                isSelected
+                                  ? "bg-[#ededed] hover:bg-white text-[#141415]"
+                                  : "bg-[#141415] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed]"
+                              }`}
+                            >
+                              <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              <span className="hidden sm:inline">Download</span>
+                            </motion.button>
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>
             )}
 
-            {/* Description Details (Collapsible) */}
-            <details className="mb-6 border-b border-white/10 pb-6" open>
-              <summary className="font-bold text-white cursor-pointer outline-none text-lg">
-                Description
-              </summary>
-              <p className="text-sm md:text-base text-gray-300 leading-relaxed mt-4 whitespace-pre-wrap">
-                {product.Description || "Exclusive premium resource curated for high-quality editing workflows."}
-              </p>
-            </details>
+            {/* Showcase Video Embed */}
+            {product.videoUrl && (
+              <div className="pt-2 space-y-3">
+                <h4 className="text-xs font-mono text-[#85858b]">Video preview</h4>
+                <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-2">
+                  <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
+                    <iframe
+                      src={product.videoUrl.replace("watch?v=", "embed/")}
+                      title="Product Preview"
+                      className="w-full h-full border-none"
+                      allowFullScreen
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </motion.div>
 
-            {/* Versions (Downloads) */}
-            <div className="pt-4 mb-8">
-              <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-4">
-                {versionsList.length > 0
-                  ? `${versionsList.length} Version${versionsList.length > 1 ? "s" : ""} Available`
-                  : "Downloads"}
-              </h3>
-
-              {versionsList.length > 0 ? (
-                <div className="grid grid-cols-1 gap-4">
-                  {versionsList.map((version, index) => {
-                    const safeVName = version.Name.replace(/[.#$\[\]]/g, "_");
-                    const verRating = ratingSummary?.versions?.[safeVName];
-
-                    return (
-                      <div
-                        key={index}
-                        className="group/vcard relative p-1 rounded-[2rem] bg-gradient-to-br from-white/10 to-transparent hover:from-indigo-500/30 transition-all duration-500 shadow-xl overflow-hidden"
+          {/* RIGHT: Sticky Inspector & Single Focused Download Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5 lg:sticky lg:top-20 bg-[#19191b] border border-white/[0.08] rounded-2xl p-6 space-y-5"
+          >
+            {/* Category + Title + Meta */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <span className="font-mono text-xs text-[#4f8df5]">
+                  {displayCategory}
+                </span>
+                {product.compatibleWith && product.compatibleWith.length > 0 && (
+                  <div className="flex items-center gap-1">
+                    {product.compatibleWith.slice(0, 4).map((c) => (
+                      <span
+                        key={c}
+                        className="font-mono text-[10px] text-[#85858b] bg-[#141415] border border-white/[0.06] px-1.5 py-0.5 rounded"
                       >
-                        <div className="relative z-10 p-6 rounded-[1.9rem] bg-[#0A0A0F] h-full flex flex-col">
-                          <div className="flex justify-between items-start mb-4">
-                            <div className="px-3 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 text-[9px] font-black uppercase tracking-widest border border-indigo-500/20">
-                              REV-{index + 1}
-                            </div>
-                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-500 group-hover/vcard:text-indigo-400 transition-colors">
-                              <i className="fa-solid fa-cloud-arrow-down text-xs"></i>
-                            </div>
-                          </div>
+                        {COMP_APP_NAMES[c]?.short || c}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                          <div className="mb-5">
-                            <h5 className="text-white font-black text-xl mb-1.5 leading-tight group-hover/vcard:text-indigo-200 transition-colors">
-                              {version.Name}
-                            </h5>
-                            <p className="text-gray-500 text-[11px] leading-relaxed">
-                              {version.Description || "Official High-Speed Cloud Mirror"}
-                            </p>
+              <h1 className="text-2xl sm:text-3xl font-medium text-[#ededed] tracking-[-0.02em] leading-tight">
+                {product.Title}
+              </h1>
 
-                            {/* Version Rating */}
-                            <div className="mt-2 flex justify-between items-center">
-                              <div className="flex items-center gap-1.5 px-2 py-0.5 bg-yellow-500/10 rounded-md border border-yellow-500/20 w-fit">
-                                <i className="fa-solid fa-star text-[8px] text-yellow-400"></i>
-                                <span className="text-yellow-400 font-bold text-[9px]">
-                                  {verRating?.average ? verRating.average.toFixed(1) : "0.0"}
-                                </span>
-                                <span className="text-gray-500 text-[9px]">
-                                  ({verRating?.count || 0} reviews)
-                                </span>
-                              </div>
-                              {isCreatorProduct && (
-                                <span className="text-xs font-black text-emerald-400">
-                                  {pricing.currency === "USD" ? `$${(version.priceUSD || version.price || priceUSDVal).toFixed(2)}` : `₹${(version.inrPrice || version.price || priceVal)}`}
+              {/* Rating & Price Row */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                {ratingSummary?.average ? (
+                  <div className="inline-flex items-center gap-2 text-xs">
+                    <div className="flex items-center gap-0.5 text-[#e5a93c]">
+                      {Array(5)
+                        .fill(0)
+                        .map((_, i) => (
+                          <Star
+                            key={i}
+                            className="w-3.5 h-3.5"
+                            strokeWidth={1.5}
+                            fill={
+                              i < Math.round(ratingSummary.average || 0)
+                                ? "currentColor"
+                                : "none"
+                            }
+                          />
+                        ))}
+                    </div>
+                    <span className="font-mono text-[#ededed] tabular-nums">
+                      {ratingSummary.average.toFixed(1)}
+                    </span>
+                    <span className="text-[#85858b] tabular-nums">
+                      ({ratingSummary.count}{" "}
+                      {ratingSummary.count === 1 ? "review" : "reviews"})
+                    </span>
+                  </div>
+                ) : (
+                  <span className="font-mono text-xs text-[#85858b]">
+                    No reviews yet
+                  </span>
+                )}
+
+                {isCreatorProduct && activePrice > 0 ? (
+                  <span className="font-mono text-lg font-medium text-[#ededed] tabular-nums">
+                    {pricing.currency === "USD"
+                      ? `$${activePrice.toFixed(2)}`
+                      : `₹${activePrice}`}
+                  </span>
+                ) : (
+                  <span className="font-mono text-xs text-[#a1a1a6]">
+                    {product.isPro ? "Pro" : "Free"}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Interactive Description Accordion */}
+            <div className="border-t border-white/[0.08] pt-4">
+              <button
+                type="button"
+                onClick={() => setDescOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between text-left py-0.5 text-xs font-medium text-[#a1a1a6] hover:text-[#ededed] transition-colors"
+              >
+                <span>Description</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    descOpen ? "rotate-180" : ""
+                  }`}
+                  strokeWidth={1.5}
+                />
+              </button>
+              <AnimatePresence initial={false}>
+                {descOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <p className="text-sm text-[#a1a1a6] leading-relaxed pt-2 whitespace-pre-wrap">
+                      {product.Description ||
+                        "Pre-configured creative package for editing workflows."}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Compact Version Selector + Single Focused Build Card */}
+            <div className="border-t border-white/[0.08] pt-5 space-y-4">
+              {versionsList.length > 0 ? (
+                <>
+                  {versionsList.length > 1 && (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-[#a1a1a6]">
+                          Select version
+                        </span>
+                        <span className="font-mono text-xs text-[#85858b] tabular-nums">
+                          {versionsList.length} available
+                        </span>
+                      </div>
+
+                      {/* Compact Version Chips (scales neatly for 2 to 20+ versions) */}
+                      <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1 custom-scrollbar">
+                        {versionsList.map((version, index) => {
+                          const isSelected = index === selectedVersionIndex;
+                          const isRec = index === recommendedIndex;
+                          const chipLabel = getCompactVersionLabel(
+                            version.Name,
+                            product.Title
+                          );
+
+                          return (
+                            <button
+                              key={index}
+                              type="button"
+                              onClick={() => {
+                                setHasUserPickedVersion(true);
+                                setSelectedVersionIndex(index);
+                              }}
+                              className={`relative px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
+                                isSelected
+                                  ? "text-[#ededed]"
+                                  : "bg-[#141415] border border-white/[0.06] text-[#a1a1a6] hover:text-[#ededed] hover:border-white/[0.14]"
+                              }`}
+                            >
+                              {isSelected && (
+                                <motion.span
+                                  layoutId="product-version-chip"
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 420,
+                                    damping: 34,
+                                  }}
+                                  className="absolute inset-0 rounded-lg bg-[#232325] border border-[#4f8df5]/60 -z-0"
+                                />
+                              )}
+                              {isRec && (
+                                <span
+                                  className="relative z-10 w-1.5 h-1.5 rounded-full bg-[#4cc38a] shrink-0"
+                                  title="Recommended for new users"
+                                />
+                              )}
+                              <span className="relative z-10 font-mono tabular-nums">
+                                {chipLabel}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Selected Version Details Card (Always 1 focused card) */}
+                  {selectedVersion && (
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={selectedVersionIndex}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                        className="rounded-xl p-4 bg-[#141415] border border-white/[0.1] space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono text-[11px] text-[#85858b] bg-[#19191b] border border-white/[0.08] px-1.5 py-0.5 rounded tabular-nums">
+                                Rev {selectedVersionIndex + 1}
+                              </span>
+                              {isSelectedRecommended && (
+                                <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#4cc38a] bg-[#4cc38a]/10 border border-[#4cc38a]/25 px-1.5 py-0.5 rounded">
+                                  <Sparkles className="w-2.5 h-2.5" strokeWidth={1.5} />
+                                  Recommended
                                 </span>
                               )}
                             </div>
+                            <h5 className="text-base font-medium font-mono text-[#ededed] mt-2 tabular-nums">
+                              {selectedVersion.Name}
+                            </h5>
+                            <p className="text-xs text-[#a1a1a6] mt-1 leading-relaxed">
+                              {selectedVersion.Description ||
+                                (isSelectedRecommended
+                                  ? "Latest tested release recommended for most editors. Direct cloud mirror."
+                                  : "Direct cloud mirror for this specific release.")}
+                            </p>
                           </div>
 
-                          <button
-                            onClick={() => handleDownload(version)}
-                            className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white py-4 rounded-[1.2rem] font-black text-[10px] uppercase tracking-[0.2em] transition-all duration-300 shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-3 transform group-hover/vcard:scale-[1.02] active:scale-95"
-                          >
-                            <i className="fa-solid fa-bolt-lightning text-[10px]"></i>
-                            {!isCreatorProduct
-                              ? "UNLOCK & DOWNLOAD"
-                              : ((!version.price && !product?.price) || Number(version.price || product?.price || 0) === 0) 
-                              ? "Download for Free"
-                              : (product?.id && userProfile?.purchased?.[product.id]) || userProfile?.role === "admin" || userProfile?.role === "creator"
-                              ? "Download"
-                              : "Buy Now"}
-                          </button>
+                          {selectedVerRating?.average && (
+                            <span className="inline-flex items-center gap-1 font-mono text-xs text-[#ededed] tabular-nums shrink-0">
+                              <Star
+                                className="w-3.5 h-3.5 text-[#e5a93c]"
+                                strokeWidth={1.5}
+                                fill="currentColor"
+                              />
+                              {selectedVerRating.average.toFixed(1)}
+                            </span>
+                          )}
                         </div>
-                        <div className="absolute inset-0 bg-indigo-500/20 blur-2xl opacity-0 group-hover/vcard:opacity-100 transition-opacity pointer-events-none"></div>
-                      </div>
-                    );
-                  })}
-                </div>
+
+                        <motion.button
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => handleDownload(selectedVersion)}
+                          className="w-full h-11 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-xs font-medium transition-colors flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                        >
+                          <Download className="w-4 h-4" strokeWidth={1.5} />
+                          <span>{getVersionButtonLabel(selectedVersion)}</span>
+                        </motion.button>
+                      </motion.div>
+                    </AnimatePresence>
+                  )}
+                </>
               ) : (
-                <div className="grid grid-cols-1 gap-3">
-                  <button
-                    onClick={() => handleDownload()}
-                    className="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black rounded-2xl flex justify-center items-center gap-3 transition-all duration-300 hover:scale-[1.02] active:scale-95 text-[10px] shadow-[0_10px_30px_rgba(255,255,255,0.15)] uppercase tracking-widest"
-                  >
-                    <i className="fa-solid fa-bolt-lightning text-[10px]"></i>
-                    {!isCreatorProduct
-                      ? "UNLOCK & DOWNLOAD"
-                      : (!product?.price || Number(product?.price) === 0) 
-                      ? "Download for Free"
-                      : (product?.id && userProfile?.purchased?.[product.id]) || userProfile?.role === "admin" || userProfile?.role === "creator"
-                      ? "Download"
-                      : "Buy Now"}
-                  </button>
-                </div>
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => handleDownload()}
+                  className="w-full h-11 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-sm font-medium transition-colors flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  <span>{getVersionButtonLabel(null)}</span>
+                </motion.button>
               )}
             </div>
 
-            {/* Action buttons footer */}
-            <div className="pt-2">
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={handleToggleFavorite}
-                  className={`py-3 rounded-xl border text-xs font-bold flex justify-center items-center gap-2 transition-all ${
-                    favorites[product.id]
-                      ? "bg-red-500/10 border-red-500/30 text-red-400"
-                      : "bg-white/5 border-white/5 text-gray-400 hover:text-white"
-                  }`}
-                >
-                  <i className="fa-solid fa-heart"></i>
-                  <span>Favorite</span>
-                </button>
-                <button
-                  onClick={() => setIsBrokenLinkOpen(true)}
-                  className="py-3 bg-white/5 border border-white/5 hover:border-white/10 text-gray-400 hover:text-white rounded-xl text-xs font-bold flex justify-center items-center gap-2 transition-all"
-                >
-                  <i className="fa-solid fa-triangle-exclamation"></i>
-                  <span>Report Bug</span>
-                </button>
-              </div>
+            {/* Footer Action Buttons */}
+            <div className="pt-1 grid grid-cols-3 gap-2">
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={handleToggleFavorite}
+                className={`h-9 rounded-lg border text-xs font-medium flex justify-center items-center gap-1.5 transition-colors ${
+                  isFavorite
+                    ? "bg-[#141415] border-white/[0.14] text-[#e5484d]"
+                    : "bg-[#141415] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:border-white/[0.16]"
+                }`}
+              >
+                <Heart
+                  className="w-3.5 h-3.5"
+                  strokeWidth={1.5}
+                  fill={isFavorite ? "currentColor" : "none"}
+                />
+                <span>{isFavorite ? "Saved" : "Favorite"}</span>
+              </motion.button>
+
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={handleCopyLink}
+                className="h-9 bg-[#141415] border border-white/[0.08] hover:border-white/[0.16] text-[#a1a1a6] hover:text-[#ededed] rounded-lg text-xs font-medium flex justify-center items-center gap-1.5 transition-colors"
+              >
+                {copiedLink ? (
+                  <Check className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+                ) : (
+                  <Link2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                )}
+                <span>{copiedLink ? "Copied" : "Copy link"}</span>
+              </motion.button>
+
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={() => {
+                  setBrokenLinkItem({
+                    name: product.Title,
+                    category: displayCategory,
+                  });
+                  setIsBrokenLinkOpen(true);
+                }}
+                className="h-9 bg-[#141415] border border-white/[0.08] hover:border-white/[0.16] text-[#a1a1a6] hover:text-[#ededed] rounded-lg text-xs font-medium flex justify-center items-center gap-1.5 transition-colors"
+              >
+                <Flag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Report</span>
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* BOTTOM: Included presets list */}
+        {/* Included presets list */}
         {product.presetList && product.presetList.length > 0 && (
-          <div className="pt-12 border-t border-white/5">
-            <div className="bg-white/2 border border-white/5 p-6 md:p-10 rounded-[2.5rem] space-y-6 max-w-4xl mx-auto backdrop-blur-sm">
-              <h4 className="text-sm font-bold text-indigo-400 uppercase tracking-widest border-b border-white/5 pb-4 text-center">What's Included in this package</h4>
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm md:text-base text-gray-300 pt-4">
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="pt-8 border-t border-white/[0.08]"
+          >
+            <div className="bg-[#19191b] border border-white/[0.08] p-6 md:p-8 rounded-2xl">
+              <h4 className="text-sm font-medium text-[#ededed] border-b border-white/[0.08] pb-3 mb-4">
+                Included in this package
+              </h4>
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-[#a1a1a6]">
                 {product.presetList.map((preset, idx) => (
-                  <li key={idx} className="flex items-start gap-3 bg-[#0A0A0F] p-4 rounded-xl border border-white/5">
-                    <span className="text-indigo-400 mt-0.5">✓</span>
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 bg-[#141415] p-3 rounded-lg border border-white/[0.06]"
+                  >
+                    <Check
+                      className="w-4 h-4 text-[#4cc38a] shrink-0 mt-0.5"
+                      strokeWidth={1.5}
+                    />
                     <span>{preset}</span>
                   </li>
                 ))}
               </ul>
             </div>
-          </div>
+          </motion.section>
         )}
 
         {/* Features Zig-Zag Layout */}
         {product.features && product.features.length > 0 && (
-          <div className="pt-24 pb-12 max-w-6xl mx-auto border-t border-white/5 mt-8 space-y-32">
+          <section className="pt-12 border-t border-white/[0.08] space-y-16">
             {product.features.map((feature, idx) => {
               const isEven = idx % 2 === 0;
               return (
-                <div
+                <motion.div
                   key={idx}
-                  className={`grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-24 items-center animate-in fade-in slide-in-from-bottom-10 duration-1000 ${
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                  className={`grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-center ${
                     isEven ? "" : "md:[direction:rtl]"
                   }`}
                 >
-                  <div className="relative aspect-video rounded-[2rem] overflow-hidden shadow-2xl bg-[#0a0a0a] border border-white/5 md:[direction:ltr]">
-                    {feature.imageUrl ? (
-                      <img src={feature.imageUrl} alt={feature.title} className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-500">No Showcase Image</div>
-                    )}
+                  <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-2 md:[direction:ltr]">
+                    <div className="relative aspect-video rounded-lg overflow-hidden bg-[#111113]">
+                      {feature.imageUrl ? (
+                        <img
+                          src={feature.imageUrl}
+                          alt={feature.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs text-[#85858b]">
+                          No preview
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-6 md:[direction:ltr]">
-                    <h2 className="text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">{feature.title}</h2>
-                    <p className="text-base lg:text-lg text-gray-400 leading-relaxed">{feature.description}</p>
+                  <div className="flex flex-col gap-3 md:[direction:ltr]">
+                    <h2 className="text-2xl lg:text-3xl font-medium tracking-[-0.01em] text-[#ededed] leading-tight">
+                      {feature.title}
+                    </h2>
+                    <p className="text-sm lg:text-base text-[#a1a1a6] leading-relaxed">
+                      {feature.description}
+                    </p>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
+          </section>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-8 text-center text-xs text-gray-600 relative z-10 w-full">
+      <footer className="border-t border-white/[0.08] py-8 text-center text-xs text-[#85858b] w-full">
         <p>&copy; {new Date().getFullYear()} Harsh Edits. All rights reserved.</p>
       </footer>
 
@@ -722,7 +1385,7 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
           amount={checkoutItem.amount}
           currency={pricing.currency}
           rzpKey={pricing.rzpKey}
-          onSuccess={(paymentId) => {
+          onSuccess={() => {
             showToast("Payment Successful! Access Unlocked.", "success");
           }}
           onAlert={(msg, title, type) => {
@@ -771,9 +1434,6 @@ export default function ProductDetailsClient({ params }: { params: Promise<{ id:
           onToast={showToast}
         />
       )}
-          </>
-        );
-      })()}
     </div>
   );
 }

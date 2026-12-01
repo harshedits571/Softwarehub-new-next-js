@@ -2,9 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { signOut } from "firebase/auth";
 import { auth as firebaseAuth } from "../../utils/firebase";
 import { useAuth } from "../../context/AuthContext";
+import { motion, AnimatePresence } from "framer-motion";
+import { Lock, Menu, ArrowUpRight } from "lucide-react";
 
 // Components
 import CreatorSidebar from "./components/CreatorSidebar";
@@ -73,29 +76,28 @@ export default function CreatorDashboardCoordinator() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#050505] text-white">
-        <div className="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-xs uppercase tracking-widest text-gray-500 font-bold">Verifying Credentials...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#141415] text-[#ededed]">
+        <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3" />
+        <p className="text-[12px] text-[#85858b]">Verifying credentials...</p>
       </div>
     );
   }
 
   if (!authorized) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#050505] text-white p-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 text-2xl mb-6">
-          <i className="fa-solid fa-lock"></i>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#141415] text-[#ededed] p-6 text-center">
+        <div className="w-12 h-12 rounded-xl bg-[#e5484d]/10 border border-[#e5484d]/25 flex items-center justify-center text-[#e5484d] mb-5">
+          <Lock className="w-5 h-5" strokeWidth={1.5} />
         </div>
-        <h2 className="text-2xl font-black mb-2 tracking-tight">Access Locked</h2>
-        <p className="text-gray-400 text-xs max-w-sm leading-relaxed mb-6">
-          Your profile must have the role "creator" and be approved by administrators to access the dashboard.
-          If you recently applied, check back soon or contact support.
+        <h2 className="text-[20px] font-medium mb-2 tracking-tight">Creator access locked</h2>
+        <p className="text-[#85858b] text-[13px] max-w-sm leading-relaxed mb-6">
+          Your profile must have an approved creator role to access this workspace. If you recently applied, check back soon or contact support.
         </p>
         <button
           onClick={() => router.push("/")}
-          className="bg-white/5 hover:bg-white/10 text-white font-bold text-xs px-6 py-2.5 rounded-full border border-white/10 transition-all"
+          className="bg-[#19191b] hover:bg-[#232325] text-[#ededed] font-medium text-[13px] px-5 py-2 rounded-lg border border-white/[0.08] transition-colors"
         >
-          Return to Hub
+          Return to catalog
         </button>
       </div>
     );
@@ -113,22 +115,22 @@ export default function CreatorDashboardCoordinator() {
         return <CreatorPayouts currentUser={currentUser} />;
       default:
         return (
-          <div className="py-20 text-center text-gray-500">
-            <h3 className="text-sm font-semibold">Under Construction</h3>
+          <div className="py-20 text-center text-[#85858b]">
+            <h3 className="text-[14px] font-medium">Under construction</h3>
           </div>
         );
     }
   };
 
   const TAB_TITLES: Record<string, string> = {
-    dashboard: "Storefront Overview Stats",
-    listings: "Asset Submissions Directory",
-    profile: "Creator Storefront Branding Settings",
-    sales: "Sales Commission Splits Ledger",
+    dashboard: "Storefront Overview",
+    listings: "Asset Submissions",
+    profile: "Storefront Branding",
+    sales: "Earnings & Payouts",
   };
 
   return (
-    <div className="flex bg-[#07070c] min-h-screen">
+    <div className="flex bg-[#141415] min-h-screen text-[#ededed]">
       <CreatorSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -139,25 +141,43 @@ export default function CreatorDashboardCoordinator() {
         setIsMobileMenuOpen={setIsMobileMenuOpen}
       />
 
-      <main className="flex-1 flex flex-col min-w-0 bg-[#09090f]/10 overflow-hidden max-h-screen">
-        <header className="bg-[#0b0b10] border-b border-white/5 p-6 z-20 shrink-0 flex items-center gap-4">
-          <button 
-            className="text-gray-400 hover:text-white lg:hidden"
-            onClick={() => setIsMobileMenuOpen(true)}
+      <main className="flex-1 flex flex-col min-w-0 bg-[#141415] overflow-hidden max-h-screen">
+        <header className="h-14 bg-[#0f0f10] border-b border-white/[0.06] px-6 z-20 shrink-0 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              className="text-[#85858b] hover:text-[#ededed] lg:hidden p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+            <h2 className="text-[16px] font-medium text-[#ededed] tracking-tight truncate">
+              {TAB_TITLES[activeTab] || activeTab}
+            </h2>
+          </div>
+
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#19191b] hover:bg-[#232325] border border-white/[0.08] text-[12px] text-[#a1a1a6] hover:text-[#ededed] transition-colors shrink-0"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <h2 className="text-xl font-black text-white tracking-tight">
-            {TAB_TITLES[activeTab] || activeTab}
-          </h2>
+            <span>Storefront</span>
+            <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </Link>
         </header>
 
-        <div className="flex-1 p-8 md:p-10 overflow-y-auto custom-scrollbar">
-          <div key={activeTab} className="animate-fade-in">
-            {renderContent()}
-          </div>
+        <div className="flex-1 p-6 md:p-8 overflow-y-auto custom-scrollbar">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${activeTab}-${refreshCount}`}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-7xl mx-auto"
+            >
+              {renderContent()}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
     </div>

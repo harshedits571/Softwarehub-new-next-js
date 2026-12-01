@@ -3,6 +3,22 @@
 import React, { useState, useEffect } from "react";
 import { firestore as db } from "@/utils/firebase";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAdminDialog } from "../AdminDialogContext";
+import {
+  CloudUpload,
+  Link2,
+  Check,
+  CloudDownload,
+  Copy,
+  ArrowUpRight,
+  Save,
+  History,
+  Download,
+  RotateCcw,
+  Upload,
+  X,
+} from "lucide-react";
 
 export interface VersionHistoryItem {
   version: string;
@@ -55,6 +71,7 @@ interface SoftwareUpdatesTabProps {
 }
 
 export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProps) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [config, setConfig] = useState<SoftwareUpdateConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -110,7 +127,7 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
 
   const handleQuickSaveUrl = async () => {
     if (!editUrl.trim()) {
-      alert("Direct Download URL cannot be empty.");
+      await alertDialog({ title: "URL required", message: "Direct download URL cannot be empty.", variant: "warning" });
       return;
     }
 
@@ -134,7 +151,7 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
       if (onRefresh) onRefresh();
       setTimeout(() => setSaveSuccessMsg(""), 4000);
     } catch (err: any) {
-      alert("Error saving download URL: " + err.message);
+      await alertDialog({ title: "Save failed", message: "Error saving download URL: " + err.message, variant: "error" });
     } finally {
       setSaving(false);
     }
@@ -153,7 +170,7 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
   const handlePublishNewRelease = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newVersion.trim() || !newUrl.trim()) {
-      alert("Version and download URL are required!");
+      await alertDialog({ title: "Missing fields", message: "Version and download URL are required.", variant: "warning" });
       return;
     }
 
@@ -196,21 +213,26 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
       setEditMandatory(newConfig.mandatory);
       setShowPublishModal(false);
       if (onRefresh) onRefresh();
-      alert(`Release v${newConfig.currentVersion} published successfully!`);
+      await alertDialog({
+        title: "Release published",
+        message: `Release v${newConfig.currentVersion} published successfully.`,
+        variant: "success",
+      });
     } catch (err: any) {
-      alert("Error publishing update: " + err.message);
+      await alertDialog({ title: "Publish failed", message: "Error publishing update: " + err.message, variant: "error" });
     } finally {
       setSaving(false);
     }
   };
 
   const handleRollback = async (histItem: VersionHistoryItem, index: number) => {
-    if (
-      !confirm(
-        `Roll back to version v${histItem.version}?\nThis will make v${histItem.version} the active download for all customers.`
-      )
-    )
-      return;
+    const ok = await confirmDialog({
+      title: `Roll back to v${histItem.version}`,
+      message: `This will make v${histItem.version} the active download for all customers.`,
+      confirmLabel: "Roll back",
+      variant: "warning",
+    });
+    if (!ok) return;
 
     setSaving(true);
     try {
@@ -252,72 +274,82 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
       setEditNotes(rollbackConfig.releaseNotes);
       setEditMandatory(rollbackConfig.mandatory);
       if (onRefresh) onRefresh();
-      alert(`Successfully rolled back to v${histItem.version}!`);
+      await alertDialog({
+        title: "Rollback complete",
+        message: `Successfully rolled back to v${histItem.version}.`,
+        variant: "success",
+      });
     } catch (err: any) {
-      alert("Error rolling back: " + err.message);
+      await alertDialog({ title: "Rollback failed", message: "Error rolling back: " + err.message, variant: "error" });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#ededed]">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-[#121622] via-[#151c2d] to-[#121622] border border-cyan-500/20 rounded-2xl p-6 relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
+      <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-5 sm:p-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
-                Live Software Release
+              <span className="bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 px-2.5 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+                Live release
               </span>
-              <span className="text-white text-xs font-mono font-bold bg-white/10 px-2 py-0.5 rounded">
+              <span className="text-[#ededed] text-[11px] font-mono font-medium bg-[#141415] border border-white/[0.08] px-2 py-0.5 rounded-md tabular-nums">
                 v{config.currentVersion}
               </span>
             </div>
-            <h2 className="text-xl font-bold text-white">
+            <h2 className="text-[18px] font-medium text-[#ededed]">
               Personal Cloud for Windows (Desktop Client)
             </h2>
-            <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              Directly edit and update the live direct download URL, installer settings, or publish full version upgrades for all customers.
+            <p className="text-[12px] text-[#85858b] mt-1 max-w-xl">
+              Edit the live installer download URL, metadata, or publish version upgrades for desktop clients.
             </p>
           </div>
 
           <button
             onClick={openPublishModal}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-xs shadow-lg shadow-cyan-500/25 hover:brightness-110 transition active:scale-95 whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[12px] transition-colors whitespace-nowrap"
           >
-            <i className="fa-solid fa-cloud-arrow-up text-sm"></i>
-            Publish New Version
+            <CloudUpload className="w-4 h-4" strokeWidth={1.5} />
+            <span>Publish new version</span>
           </button>
         </div>
 
         {/* Live Editable Direct Download URL & Installer Configuration */}
-        <div className="mt-6 pt-6 border-t border-white/10 relative z-10 space-y-4">
+        <div className="mt-6 pt-5 border-t border-white/[0.06] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <i className="fa-solid fa-link text-cyan-400"></i>
-              Direct Download URL & Live Installer Settings
+            <h3 className="text-[13px] font-medium text-[#ededed] flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+              Direct download URL &amp; installer settings
             </h3>
-            {saveSuccessMsg && (
-              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-lg flex items-center gap-1.5 animate-pulse">
-                <i className="fa-solid fa-check"></i> {saveSuccessMsg}
-              </span>
-            )}
+            <AnimatePresence>
+              {saveSuccessMsg && (
+                <motion.span
+                  initial={{ opacity: 0, x: 6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="text-[12px] font-medium text-[#4cc38a] bg-[#4cc38a]/10 border border-[#4cc38a]/25 px-3 py-1 rounded-lg inline-flex items-center gap-1.5"
+                >
+                  <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  {saveSuccessMsg}
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {/* Direct Download URL Input */}
-            <div className="md:col-span-8 bg-[#0a0d14]/70 p-4 rounded-xl border border-white/10 flex flex-col justify-between gap-3">
+            <div className="md:col-span-8 bg-[#141415] p-4 rounded-xl border border-white/[0.06] flex flex-col justify-between gap-3">
               <div>
-                <label className="text-[11px] font-semibold text-slate-300 flex items-center justify-between mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <i className="fa-solid fa-cloud-arrow-down text-cyan-400"></i>
-                    Direct Download URL (Immediate Live Link)
+                <label className="text-[12px] font-medium text-[#a1a1a6] flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CloudDownload className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                    Direct download URL (immediate live link)
                   </span>
-                  <span className="text-[10px] text-cyan-400 font-normal">Can be full URL or local path</span>
+                  <span className="text-[11px] text-[#85858b] font-normal">Full URL or local path</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -325,19 +357,23 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
                     value={editUrl}
                     onChange={(e) => setEditUrl(e.target.value)}
                     placeholder="https://softwarehubs.in/downloads/PersonalCloud-Pro-Setup.exe"
-                    className="w-full bg-black/60 text-cyan-300 font-mono text-xs px-3 py-2.5 rounded-lg border border-cyan-500/30 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                    className="w-full !bg-[#19191b] text-[#ededed] font-mono text-[12px] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:!border-[#4f8df5]/50 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={copyDownloadLink}
-                    className={`px-3 py-2.5 rounded-lg font-medium text-xs border transition flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-3 py-2 rounded-lg font-medium text-[12px] border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
                       copiedUrl
-                        ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
-                        : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white"
+                        ? "bg-[#4cc38a]/15 text-[#4cc38a] border-[#4cc38a]/25"
+                        : "bg-[#19191b] text-[#a1a1a6] border-white/[0.08] hover:bg-[#232325] hover:text-[#ededed]"
                     }`}
                     title="Copy URL"
                   >
-                    <i className={`fa-solid ${copiedUrl ? "fa-check" : "fa-copy"}`}></i>
+                    {copiedUrl ? (
+                      <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    )}
                     <span>{copiedUrl ? "Copied" : "Copy"}</span>
                   </button>
                   {editUrl && (
@@ -345,209 +381,195 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
                       href={editUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-medium text-xs border border-white/10 transition flex items-center gap-1.5 whitespace-nowrap"
-                      title="Test / Download Link"
+                      className="px-3 py-2 rounded-lg bg-[#19191b] hover:bg-[#232325] text-[#a1a1a6] hover:text-[#ededed] font-medium text-[12px] border border-white/[0.08] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                      title="Test / download link"
                     >
-                      <i className="fa-solid fa-arrow-up-right-from-square"></i>
+                      <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>Test</span>
                     </a>
                   )}
                 </div>
               </div>
-              <p className="text-[11px] text-slate-400">
-                💡 Changing this URL immediately updates all download buttons across the storefront, trial claim modal, checkout confirmation, and user dashboard in real time.
+              <p className="text-[11px] text-[#85858b]">
+                Updating this URL immediately syncs across storefront download buttons, checkout confirmation, and the user dashboard.
               </p>
             </div>
 
             {/* Quick Properties (Filename, Size, Version) */}
-            <div className="md:col-span-4 bg-[#0a0d14]/70 p-4 rounded-xl border border-white/10 space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+            <div className="md:col-span-4 bg-[#141415] p-4 rounded-xl border border-white/[0.06] space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">
-                    Version
-                  </label>
+                  <label className="text-[11px] text-[#85858b] block mb-1">Version</label>
                   <input
                     type="text"
                     value={editVersion}
                     onChange={(e) => setEditVersion(e.target.value)}
                     placeholder="1.0.4"
-                    className="w-full bg-black/60 text-white font-mono text-xs px-2.5 py-1.5 rounded-lg border border-white/10 focus:border-cyan-400 focus:outline-none"
+                    className="w-full !bg-[#19191b] text-[#ededed] font-mono text-[12px] !px-2.5 !py-1.5 !rounded-lg !border !border-white/[0.08] focus:!border-[#4f8df5]/50 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">
-                    Size (MB)
-                  </label>
+                  <label className="text-[11px] text-[#85858b] block mb-1">Size (MB)</label>
                   <input
                     type="number"
                     step="0.1"
                     value={editFileSize}
                     onChange={(e) => setEditFileSize(Number(e.target.value))}
-                    className="w-full bg-black/60 text-white font-mono text-xs px-2.5 py-1.5 rounded-lg border border-white/10 focus:border-cyan-400 focus:outline-none"
+                    className="w-full !bg-[#19191b] text-[#ededed] font-mono text-[12px] !px-2.5 !py-1.5 !rounded-lg !border !border-white/[0.08] focus:!border-[#4f8df5]/50 focus:outline-none tabular-nums"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">
-                  Installer File Name
-                </label>
+                <label className="text-[11px] text-[#85858b] block mb-1">Installer file name</label>
                 <input
                   type="text"
                   value={editFileName}
                   onChange={(e) => setEditFileName(e.target.value)}
                   placeholder="PersonalCloud-Pro-Setup.exe"
-                  className="w-full bg-black/60 text-white font-mono text-xs px-2.5 py-1.5 rounded-lg border border-white/10 focus:border-cyan-400 focus:outline-none"
+                  className="w-full !bg-[#19191b] text-[#ededed] font-mono text-[12px] !px-2.5 !py-1.5 !rounded-lg !border !border-white/[0.08] focus:!border-[#4f8df5]/50 focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Quick Save Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"
                 id="editMandatoryCheck"
                 checked={editMandatory}
                 onChange={(e) => setEditMandatory(e.target.checked)}
-                className="w-4 h-4 rounded bg-[#0a0d14] border-white/20 text-cyan-500 focus:ring-0 cursor-pointer"
+                className="w-4 h-4 accent-[#4f8df5] cursor-pointer"
               />
-              <label htmlFor="editMandatoryCheck" className="text-xs text-slate-300 font-medium cursor-pointer">
-                Mark this release as mandatory (forces auto-update on desktop launch)
+              <label htmlFor="editMandatoryCheck" className="text-[12px] text-[#a1a1a6] cursor-pointer">
+                Mark release as mandatory (enforces auto-update on desktop launch)
               </label>
             </div>
 
             <button
               onClick={handleQuickSaveUrl}
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[12px] transition-colors disabled:opacity-50"
             >
-              <i className={`fa-solid ${saving ? "fa-spinner fa-spin" : "fa-floppy-disk"}`}></i>
-              <span>{saving ? "Saving Changes..." : "Save Download URL & Settings"}</span>
+              <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>{saving ? "Saving changes..." : "Save download URL & settings"}</span>
             </button>
           </div>
         </div>
 
         {/* Current Release Details Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-white/5 relative z-10">
-          <div className="bg-[#0a0d14]/60 p-3.5 rounded-xl border border-white/5">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">
-              Active Installer File
-            </span>
-            <div className="font-mono text-xs font-semibold text-white truncate" title={config.fileName}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-white/[0.06]">
+          <div className="bg-[#141415] p-3.5 rounded-xl border border-white/[0.06]">
+            <span className="text-[11px] text-[#85858b] block mb-1">Active installer file</span>
+            <div className="font-mono text-[12px] font-medium text-[#ededed] truncate" title={config.fileName}>
               {config.fileName}
             </div>
-            <span className="text-[11px] text-slate-500 mt-1 block">Size: {config.fileSizeMB} MB</span>
+            <span className="text-[11px] text-[#85858b] mt-1 block tabular-nums">Size: {config.fileSizeMB} MB</span>
           </div>
 
-          <div className="bg-[#0a0d14]/60 p-3.5 rounded-xl border border-white/5">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">
-              Release Date
-            </span>
-            <div className="text-xs font-semibold text-white">{config.releaseDate}</div>
-            <span className="text-[11px] text-emerald-400 mt-1 block">
-              {config.mandatory ? "Critical (Forced)" : "Standard update"}
+          <div className="bg-[#141415] p-3.5 rounded-xl border border-white/[0.06]">
+            <span className="text-[11px] text-[#85858b] block mb-1">Release date</span>
+            <div className="text-[13px] font-medium text-[#ededed] tabular-nums">{config.releaseDate}</div>
+            <span className="text-[11px] text-[#4cc38a] mt-1 block">
+              {config.mandatory ? "Critical (forced)" : "Standard update"}
             </span>
           </div>
 
-          <div className="bg-[#0a0d14]/60 p-3.5 rounded-xl border border-white/5">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">
-              Total Client Downloads
-            </span>
-            <div className="text-lg font-bold text-cyan-300">{config.totalDownloads || 0}</div>
-            <span className="text-[11px] text-slate-500 mt-0.5 block">Recorded downloads</span>
+          <div className="bg-[#141415] p-3.5 rounded-xl border border-white/[0.06]">
+            <span className="text-[11px] text-[#85858b] block mb-1">Total client downloads</span>
+            <div className="text-[18px] font-medium text-[#4f8df5] tabular-nums">
+              {config.totalDownloads || 0}
+            </div>
+            <span className="text-[11px] text-[#85858b] mt-0.5 block">Recorded downloads</span>
           </div>
 
-          <div className="bg-[#0a0d14]/60 p-3.5 rounded-xl border border-white/5 flex flex-col justify-between">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">
-              Live Database Download Link
-            </span>
+          <div className="bg-[#141415] p-3.5 rounded-xl border border-white/[0.06] flex flex-col justify-between">
+            <span className="text-[11px] text-[#85858b] block mb-1">Live database download link</span>
             <div className="flex items-center gap-2">
               <input
                 type="text"
                 readOnly
                 value={config.downloadUrl}
-                className="w-full bg-black/40 text-slate-300 px-2 py-1 rounded text-[11px] font-mono border border-white/10 truncate"
+                className="w-full !bg-[#19191b] text-[#a1a1a6] !px-2 !py-1 !rounded text-[11px] font-mono !border !border-white/[0.08] truncate"
               />
               <button
                 onClick={copyDownloadLink}
-                className={`p-1.5 rounded transition text-xs ${
-                  copiedUrl ? "bg-emerald-500/20 text-emerald-400" : "bg-white/5 text-slate-400 hover:text-white"
+                className={`p-1.5 rounded-md border transition-colors ${
+                  copiedUrl
+                    ? "bg-[#4cc38a]/15 border-[#4cc38a]/25 text-[#4cc38a]"
+                    : "bg-[#19191b] border-white/[0.08] text-[#85858b] hover:text-[#ededed]"
                 }`}
                 title="Copy URL"
               >
-                <i className={`fa-solid ${copiedUrl ? "fa-check" : "fa-copy"}`}></i>
+                {copiedUrl ? <Check className="w-3.5 h-3.5" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
               </button>
             </div>
           </div>
         </div>
 
         {/* Release Notes */}
-        <div className="mt-4 pt-4 border-t border-white/5">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">
-              Release Notes / Changelog
-            </span>
-          </div>
+        <div className="mt-4 pt-4 border-t border-white/[0.06]">
+          <span className="text-[12px] text-[#a1a1a6] block mb-1.5">Release notes / changelog</span>
           <textarea
             rows={3}
             value={editNotes}
             onChange={(e) => setEditNotes(e.target.value)}
             placeholder="Release notes..."
-            className="w-full text-xs text-slate-300 font-mono bg-[#0a0d14]/60 p-3 rounded-lg border border-white/10 focus:border-cyan-400 focus:outline-none"
-          ></textarea>
+            className="w-full text-[12px] text-[#ededed] font-mono !bg-[#141415] !p-3 !rounded-lg !border !border-white/[0.08] focus:!border-[#4f8df5]/50 focus:outline-none"
+          />
         </div>
       </div>
 
       {/* Version History & Rollback Section */}
-      <div className="bg-[#121622] rounded-xl border border-white/5 overflow-hidden">
-        <div className="p-4 border-b border-white/5 flex items-center justify-between">
+      <div className="bg-[#19191b] rounded-xl border border-white/[0.08] overflow-hidden">
+        <div className="p-4 border-b border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <i className="fa-solid fa-clock-rotate-left text-cyan-400"></i>
-            <h3 className="font-bold text-white text-xs">Version History & 1-Click Rollback Support</h3>
+            <History className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+            <h3 className="font-medium text-[#ededed] text-[14px]">Version History &amp; Rollback</h3>
           </div>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[12px] text-[#85858b] tabular-nums">
             {config.history?.length || 0} archived versions
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-[12px] border-collapse">
             <thead>
-              <tr className="border-b border-white/5 bg-white/[0.02] text-slate-400 uppercase tracking-wider font-semibold text-[10px]">
+              <tr className="border-b border-white/[0.06] bg-[#141415] text-[#85858b] font-medium">
                 <th className="py-3 px-4">Version</th>
-                <th className="py-3 px-4">Installer File</th>
-                <th className="py-3 px-4">Release Date</th>
+                <th className="py-3 px-4">Installer file</th>
+                <th className="py-3 px-4">Release date</th>
                 <th className="py-3 px-4">Downloads</th>
-                <th className="py-3 px-4">Changelog Preview</th>
+                <th className="py-3 px-4">Changelog preview</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-white/[0.06]">
               {!config.history || config.history.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
+                  <td colSpan={6} className="py-10 text-center text-[#85858b] text-[13px]">
                     No past archived releases found.
                   </td>
                 </tr>
               ) : (
                 config.history.map((hist, idx) => (
-                  <tr key={idx} className="hover:bg-white/[0.02] transition">
+                  <tr key={idx} className="hover:bg-[#232325]/50 transition-colors">
                     <td className="py-3 px-4">
-                      <span className="font-mono font-bold text-white bg-white/5 px-2 py-0.5 rounded border border-white/10 text-xs">
+                      <span className="font-mono font-medium text-[#ededed] bg-[#141415] px-2 py-0.5 rounded border border-white/[0.08] text-[11px] tabular-nums">
                         v{hist.version}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-slate-300">
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#a1a1a6]">
                       {hist.fileName || `PersonalCloud_Setup_v${hist.version}.exe`}
                       {hist.fileSizeMB && (
-                        <span className="text-slate-500 ml-1.5">({hist.fileSizeMB} MB)</span>
+                        <span className="text-[#85858b] ml-1.5 tabular-nums">({hist.fileSizeMB} MB)</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-slate-400 text-[11px]">{hist.releaseDate}</td>
-                    <td className="py-3 px-4 text-slate-300 font-semibold">{hist.downloads || 0}</td>
+                    <td className="py-3 px-4 text-[#85858b] text-[11px] tabular-nums">{hist.releaseDate}</td>
+                    <td className="py-3 px-4 text-[#ededed] font-medium tabular-nums">{hist.downloads || 0}</td>
                     <td className="py-3 px-4">
-                      <div className="text-[11px] text-slate-400 line-clamp-1 max-w-[260px]">
+                      <div className="text-[11px] text-[#85858b] line-clamp-1 max-w-[260px]">
                         {hist.releaseNotes}
                       </div>
                     </td>
@@ -558,17 +580,18 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
                           target="_blank"
                           rel="noreferrer"
                           title="Download this installer file"
-                          className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 text-xs transition"
+                          className="p-1.5 rounded-md text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] transition-colors"
                         >
-                          <i className="fa-solid fa-download"></i>
+                          <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </a>
                         <button
                           onClick={() => handleRollback(hist, idx)}
                           disabled={saving}
                           title="Roll back and make this version active"
-                          className="flex items-center gap-1 px-2.5 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 text-[11px] font-semibold transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#e5a93c]/10 hover:bg-[#e5a93c]/20 text-[#e5a93c] border border-[#e5a93c]/25 text-[11px] font-medium transition-colors disabled:opacity-50"
                         >
-                          <i className="fa-solid fa-rotate-left text-[10px]"></i> Rollback
+                          <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
+                          <span>Rollback</span>
                         </button>
                       </div>
                     </td>
@@ -581,131 +604,148 @@ export default function SoftwareUpdatesTab({ onRefresh }: SoftwareUpdatesTabProp
       </div>
 
       {/* Publish New Release Modal */}
-      {showPublishModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-white/10 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-            <div className="p-5 border-b border-white/5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-upload text-cyan-400"></i>
-                  Publish New Version
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Update the live download URL and notify all desktop clients
-                </p>
-              </div>
-              <button
-                onClick={() => setShowPublishModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition"
-              >
-                <i className="fa-solid fa-xmark text-sm"></i>
-              </button>
-            </div>
-
-            <form onSubmit={handlePublishNewRelease} className="p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+      <AnimatePresence>
+        {showPublishModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowPublishModal(false)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl"
+            >
+              <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">
-                    Version Number <span className="text-rose-400">*</span>
+                  <h3 className="text-[15px] font-medium text-[#ededed] flex items-center gap-2">
+                    <Upload className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                    Publish New Version
+                  </h3>
+                  <p className="text-[12px] text-[#85858b] mt-0.5">
+                    Update the live download URL and notify desktop clients
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowPublishModal(false)}
+                  className="text-[#85858b] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+
+              <form onSubmit={handlePublishNewRelease} className="p-5 space-y-4 text-[12px]">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">
+                      Version number <span className="text-[#e5484d]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. 1.0.5"
+                      value={newVersion}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setNewVersion(v);
+                        if (!newFileName || newFileName.startsWith("PersonalCloud_Setup_")) {
+                          setNewFileName(`PersonalCloud_Setup_v${v.replace(/^v/, "")}.exe`);
+                        }
+                      }}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#a1a1a6] font-medium mb-1.5">File size (MB)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="1"
+                      value={newFileSize}
+                      onChange={(e) => setNewFileSize(Number(e.target.value))}
+                      className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">
+                    Direct download URL <span className="text-[#e5484d]">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 1.0.5 or 1.1.0"
-                    value={newVersion}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setNewVersion(v);
-                      if (!newFileName || newFileName.startsWith("PersonalCloud_Setup_")) {
-                        setNewFileName(`PersonalCloud_Setup_v${v.replace(/^v/, "")}.exe`);
-                      }
-                    }}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 font-mono"
+                    placeholder="https://softwarehubs.in/downloads/PersonalCloud-Pro-Setup.exe"
+                    value={newUrl}
+                    onChange={(e) => setNewUrl(e.target.value)}
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 font-mono text-[11px]"
                   />
                 </div>
+
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">File Size (MB)</label>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">Installer file name</label>
                   <input
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    value={newFileSize}
-                    onChange={(e) => setNewFileSize(Number(e.target.value))}
-                    className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500"
+                    type="text"
+                    placeholder="PersonalCloud-Pro-Setup.exe"
+                    value={newFileName}
+                    onChange={(e) => setNewFileName(e.target.value)}
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 font-mono text-[11px]"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">
-                  Direct Download Link (URL) <span className="text-rose-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="https://softwarehubs.in/downloads/PersonalCloud-Pro-Setup.exe"
-                  value={newUrl}
-                  onChange={(e) => setNewUrl(e.target.value)}
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 font-mono text-[11px]"
-                />
-              </div>
+                <div>
+                  <label className="block text-[#a1a1a6] font-medium mb-1.5">Release notes / changelog</label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={newNotes}
+                    onChange={(e) => setNewNotes(e.target.value)}
+                    placeholder="- Fixed sync bug&#10;- Improved throughput"
+                    className="w-full !bg-[#141415] text-[#ededed] !px-3 !py-2 !rounded-lg !border !border-white/[0.08] focus:outline-none focus:!border-[#4f8df5]/50 font-mono text-[11px]"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Installer File Name</label>
-                <input
-                  type="text"
-                  placeholder="PersonalCloud-Pro-Setup.exe"
-                  value={newFileName}
-                  onChange={(e) => setNewFileName(e.target.value)}
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 font-mono text-[11px]"
-                />
-              </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="checkbox"
+                    id="mandatoryCheck"
+                    checked={newMandatory}
+                    onChange={(e) => setNewMandatory(e.target.checked)}
+                    className="w-4 h-4 accent-[#4f8df5] cursor-pointer"
+                  />
+                  <label htmlFor="mandatoryCheck" className="text-[#a1a1a6] cursor-pointer">
+                    Mandatory update (requires active desktop clients to upgrade immediately)
+                  </label>
+                </div>
 
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Release Notes / Changelog</label>
-                <textarea
-                  rows={4}
-                  required
-                  value={newNotes}
-                  onChange={(e) => setNewNotes(e.target.value)}
-                  placeholder="• Fixed sync bug&#10;• Added auto-restart daemon&#10;• Improved throughput"
-                  className="w-full bg-[#0a0d14] text-white px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cyan-500 font-mono text-[11px]"
-                ></textarea>
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="mandatoryCheck"
-                  checked={newMandatory}
-                  onChange={(e) => setNewMandatory(e.target.checked)}
-                  className="w-4 h-4 rounded bg-[#0a0d14] border-white/10 text-cyan-500 focus:ring-0"
-                />
-                <label htmlFor="mandatoryCheck" className="text-slate-300 font-medium cursor-pointer">
-                  Mandatory update (requires all active desktop clients to upgrade immediately)
-                </label>
-              </div>
-
-              <div className="pt-3 border-t border-white/5 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPublishModal(false)}
-                  className="px-4 py-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium shadow-lg shadow-cyan-500/20 hover:brightness-110 transition disabled:opacity-50"
-                >
-                  {saving ? "Publishing..." : "Publish Release"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <div className="pt-3 border-t border-white/[0.08] flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPublishModal(false)}
+                    className="px-4 py-2 rounded-lg bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-4 py-2 rounded-lg bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium transition-colors disabled:opacity-50"
+                  >
+                    {saving ? "Publishing..." : "Publish release"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

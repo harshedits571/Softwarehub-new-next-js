@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "../context/AuthContext";
 import Script from "next/script";
 
-const outfit = Outfit({
+const geistSans = Geist({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-geist-sans",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
 });
 
 export const metadata: Metadata = {
@@ -38,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${outfit.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <link
           rel="stylesheet"
@@ -68,7 +73,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body suppressHydrationWarning className="font-sans min-h-full flex flex-col bg-[#0b0b10] text-gray-300 antialiased selection:bg-brand-500/30 selection:text-white">
+      <body suppressHydrationWarning className="font-sans min-h-full flex flex-col bg-[#141415] text-[#ededed] antialiased selection:bg-[#4f8df5]/25 selection:text-[#ededed]">
         <AuthProvider>
           {children}
           <FreeGiftClaimModal />

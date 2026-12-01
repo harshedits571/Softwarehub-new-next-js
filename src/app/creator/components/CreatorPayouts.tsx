@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
+import { TrendingUp, IndianRupee, Wallet, Receipt } from "lucide-react";
 
 interface CreatorPayoutsProps {
   currentUser: any;
@@ -76,72 +77,71 @@ export default function CreatorPayouts({ currentUser }: CreatorPayoutsProps) {
   const netCreatorUSD = grossUSD * 0.9;
 
   return (
-    <div className="space-y-8 text-white animate-fade-in">
+    <div className="space-y-6 text-[#ededed]">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-white">Sales & Payouts Ledger</h2>
-        <p className="text-gray-400 text-xs mt-1">Review sales commissions splits (90% Payout / 10% Platform Fee)</p>
+        <h2 className="text-xl font-medium tracking-[-0.015em] text-[#ededed]">Sales &amp; payouts ledger</h2>
+        <p className="text-[#a1a1a6] text-xs mt-1">Review sales commission splits (90% payout / 10% platform fee)</p>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="glass-card p-6 rounded-2xl border border-white/5 bg-[#0f0f15]/50 flex flex-col justify-between">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-[#19191b] p-5 rounded-xl border border-white/[0.08] flex flex-col justify-between">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Gross Sales</span>
-            <span className="text-xl">📈</span>
+            <span className="text-xs text-[#85858b] font-medium">Gross sales</span>
+            <TrendingUp className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-2xl font-black text-white">{totalSalesCount} Sales</p>
-            <p className="text-[10px] text-gray-500 mt-1">Total Purchases Processed</p>
+            <p className="text-2xl font-medium text-[#ededed] tabular-nums">{totalSalesCount} sales</p>
+            <p className="text-[11px] text-[#85858b] mt-1">Total purchases processed</p>
           </div>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl border border-white/5 bg-[#0f0f15]/50 flex flex-col justify-between">
+        <div className="bg-[#19191b] p-5 rounded-xl border border-white/[0.08] flex flex-col justify-between">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Gross Earnings</span>
-            <span className="text-xl text-emerald-400">₹</span>
+            <span className="text-xs text-[#85858b] font-medium">Gross earnings</span>
+            <IndianRupee className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-xl font-black text-emerald-400">₹{grossINR.toLocaleString()} <span className="text-xs text-gray-500">Gross</span></p>
-            <p className="text-xl font-black text-emerald-400">${grossUSD.toFixed(2)} <span className="text-xs text-gray-500">Gross</span></p>
-            <p className="text-[10px] text-gray-500 mt-1">Total Customer Payments</p>
+            <p className="text-lg font-medium text-[#4cc38a] tabular-nums">₹{grossINR.toLocaleString()} <span className="text-xs text-[#85858b]">Gross</span></p>
+            <p className="text-lg font-medium text-[#4cc38a] tabular-nums">${grossUSD.toFixed(2)} <span className="text-xs text-[#85858b]">Gross</span></p>
+            <p className="text-[11px] text-[#85858b] mt-1">Total customer payments</p>
           </div>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl border border-white/5 bg-[#0f0f15]/50 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute right-0 bottom-0 text-[6rem] opacity-[0.02] pointer-events-none select-none">👑</div>
+        <div className="bg-[#19191b] p-5 rounded-xl border border-white/[0.08] flex flex-col justify-between">
           <div className="flex justify-between items-center mb-3">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Your Net Payout (90%)</span>
-            <span className="text-xl text-indigo-400">💰</span>
+            <span className="text-xs text-[#85858b] font-medium">Your net payout (90%)</span>
+            <Wallet className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-xl font-black text-indigo-400">₹{netCreatorINR.toLocaleString()}</p>
-            <p className="text-xl font-black text-indigo-400">${netCreatorUSD.toFixed(2)}</p>
-            <p className="text-[10px] text-gray-500 mt-1">Net Earnings (Excluding 10% Fee)</p>
+            <p className="text-lg font-medium text-[#4f8df5] tabular-nums">₹{netCreatorINR.toLocaleString()}</p>
+            <p className="text-lg font-medium text-[#4f8df5] tabular-nums">${netCreatorUSD.toFixed(2)}</p>
+            <p className="text-[11px] text-[#85858b] mt-1">Net earnings (excluding 10% fee)</p>
           </div>
         </div>
       </div>
 
       {/* Sales Table */}
-      <div className="glass-card rounded-2xl border border-white/5 overflow-hidden">
-        <h3 className="px-6 py-4 text-xs font-bold text-white border-b border-white/5 uppercase bg-white/5">Sales Record History</h3>
+      <div className="bg-[#19191b] rounded-xl border border-white/[0.08] overflow-hidden">
+        <h3 className="px-5 py-3.5 text-xs font-medium text-[#ededed] border-b border-white/[0.06] bg-[#141415]">Sales record history</h3>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-            <div className="w-8 h-8 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-            <p className="text-[10px] font-bold">Querying ledger records...</p>
+          <div className="flex flex-col items-center justify-center py-20 text-[#85858b]">
+            <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3"></div>
+            <p className="text-xs font-medium">Querying ledger records...</p>
           </div>
         ) : sales.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
-                <tr className="border-b border-white/5 text-gray-400 text-xs bg-white/5 font-bold uppercase">
-                  <th className="px-6 py-4">Asset Details</th>
-                  <th className="px-6 py-4">Customer</th>
-                  <th className="px-6 py-4">Transaction Details</th>
-                  <th className="px-6 py-4">Net Earned (90%)</th>
+                <tr className="border-b border-white/[0.06] text-[#85858b] text-xs bg-[#141415] font-medium">
+                  <th className="px-5 py-3">Asset details</th>
+                  <th className="px-5 py-3">Customer</th>
+                  <th className="px-5 py-3">Transaction details</th>
+                  <th className="px-5 py-3">Net earned (90%)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs text-gray-300">
+              <tbody className="divide-y divide-white/[0.06] text-xs text-[#a1a1a6]">
                 {sales.map((s) => {
                   const dateStr = new Date(s.timestamp).toLocaleDateString("en-US", {
                     year: "numeric",
@@ -152,24 +152,24 @@ export default function CreatorPayouts({ currentUser }: CreatorPayoutsProps) {
                   const creatorNet = s.amount * 0.9;
 
                   return (
-                    <tr key={s.id} className="hover:bg-white/5 transition-all">
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-white leading-tight">{s.itemTitle}</p>
-                        <p className="text-[10px] text-gray-500 mt-1">TXID: {s.id}</p>
+                    <tr key={s.id} className="hover:bg-[#232325]/50 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <p className="font-medium text-[#ededed] leading-tight">{s.itemTitle}</p>
+                        <p className="text-[11px] text-[#85858b] font-mono mt-0.5">TXID: {s.id}</p>
                       </td>
-                      <td className="px-6 py-4">
-                        <p className="font-semibold text-white leading-tight">{s.userName}</p>
-                        <p className="text-[10px] text-gray-500 mt-1">{s.email}</p>
+                      <td className="px-5 py-3.5">
+                        <p className="font-medium text-[#ededed] leading-tight">{s.userName}</p>
+                        <p className="text-[11px] text-[#85858b] mt-0.5">{s.email}</p>
                       </td>
-                      <td className="px-6 py-4">
-                        <p className="text-[10px] text-gray-400 font-bold font-mono">ID: {s.paymentId}</p>
-                        <p className="text-[9px] text-gray-500 mt-1">{dateStr} • {timeStr}</p>
+                      <td className="px-5 py-3.5">
+                        <p className="text-[11px] text-[#a1a1a6] font-mono">ID: {s.paymentId}</p>
+                        <p className="text-[11px] text-[#85858b] mt-0.5">{dateStr} • {timeStr}</p>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="font-black text-indigo-400 leading-tight">
+                      <td className="px-5 py-3.5">
+                        <span className="font-medium text-[#4cc38a] tabular-nums">
                           {s.currency === "USD" ? `$${creatorNet.toFixed(2)}` : `₹${creatorNet}`}
                         </span>
-                        <p className="text-[9px] text-gray-500 mt-1">Gross paid: {s.currency === "USD" ? `$${s.amount}` : `₹${s.amount}`}</p>
+                        <p className="text-[11px] text-[#85858b] mt-0.5 tabular-nums">Gross paid: {s.currency === "USD" ? `$${s.amount}` : `₹${s.amount}`}</p>
                       </td>
                     </tr>
                   );
@@ -178,9 +178,9 @@ export default function CreatorPayouts({ currentUser }: CreatorPayoutsProps) {
             </table>
           </div>
         ) : (
-          <div className="text-center py-20 text-gray-500">
-            <span className="text-3xl block mb-2">🧾</span>
-            <p className="text-xs font-semibold">No sales have been processed for your listings yet.</p>
+          <div className="text-center py-20 text-[#85858b]">
+            <Receipt className="w-7 h-7 mx-auto mb-2.5 text-[#85858b]" strokeWidth={1.5} />
+            <p className="text-xs font-medium">No sales have been processed for your listings yet.</p>
           </div>
         )}
       </div>

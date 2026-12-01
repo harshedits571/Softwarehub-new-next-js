@@ -9,6 +9,20 @@ import { RatingModal } from "../../components/RatingModal";
 import { CheckoutModal } from "../../components/CheckoutModal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import {
+  Cloud,
+  Package,
+  KeyRound,
+  Check,
+  Copy,
+  Download,
+  Globe,
+  Crown,
+  CheckCircle2,
+  ArrowRight,
+  LogOut,
+} from "lucide-react";
 
 interface Transaction {
   id: string;
@@ -225,21 +239,15 @@ export default function CustomerDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050508] flex flex-col items-center justify-center text-white">
-        <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Loading Purchases Dashboard...</p>
+      <div className="min-h-screen bg-[#141415] flex flex-col items-center justify-center text-[#ededed]">
+        <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3" />
+        <p className="text-[12px] text-[#85858b]">Loading purchases dashboard...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#050508] text-gray-300 relative overflow-hidden flex flex-col justify-between selection:bg-indigo-500/30 selection:text-white">
-      {/* Background decorations */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute top-0 left-[10%] w-[40rem] h-[40rem] bg-indigo-900/5 rounded-full blur-[12rem]"></div>
-        <div className="absolute bottom-0 right-[10%] w-[40rem] h-[40rem] bg-purple-900/5 rounded-full blur-[12rem]"></div>
-      </div>
-
+    <div className="min-h-screen bg-[#141415] text-[#a1a1a6] flex flex-col justify-between">
       {/* Toast Notifier */}
       <div className="toast-container">
         {toasts.map((t) => (
@@ -250,40 +258,53 @@ export default function CustomerDashboard() {
       </div>
 
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 py-4 px-6 md:px-8 max-w-[1400px] mx-auto w-full">
-        <div className="glass-card !rounded-full px-6 py-2.5 flex justify-between items-center w-full bg-[#0f0f15]/80 border border-white/5 shadow-lg backdrop-blur-md">
-          <Link href="/" className="font-bold tracking-tighter text-white hover:scale-105 transition-all text-lg">
-            Harsh<span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Edits</span>
+      <header className="sticky top-0 z-50 bg-[#0f0f10]/90 backdrop-blur-md border-b border-white/[0.06]">
+        <div className="px-6 max-w-[1200px] mx-auto h-14 flex justify-between items-center w-full">
+          <Link href="/" className="flex items-center gap-2 text-[#ededed] hover:opacity-80 transition-opacity">
+            <span className="w-2 h-2 rounded-full bg-[#4f8df5]" />
+            <span className="text-[14px] font-medium tracking-tight">HarshEdits</span>
           </Link>
-          <div className="flex items-center gap-4">
-            <button onClick={() => logout()} className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-bold text-xs px-5 py-2 rounded-full transition-all">
-              Sign Out
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/"
+              className="px-3 py-1.5 rounded-lg bg-[#19191b] hover:bg-[#232325] border border-white/[0.08] text-[12px] text-[#a1a1a6] hover:text-[#ededed] transition-colors"
+            >
+              Catalog
+            </Link>
+            <button
+              onClick={() => logout()}
+              className="inline-flex items-center gap-1.5 bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] border border-[#e5484d]/25 font-medium text-[12px] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Sign out</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Content Viewport */}
-      <main className="pt-28 pb-20 px-6 max-w-[1200px] mx-auto w-full relative z-10 flex-1 space-y-12">
+      <main className="py-10 px-6 max-w-[1200px] mx-auto w-full flex-1 space-y-8">
         {/* User Card */}
-        <div className="flex flex-col md:flex-row items-center gap-6 justify-between bg-white/2 border border-white/5 p-6 md:p-8 rounded-[2.5rem]">
-          <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-white text-2xl font-bold uppercase">
-              {currentUser?.displayName ? currentUser.displayName.charAt(0) : (currentUser?.email?.charAt(0) || "U")}
+        <div className="flex flex-col md:flex-row items-center gap-6 justify-between bg-[#19191b] border border-white/[0.08] p-6 rounded-2xl">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-[#141415] border border-white/[0.08] flex items-center justify-center text-[#ededed] text-[18px] font-medium shrink-0">
+              {currentUser?.displayName ? currentUser.displayName.charAt(0).toUpperCase() : currentUser?.email?.charAt(0).toUpperCase() || "U"}
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white tracking-tight">{currentUser?.displayName || "Creator Partner"}</h2>
-              <p className="text-xs text-gray-500">{currentUser?.email}</p>
+              <h2 className="text-[18px] font-medium text-[#ededed] tracking-tight">
+                {currentUser?.displayName || "Creator Partner"}
+              </h2>
+              <p className="text-[12px] text-[#85858b]">{currentUser?.email}</p>
             </div>
           </div>
-          <div className="flex gap-6 border-t border-white/5 md:border-t-0 pt-4 md:pt-0 w-full md:w-auto justify-around">
-            <div className="text-center">
-              <span className="text-[10px] text-gray-500 block uppercase font-bold">Total Orders</span>
-              <span className="text-lg font-black text-white">{orders.length}</span>
+          <div className="flex gap-8 border-t border-white/[0.06] md:border-t-0 pt-4 md:pt-0 w-full md:w-auto justify-around">
+            <div className="text-center md:text-right">
+              <span className="text-[11px] text-[#85858b] block">Total orders</span>
+              <span className="text-[18px] font-medium text-[#ededed] tabular-nums">{orders.length}</span>
             </div>
-            <div className="text-center">
-              <span className="text-[10px] text-gray-500 block uppercase font-bold">Approx Spent</span>
-              <span className="text-lg font-black text-emerald-400">
+            <div className="text-center md:text-right">
+              <span className="text-[11px] text-[#85858b] block">Total spent</span>
+              <span className="text-[18px] font-medium text-[#4cc38a] tabular-nums">
                 {(() => {
                   const calculatedSpent = orders.reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
                   const displaySpent = customerInfo?.totalSpent || calculatedSpent;
@@ -295,44 +316,68 @@ export default function CustomerDashboard() {
         </div>
 
         {/* Tab Selection */}
-        <div className="flex flex-wrap border-b border-white/5 gap-4 sm:gap-6">
+        <div className="flex flex-wrap border-b border-white/[0.06] gap-2">
           <button
             onClick={() => setActiveTab("library")}
-            className={`pb-4 text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
-              activeTab === "library" ? "text-indigo-400 border-indigo-500" : "text-gray-500 border-transparent hover:text-white"
+            className={`relative px-3.5 pb-3 text-[13px] font-medium transition-colors ${
+              activeTab === "library" ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
             }`}
           >
             My Download Library ({purchasedProducts.length})
+            {activeTab === "library" && (
+              <motion.span
+                layoutId="dash-tab-underline"
+                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4f8df5] rounded-full"
+              />
+            )}
           </button>
           <button
             onClick={() => setActiveTab("cloud")}
-            className={`pb-4 text-xs font-bold uppercase tracking-wider transition-all border-b-2 flex items-center gap-2 ${
-              activeTab === "cloud" ? "text-cyan-400 border-cyan-500" : "text-gray-500 border-transparent hover:text-white"
+            className={`relative px-3.5 pb-3 text-[13px] font-medium transition-colors inline-flex items-center gap-2 ${
+              activeTab === "cloud" ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
             }`}
           >
-            <i className="fa-solid fa-cloud text-xs"></i>
-            Personal Cloud Storage
+            <Cloud className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+            <span>Personal Cloud Storage</span>
             {personalCloudLicense ? (
-              <span className="text-[9px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.2 rounded font-mono font-bold uppercase">
-                {personalCloudLicense.plan || "PRO"}
+              <span className="text-[10px] bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/25 px-1.5 py-0.5 rounded font-mono capitalize">
+                {personalCloudLicense.plan || "Pro"}
               </span>
             ) : null}
+            {activeTab === "cloud" && (
+              <motion.span
+                layoutId="dash-tab-underline"
+                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4f8df5] rounded-full"
+              />
+            )}
           </button>
           <button
             onClick={() => setActiveTab("orders")}
-            className={`pb-4 text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
-              activeTab === "orders" ? "text-indigo-400 border-indigo-500" : "text-gray-500 border-transparent hover:text-white"
+            className={`relative px-3.5 pb-3 text-[13px] font-medium transition-colors ${
+              activeTab === "orders" ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
             }`}
           >
             Order History ({orders.length})
+            {activeTab === "orders" && (
+              <motion.span
+                layoutId="dash-tab-underline"
+                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4f8df5] rounded-full"
+              />
+            )}
           </button>
           <button
             onClick={() => setActiveTab("settings")}
-            className={`pb-4 text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
-              activeTab === "settings" ? "text-indigo-400 border-indigo-500" : "text-gray-500 border-transparent hover:text-white"
+            className={`relative px-3.5 pb-3 text-[13px] font-medium transition-colors ${
+              activeTab === "settings" ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
             }`}
           >
             Billing Settings
+            {activeTab === "settings" && (
+              <motion.span
+                layoutId="dash-tab-underline"
+                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4f8df5] rounded-full"
+              />
+            )}
           </button>
         </div>
 
@@ -340,36 +385,45 @@ export default function CustomerDashboard() {
         {activeTab === "library" && (
           <div className="space-y-4">
             {purchasedProducts.length === 0 ? (
-              <div className="text-center py-16 bg-white/2 border border-white/5 rounded-3xl">
-                <span className="text-3xl mb-3 block">📦</span>
-                <p className="text-xs text-gray-500">You haven't unlocked any asset packs yet.</p>
-                <Link href="/" className="text-xs text-indigo-400 font-bold hover:underline mt-2 block">
-                  Browse Store Catalog
+              <div className="text-center py-16 bg-[#19191b] border border-white/[0.08] rounded-2xl">
+                <Package className="w-7 h-7 mx-auto mb-3 text-[#85858b]" strokeWidth={1.5} />
+                <p className="text-[13px] text-[#85858b]">You haven&apos;t unlocked any asset packs yet.</p>
+                <Link href="/" className="text-[13px] text-[#4f8df5] font-medium hover:underline mt-2 inline-block">
+                  Browse store catalog
                 </Link>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {purchasedProducts.map((prod) => (
-                  <div key={prod.id} className="flex gap-4 p-5 bg-white/2 border border-white/5 rounded-2xl items-center justify-between">
-                    <div className="flex gap-4 items-center">
-                      <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/5 bg-dark-900 shrink-0">
-                        <img src={prod.ImageURL || "https://placehold.co/150"} alt="" className="w-full h-full object-cover" />
+                  <div
+                    key={prod.id}
+                    className="flex gap-4 p-4 bg-[#19191b] border border-white/[0.08] rounded-xl items-center justify-between"
+                  >
+                    <div className="flex gap-3.5 items-center min-w-0">
+                      <div className="w-14 h-14 rounded-lg overflow-hidden border border-white/[0.06] bg-[#141415] shrink-0">
+                        {prod.ImageURL ? (
+                          <img src={prod.ImageURL} alt={prod.Title || ""} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-[14px] font-medium text-[#85858b]">
+                            {(prod.Title || "A")[0].toUpperCase()}
+                          </div>
+                        )}
                       </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-white leading-snug">{prod.Title}</h4>
+                      <div className="min-w-0">
+                        <h4 className="text-[14px] font-medium text-[#ededed] leading-snug truncate">{prod.Title}</h4>
                         {prod.ownerUid ? (
-                          <span className="text-[10px] text-gray-500 font-bold block mb-1">
-                            By <span className="text-indigo-400">{creatorMap[prod.ownerUid] || "Creator"}</span>
+                          <span className="text-[11px] text-[#85858b] block mt-0.5">
+                            By <span className="text-[#4f8df5]">{creatorMap[prod.ownerUid] || "Creator"}</span>
                           </span>
                         ) : null}
-                        <span className="text-[10px] text-gray-600 uppercase font-black">{prod.Category}</span>
+                        <span className="text-[11px] text-[#85858b]">{prod.Category}</span>
                       </div>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 shrink-0">
                       <button
                         onClick={() => executeDownload(prod)}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[10px] uppercase px-4 py-2.5 rounded-lg transition-all"
+                        className="bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[12px] px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
                       >
                         Download
                       </button>
@@ -378,7 +432,7 @@ export default function CustomerDashboard() {
                           setRatingItem({ id: prod.id, title: prod.Title, version: "Latest", ownerUid: prod.ownerUid });
                           setIsRatingOpen(true);
                         }}
-                        className="bg-white/5 hover:bg-white/10 text-white border border-white/10 font-bold text-[10px] uppercase px-3 py-2.5 rounded-lg transition-all"
+                        className="bg-[#141415] hover:bg-[#232325] text-[#ededed] border border-white/[0.08] font-medium text-[12px] px-3 py-2 rounded-lg transition-colors cursor-pointer"
                       >
                         Rate
                       </button>
@@ -394,53 +448,52 @@ export default function CustomerDashboard() {
         {activeTab === "cloud" && (
           <div className="space-y-6">
             {personalCloudLicense ? (
-              <div className="bg-[#0f121d] border border-cyan-500/20 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
-
+              <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-6 sm:p-7 space-y-6">
                 {/* Header Info */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.06]">
                   <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                        {personalCloudLicense.plan || "PRO"} EDITION
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="text-[11px] bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/25 px-2.5 py-0.5 rounded-full font-medium capitalize">
+                        {personalCloudLicense.plan || "Pro"} edition
                       </span>
-                      <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                        {personalCloudLicense.status || "ACTIVE"}
+                      <span className="text-[11px] bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 px-2.5 py-0.5 rounded-full font-medium capitalize">
+                        {personalCloudLicense.status || "Active"}
                       </span>
                     </div>
-                    <h3 className="text-xl sm:text-2xl font-black text-white">
+                    <h3 className="text-[20px] font-medium text-[#ededed]">
                       Personal Cloud Storage System
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Private, self-hosted Windows storage with remote 4K video streaming & desktop control.
+                    <p className="text-[12px] text-[#85858b] mt-1">
+                      Private, self-hosted Windows storage with remote 4K streaming &amp; desktop control.
                     </p>
                   </div>
 
                   {/* Quota & Expiry badge */}
-                  <div className="flex gap-4 sm:text-right">
+                  <div className="flex gap-6 sm:text-right">
                     <div>
-                      <span className="text-[10px] text-slate-500 uppercase font-bold block">License Expiry</span>
-                      <span className="text-sm font-bold text-emerald-400">
+                      <span className="text-[11px] text-[#85858b] block">License expiry</span>
+                      <span className="text-[14px] font-medium text-[#4cc38a] tabular-nums">
                         {personalCloudLicense.expiryDate === "Lifetime" || !personalCloudLicense.expiryDate
-                          ? "Lifetime Access"
+                          ? "Lifetime access"
                           : new Date(personalCloudLicense.expiryDate).toLocaleDateString()}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 uppercase font-bold block">PC Machine Slots</span>
-                      <span className="text-sm font-bold text-cyan-300">
-                        {personalCloudLicense.devices?.length || personalCloudLicense.activatedMachines || 0} / {personalCloudLicense.maxMachines || 3} PCs
+                      <span className="text-[11px] text-[#85858b] block">PC machine slots</span>
+                      <span className="text-[14px] font-medium text-[#4f8df5] tabular-nums">
+                        {personalCloudLicense.devices?.length || personalCloudLicense.activatedMachines || 0} /{" "}
+                        {personalCloudLicense.maxMachines || 3} PCs
                       </span>
                     </div>
                   </div>
                 </div>
 
                 {/* License Key Box */}
-                <div className="bg-[#0a0d16] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-3">
+                <div className="bg-[#141415] border border-white/[0.06] rounded-xl p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                      <i className="fa-solid fa-key text-cyan-400"></i>
-                      Your Standalone License Key
+                    <span className="text-[12px] font-medium text-[#a1a1a6] flex items-center gap-2">
+                      <KeyRound className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                      Your standalone license key
                     </span>
                     <button
                       onClick={() => {
@@ -450,41 +503,45 @@ export default function CustomerDashboard() {
                         showToast("License Key copied to clipboard!", "success");
                         setTimeout(() => setCopiedKey(false), 2500);
                       }}
-                      className="px-3 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-500/20 transition flex items-center gap-1.5"
+                      className="px-3 py-1 rounded-lg bg-[#19191b] hover:bg-[#232325] text-[#ededed] text-[12px] font-medium border border-white/[0.08] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <i className={`fa-solid ${copiedKey ? "fa-check text-emerald-400" : "fa-copy"}`}></i>
-                      {copiedKey ? "Copied!" : "Copy Key"}
+                      {copiedKey ? (
+                        <Check className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.75} />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                      )}
+                      <span>{copiedKey ? "Copied" : "Copy key"}</span>
                     </button>
                   </div>
 
-                  <div className="font-mono text-sm sm:text-base font-black text-cyan-300 bg-black/40 px-4 py-3 rounded-xl border border-cyan-500/20 tracking-wider break-all select-all">
+                  <div className="font-mono text-[14px] sm:text-[15px] font-medium text-[#4f8df5] bg-[#19191b] px-4 py-3 rounded-lg border border-white/[0.08] break-all select-all">
                     {personalCloudLicense.key || personalCloudLicense.licenseKey || personalCloudLicense.id}
                   </div>
-                  <p className="text-[11px] text-slate-500">
-                    Use this license key or your SoftwareHubs <b>Email & Password</b> to activate the Windows PC desktop application.
+                  <p className="text-[12px] text-[#85858b]">
+                    Use this license key or your SoftwareHubs email and password to activate the Windows PC desktop app.
                   </p>
                 </div>
 
                 {/* Software Version & Actions */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
                   {/* Download Desktop App */}
                   <a
                     href={softwareUpdate?.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs flex flex-col justify-between gap-3 shadow-lg shadow-blue-500/20 transition group"
+                    className="p-4 rounded-xl bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[12px] flex flex-col justify-between gap-3 transition-colors group"
                   >
                     <div className="flex items-center justify-between">
-                      <i className="fa-solid fa-download text-lg"></i>
-                      <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded font-mono">
+                      <Download className="w-4 h-4" strokeWidth={1.5} />
+                      <span className="text-[11px] bg-white/20 px-2 py-0.5 rounded font-mono tabular-nums">
                         v{softwareUpdate?.currentVersion || "1.0.4"}
                       </span>
                     </div>
                     <div>
-                      <div className="font-extrabold text-sm group-hover:translate-x-0.5 transition-transform">
+                      <div className="font-medium text-[14px] group-hover:translate-x-0.5 transition-transform">
                         Download Windows PC App
                       </div>
-                      <span className="text-[10px] text-blue-200 font-normal">
+                      <span className="text-[11px] text-white/80 font-normal tabular-nums">
                         Installer .exe ({softwareUpdate?.fileSizeMB || 48.5} MB)
                       </span>
                     </div>
@@ -493,24 +550,26 @@ export default function CustomerDashboard() {
                   {/* Open Web Gateway */}
                   <Link
                     href="/cloud"
-                    className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs flex flex-col justify-between gap-3 transition group"
+                    className="p-4 rounded-xl bg-[#141415] hover:bg-[#232325] border border-white/[0.08] text-[#ededed] font-medium text-[12px] flex flex-col justify-between gap-3 transition-colors group"
                   >
                     <div className="flex items-center justify-between">
-                      <i className="fa-solid fa-globe text-lg text-emerald-400"></i>
-                      <span className="text-[10px] text-emerald-400 font-mono">P2P LIVE</span>
+                      <Globe className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
+                      <span className="text-[11px] text-[#4cc38a] font-mono">P2P Live</span>
                     </div>
                     <div>
-                      <div className="font-extrabold text-sm group-hover:translate-x-0.5 transition-transform">
+                      <div className="font-medium text-[14px] group-hover:translate-x-0.5 transition-transform">
                         Open Cloud Web Gateway
                       </div>
-                      <span className="text-[10px] text-slate-400 font-normal">
-                        Access PC files, 4K player & screen mirror
+                      <span className="text-[11px] text-[#85858b] font-normal">
+                        Access PC files, 4K player &amp; screen mirror
                       </span>
                     </div>
                   </Link>
 
                   {/* Upgrade to Pro (if trial or starter) */}
-                  {(personalCloudLicense.plan === "starter" || personalCloudLicense.plan === "trial" || personalCloudLicense.isTrial) ? (
+                  {personalCloudLicense.plan === "starter" ||
+                  personalCloudLicense.plan === "trial" ||
+                  personalCloudLicense.isTrial ? (
                     <button
                       onClick={() => {
                         setCheckoutItem({
@@ -520,29 +579,32 @@ export default function CustomerDashboard() {
                         });
                         setIsCheckoutOpen(true);
                       }}
-                      className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 border border-amber-500/30 text-amber-300 font-bold text-xs flex flex-col justify-between gap-3 transition text-left cursor-pointer"
+                      className="p-4 rounded-xl bg-[#e5a93c]/10 hover:bg-[#e5a93c]/15 border border-[#e5a93c]/25 text-[#e5a93c] font-medium text-[12px] flex flex-col justify-between gap-3 transition-colors text-left cursor-pointer"
                     >
                       <div className="flex items-center justify-between">
-                        <i className="fa-solid fa-crown text-lg text-amber-400"></i>
-                        <span className="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded font-bold">UPGRADE</span>
+                        <Crown className="w-4 h-4 text-[#e5a93c]" strokeWidth={1.5} />
+                        <span className="text-[11px] bg-[#e5a93c]/15 px-2 py-0.5 rounded font-medium">Upgrade</span>
                       </div>
                       <div>
-                        <div className="font-extrabold text-sm text-white flex items-center justify-between">
+                        <div className="font-medium text-[14px] text-[#ededed] flex items-center justify-between">
                           <span>Upgrade to Lifetime Pro</span>
-                          <span className="text-amber-400 font-mono text-xs">{pricing.currency === "INR" ? `₹${dynamicProPrice}` : `$${dynamicProPrice}`}</span>
+                          <span className="text-[#e5a93c] font-mono text-[12px] tabular-nums">
+                            {pricing.currency === "INR" ? `₹${dynamicProPrice}` : `$${dynamicProPrice}`}
+                          </span>
                         </div>
-                        <span className="text-[10px] text-amber-200 font-normal">
-                          Unlock 3 PCs, 4K streaming & screen mirror
+                        <span className="text-[11px] text-[#a1a1a6] font-normal">
+                          Unlock 3 PCs, 4K streaming &amp; screen mirror
                         </span>
                       </div>
                     </button>
                   ) : (
-                    <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-slate-400 text-xs flex flex-col justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
-                        <i className="fa-solid fa-circle-check"></i> Highest Tier Active
+                    <div className="p-4 rounded-xl bg-[#141415] border border-white/[0.06] text-[#a1a1a6] text-[12px] flex flex-col justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[#4cc38a] font-medium text-[12px]">
+                        <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                        <span>Highest tier active</span>
                       </div>
-                      <p className="text-[11px] text-slate-500">
-                        You have full Lifetime access with multi-machine sync and free updates.
+                      <p className="text-[11px] text-[#85858b]">
+                        You have full lifetime access with multi-machine sync and free updates.
                       </p>
                     </div>
                   )}
@@ -550,19 +612,19 @@ export default function CustomerDashboard() {
               </div>
             ) : (
               /* No License Yet */
-              <div className="bg-[#0f121d] border border-white/10 rounded-3xl p-8 sm:p-12 text-center space-y-6 max-w-2xl mx-auto shadow-2xl">
-                <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center text-3xl mx-auto">
-                  <i className="fa-solid fa-cloud"></i>
+              <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-8 sm:p-10 text-center space-y-5 max-w-2xl mx-auto">
+                <div className="w-12 h-12 rounded-xl bg-[#141415] text-[#4f8df5] border border-white/[0.08] flex items-center justify-center mx-auto">
+                  <Cloud className="w-6 h-6" strokeWidth={1.5} />
                 </div>
 
                 <div>
-                  <h3 className="text-2xl font-black text-white">Turn Your PC Into Private Cloud Storage</h3>
-                  <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mt-2 leading-relaxed">
-                    Zero monthly cloud storage fees. Stream 4K video, mirror your desktop screen, and access unlimited storage straight from your phone.
+                  <h3 className="text-[20px] font-medium text-[#ededed]">Turn your PC into private cloud storage</h3>
+                  <p className="text-[13px] text-[#85858b] max-w-md mx-auto mt-2 leading-relaxed">
+                    Zero monthly cloud storage fees. Stream 4K video, mirror your desktop screen, and access storage from your phone.
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
                   <button
                     onClick={() => {
                       setCheckoutItem({
@@ -572,17 +634,17 @@ export default function CustomerDashboard() {
                       });
                       setIsCheckoutOpen(true);
                     }}
-                    className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-xs shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>Get Lifetime License</span>
-                    <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                    <span>Get lifetime license</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
 
                   <Link
                     href="/personal-cloud"
-                    className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-bold text-xs border border-white/10 transition-all flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#141415] hover:bg-[#232325] text-[#ededed] font-medium text-[13px] border border-white/[0.08] transition-colors inline-flex items-center justify-center gap-2"
                   >
-                    <span>Explore All Features & Free Trial</span>
+                    <span>Explore features &amp; free trial</span>
                   </Link>
                 </div>
               </div>
@@ -593,29 +655,29 @@ export default function CustomerDashboard() {
         {activeTab === "orders" && (
           <div className="space-y-4">
             {orders.length === 0 ? (
-              <div className="text-center py-16 bg-white/2 border border-white/5 rounded-3xl">
-                <p className="text-xs text-gray-500">No payment transaction logs found.</p>
+              <div className="text-center py-16 bg-[#19191b] border border-white/[0.08] rounded-2xl">
+                <p className="text-[13px] text-[#85858b]">No payment transaction logs found.</p>
               </div>
             ) : (
-              <div className="bg-white/2 border border-white/5 rounded-3xl overflow-hidden">
-                <table className="w-full text-left text-xs border-collapse">
+              <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
+                <table className="w-full text-left text-[12px] border-collapse">
                   <thead>
-                    <tr className="border-b border-white/5 bg-white/2 text-gray-500 font-bold uppercase text-[9px] tracking-wider">
+                    <tr className="border-b border-white/[0.06] bg-[#141415] text-[#85858b] font-medium">
                       <th className="p-4">Item details</th>
                       <th className="p-4">Payment ID</th>
-                      <th className="p-4">Amount Paid</th>
+                      <th className="p-4">Amount paid</th>
                       <th className="p-4">Date</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-white/[0.06]">
                     {orders.map((ord) => (
-                      <tr key={ord.id} className="border-b border-white/5 hover:bg-white/2 transition-all">
-                        <td className="p-4 font-bold text-white">{ord.itemTitle}</td>
-                        <td className="p-4 font-mono text-gray-500 text-[10px]">{ord.paymentId}</td>
-                        <td className="p-4 font-black text-emerald-400">
+                      <tr key={ord.id} className="hover:bg-[#232325]/50 transition-colors">
+                        <td className="p-4 font-medium text-[#ededed]">{ord.itemTitle}</td>
+                        <td className="p-4 font-mono text-[#85858b] text-[11px]">{ord.paymentId}</td>
+                        <td className="p-4 font-medium text-[#4cc38a] tabular-nums">
                           {ord.currency === "INR" ? `₹${ord.amount}` : `$${ord.amount.toFixed(2)}`}
                         </td>
-                        <td className="p-4 text-gray-500">
+                        <td className="p-4 text-[#85858b] tabular-nums">
                           {ord.timestamp ? new Date(ord.timestamp.seconds * 1000).toLocaleDateString() : "Recently"}
                         </td>
                       </tr>
@@ -628,51 +690,53 @@ export default function CustomerDashboard() {
         )}
 
         {activeTab === "settings" && (
-          <div className="bg-white/2 border border-white/5 p-6 md:p-8 rounded-[2.5rem] max-w-xl">
-            <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest border-b border-white/5 pb-2 mb-6">Billing & Account Details</h3>
-            
+          <div className="bg-[#19191b] border border-white/[0.08] p-6 rounded-2xl max-w-xl">
+            <h3 className="text-[15px] font-medium text-[#ededed] border-b border-white/[0.06] pb-3 mb-5">
+              Billing &amp; account details
+            </h3>
+
             <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Contact Phone</label>
+              <div className="space-y-1.5">
+                <label className="text-[12px] text-[#a1a1a6] font-medium block">Contact phone</label>
                 <input
                   type="text"
                   disabled={!isEditing}
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   placeholder="e.g. +91 9876543210"
-                  className={`w-full bg-dark-900 border rounded-xl px-4 py-3 text-xs outline-none text-white ${
-                    isEditing ? "border-white/10 focus:border-indigo-500" : "border-transparent cursor-not-allowed opacity-60"
+                  className={`w-full !bg-[#141415] !border !rounded-lg !px-3.5 !py-2.5 text-[13px] outline-none text-[#ededed] ${
+                    isEditing ? "!border-white/[0.08] focus:!border-[#4f8df5]/50" : "!border-white/[0.04] cursor-not-allowed opacity-60"
                   }`}
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Billing / Physical Address</label>
+              <div className="space-y-1.5">
+                <label className="text-[12px] text-[#a1a1a6] font-medium block">Billing / physical address</label>
                 <textarea
                   rows={3}
                   disabled={!isEditing}
                   value={editAddress}
                   onChange={(e) => setEditAddress(e.target.value)}
                   placeholder="Street details, Country, State, Postal code..."
-                  className={`w-full bg-dark-900 border rounded-xl px-4 py-3 text-xs outline-none text-white resize-none ${
-                    isEditing ? "border-white/10 focus:border-indigo-500" : "border-transparent cursor-not-allowed opacity-60"
+                  className={`w-full !bg-[#141415] !border !rounded-lg !px-3.5 !py-2.5 text-[13px] outline-none text-[#ededed] resize-none ${
+                    isEditing ? "!border-white/[0.08] focus:!border-[#4f8df5]/50" : "!border-white/[0.04] cursor-not-allowed opacity-60"
                   }`}
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+              <div className="flex justify-end gap-2.5 pt-4 border-t border-white/[0.06]">
                 {isEditing ? (
                   <>
                     <button
                       onClick={() => setIsEditing(false)}
-                      className="bg-white/5 hover:bg-white/10 text-white font-bold text-xs px-5 py-2.5 rounded-xl border border-white/10 transition-all"
+                      className="bg-[#141415] hover:bg-[#232325] text-[#ededed] font-medium text-[12px] px-4 py-2 rounded-lg border border-white/[0.08] transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={handleSaveProfile}
                       disabled={savingProfile}
-                      className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition-all"
+                      className="bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[12px] px-4 py-2 rounded-lg transition-colors cursor-pointer"
                     >
                       {savingProfile ? "Saving..." : "Save details"}
                     </button>
@@ -680,9 +744,9 @@ export default function CustomerDashboard() {
                 ) : (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-6 py-2.5 rounded-xl transition-all"
+                    className="bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[12px] px-5 py-2 rounded-lg transition-colors cursor-pointer"
                   >
-                    Edit Details
+                    Edit details
                   </button>
                 )}
               </div>
@@ -692,8 +756,8 @@ export default function CustomerDashboard() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-8 text-center text-xs text-gray-600 relative z-10 w-full">
-        <p>&copy; {new Date().getFullYear()} Harsh Edits. All rights reserved.</p>
+      <footer className="border-t border-white/[0.06] py-6 text-center text-[12px] text-[#85858b] w-full">
+        <p>&copy; {new Date().getFullYear()} HarshEdits. All rights reserved.</p>
       </footer>
 
       {/* Ratings Modal */}

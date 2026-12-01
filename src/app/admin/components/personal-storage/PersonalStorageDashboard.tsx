@@ -8,6 +8,20 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
+import { motion } from "framer-motion";
+import {
+  Server,
+  ArrowUpRight,
+  AlertTriangle,
+  X,
+  PieChart,
+  Users,
+  Tags,
+  Link2,
+  CreditCard,
+  KeyRound,
+  CloudDownload,
+} from "lucide-react";
 
 import dynamic from "next/dynamic";
 
@@ -19,7 +33,7 @@ import type { LicenseRecord } from "./LicensingTab";
 
 const SubTabLoading = () => (
   <div className="flex items-center justify-center py-20">
-    <div className="w-7 h-7 border-2 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin" />
+    <div className="w-6 h-6 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin" />
   </div>
 );
 
@@ -238,14 +252,14 @@ export default function PersonalStorageDashboard() {
   }, []);
 
   // Tabs metadata
-  const TABS: { id: PSTabType; label: string; icon: string; badge?: number }[] = [
-    { id: "overview", label: "Overview", icon: "fa-chart-pie" },
-    { id: "leads", label: "Leads & Customers", icon: "fa-users", badge: leads.length },
-    { id: "pricing", label: "Pricing Management", icon: "fa-tags" },
-    { id: "customlinks", label: "Custom Links", icon: "fa-link", badge: customLinks.length },
-    { id: "payments", label: "Payments", icon: "fa-credit-card", badge: payments.length },
-    { id: "licensing", label: "Licensing", icon: "fa-key", badge: licenses.length },
-    { id: "updates", label: "Software Updates", icon: "fa-cloud-arrow-down" },
+  const TABS: { id: PSTabType; label: string; Icon: React.ComponentType<any>; badge?: number }[] = [
+    { id: "overview", label: "Overview", Icon: PieChart },
+    { id: "leads", label: "Leads & Customers", Icon: Users, badge: leads.length },
+    { id: "pricing", label: "Pricing Management", Icon: Tags },
+    { id: "customlinks", label: "Custom Links", Icon: Link2, badge: customLinks.length },
+    { id: "payments", label: "Payments", Icon: CreditCard, badge: payments.length },
+    { id: "licensing", label: "Licensing", Icon: KeyRound, badge: licenses.length },
+    { id: "updates", label: "Software Updates", Icon: CloudDownload },
   ];
   // Overview Stats
   const totalRevenue = payments
@@ -273,88 +287,98 @@ export default function PersonalStorageDashboard() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6 text-[#ededed]">
       {/* Top Banner & Title Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#121622] p-4 sm:p-5 rounded-2xl border border-white/5 shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#19191b] p-5 rounded-xl border border-white/[0.08]">
         <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white text-lg sm:text-xl shadow-lg shadow-cyan-500/25 shrink-0 mt-0.5 sm:mt-0">
-            <i className="fa-solid fa-server"></i>
+          <div className="w-10 h-10 rounded-xl bg-[#141415] border border-white/[0.08] flex items-center justify-center text-[#4f8df5] shrink-0">
+            <Server className="w-5 h-5" strokeWidth={1.5} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight leading-tight">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[18px] font-medium text-[#ededed] tracking-tight leading-tight">
                 Personal Cloud Dashboard
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Live Real-Time Sync
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 whitespace-nowrap shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+                Live sync
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
-              Dedicated management center for Personal Cloud customers, sales, licenses, and software links
+            <p className="text-[12px] text-[#85858b] mt-1 leading-relaxed">
+              Manage Personal Cloud customers, pricing, licenses, and software distribution
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t border-white/5 sm:border-0">
+        <div className="flex items-center gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t border-white/[0.06] sm:border-0">
           <a
             href="/personal-cloud"
             target="_blank"
             rel="noreferrer"
-            className="w-full sm:w-auto justify-center flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-medium border border-white/10 transition"
+            className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#141415] hover:bg-[#232325] text-[#ededed] text-[12px] font-medium border border-white/[0.08] transition-colors"
           >
-            <i className="fa-solid fa-arrow-up-right-from-square text-cyan-400"></i>
-            Live Storefront
+            <span>Live storefront</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
           </a>
         </div>
       </div>
 
       {permissionError && (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-start justify-between gap-3 text-xs text-amber-200 animate-in fade-in">
+        <div className="bg-[#e5a93c]/10 border border-[#e5a93c]/25 rounded-xl p-4 flex items-start justify-between gap-3 text-[12px] text-[#ededed]">
           <div className="flex items-start gap-2.5">
-            <i className="fa-solid fa-triangle-exclamation text-amber-400 text-sm mt-0.5"></i>
+            <AlertTriangle className="w-4 h-4 text-[#e5a93c] shrink-0 mt-0.5" strokeWidth={1.5} />
             <div>
-              <strong className="font-semibold text-amber-300 block mb-0.5">Cloud Firestore Security Notice</strong>
-              <span>
-                Your Firestore security rules need to be updated in Firebase Console to allow reading Personal Cloud collections. Copy the rules from <code className="bg-black/40 px-1.5 py-0.5 rounded text-amber-300 font-mono">firestore.rules</code> into Firebase Console &gt; Firestore Database &gt; Rules.
+              <strong className="font-medium text-[#e5a93c] block mb-0.5">Cloud Firestore Security Notice</strong>
+              <span className="text-[#a1a1a6]">
+                Your Firestore security rules need to be updated in Firebase Console to allow reading Personal Cloud collections. Copy the rules from{" "}
+                <code className="bg-[#141415] border border-white/[0.08] px-1.5 py-0.5 rounded text-[#e5a93c] font-mono text-[11px]">
+                  firestore.rules
+                </code>{" "}
+                into Firebase Console &gt; Firestore Database &gt; Rules.
               </span>
             </div>
           </div>
           <button
             onClick={() => setPermissionError(null)}
-            className="text-amber-400 hover:text-white p-1"
+            className="text-[#85858b] hover:text-[#ededed] p-1 rounded-md hover:bg-[#232325] transition-colors"
+            aria-label="Dismiss notice"
           >
-            <i className="fa-solid fa-xmark"></i>
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       )}
 
       {/* Top Navigation Tabs */}
-      <div className="bg-[#121622] p-1.5 rounded-xl border border-white/5 flex items-center gap-1 overflow-x-auto scrollbar-none touch-pan-x">
+      <div className="bg-[#19191b] p-1.5 rounded-xl border border-white/[0.08] flex items-center gap-1 overflow-x-auto scrollbar-none touch-pan-x">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
+          const IconComponent = tab.Icon;
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-200 shrink-0 ${
-                isActive
-                  ? "bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-400 border border-cyan-500/30 shadow-md shadow-cyan-500/10"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]"
+              className={`relative flex items-center gap-2 px-3.5 py-2 rounded-lg text-[12px] font-medium whitespace-nowrap transition-colors shrink-0 ${
+                isActive ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
               }`}
             >
-              <i
-                className={`fa-solid ${tab.icon} ${
-                  isActive ? "text-cyan-400" : "text-slate-500"
-                } text-xs`}
-              ></i>
-              <span>{tab.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="ps-tab-pill"
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 bg-[#232325] border border-white/[0.08] rounded-lg"
+                />
+              )}
+              <IconComponent
+                className={`relative z-10 w-3.5 h-3.5 ${isActive ? "text-[#4f8df5]" : "text-[#85858b]"}`}
+                strokeWidth={1.5}
+              />
+              <span className="relative z-10">{tab.label}</span>
               {typeof tab.badge === "number" && tab.badge > 0 && (
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                  className={`relative z-10 text-[11px] px-1.5 py-0.5 rounded-md font-medium tabular-nums ${
                     isActive
-                      ? "bg-cyan-500 text-black"
-                      : "bg-white/10 text-slate-400"
+                      ? "bg-[#4f8df5] text-white"
+                      : "bg-[#141415] border border-white/[0.06] text-[#85858b]"
                   }`}
                 >
                   {tab.badge}
@@ -367,9 +391,9 @@ export default function PersonalStorageDashboard() {
 
       {/* Tab Content Display */}
       {loading ? (
-        <div className="bg-[#121622] p-16 rounded-2xl border border-white/5 text-center">
-          <div className="w-10 h-10 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-slate-400 text-xs">Syncing Personal Cloud collections from Firestore...</p>
+        <div className="bg-[#19191b] p-16 rounded-xl border border-white/[0.08] text-center">
+          <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-[#85858b] text-[12px]">Syncing Personal Cloud collections from Firestore...</p>
         </div>
       ) : (
         <div>
@@ -382,29 +406,17 @@ export default function PersonalStorageDashboard() {
             />
           )}
 
-          {activeTab === "leads" && (
-            <LeadsTab leads={leads} />
-          )}
+          {activeTab === "leads" && <LeadsTab leads={leads} />}
 
-          {activeTab === "pricing" && (
-            <PricingTab />
-          )}
+          {activeTab === "pricing" && <PricingTab />}
 
-          {activeTab === "customlinks" && (
-            <CustomLinksTab links={customLinks} />
-          )}
+          {activeTab === "customlinks" && <CustomLinksTab links={customLinks} />}
 
-          {activeTab === "payments" && (
-            <PaymentsTab payments={payments} />
-          )}
+          {activeTab === "payments" && <PaymentsTab payments={payments} />}
 
-          {activeTab === "licensing" && (
-            <LicensingTab licenses={licenses} />
-          )}
+          {activeTab === "licensing" && <LicensingTab licenses={licenses} />}
 
-          {activeTab === "updates" && (
-            <SoftwareUpdatesTab />
-          )}
+          {activeTab === "updates" && <SoftwareUpdatesTab />}
         </div>
       )}
     </div>

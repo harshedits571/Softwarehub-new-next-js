@@ -5,7 +5,8 @@ import Link from "next/link";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { firestore } from "../../utils/firebase";
 import { LegalLayout } from "../../components/LegalLayout";
-import ScrollReveal from "../../components/ScrollReveal";
+import { motion } from "framer-motion";
+import { ArrowRight, Store } from "lucide-react";
 
 interface Creator {
   uid: string;
@@ -53,77 +54,109 @@ export default function CreatorsDirectory() {
 
   return (
     <LegalLayout
-      title={
-        <>
-          Creator's <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-indigo-500">Storefronts</span>
-        </>
-      }
-      subtitle="Discover and browse exclusive resources uploaded by certified community creators."
+      title="Creator storefronts"
+      subtitle="Browse tools, presets, and packs built by verified community editors."
     >
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-          <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-          <p className="text-xs font-semibold">Loading certified creators...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="rounded-2xl bg-[#19191b] border border-white/[0.08] p-6 space-y-4"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-[#232325] skeleton-shimmer" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-1/3 rounded bg-[#232325] skeleton-shimmer" />
+                  <div className="h-3 w-1/4 rounded bg-[#232325] skeleton-shimmer" />
+                </div>
+              </div>
+              <div className="h-3 w-full rounded bg-[#232325] skeleton-shimmer" />
+            </div>
+          ))}
         </div>
       ) : (
         <div className="space-y-8">
           {creators.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {creators.map((creator, index) => {
                 const details = creator.creatorDetails || {};
-                const displayName = details.displayName || creator.name || "Anonymous Creator";
-                const bio = details.bio || "Certified SoftwhereHub marketplace merchant uploading premium editing assets.";
+                const displayName =
+                  details.displayName || creator.name || "Creator";
+                const bio =
+                  details.bio ||
+                  "Verified marketplace creator building editing assets.";
                 const avatar = details.avatarUrl || "";
 
                 return (
-                  <ScrollReveal
+                  <motion.div
                     key={creator.uid}
-                    delay={index * 0.1}
-                    className="glass-card hover:border-indigo-500/30 p-6 rounded-3xl flex flex-col justify-between transition-all group relative overflow-hidden bg-[#0A0A0F]/80 backdrop-blur-md border border-white/5 shadow-xl"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.3,
+                      delay: Math.min(index * 0.05, 0.25),
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    whileHover={{ y: -2 }}
+                    className="studio-card rounded-2xl p-6 flex flex-col justify-between"
                   >
-                    {/* Background glow hover effect */}
-                    <div className="absolute inset-0 bg-indigo-500/5 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none -z-10"></div>
-                    
                     <div className="flex items-start gap-4">
-                      {/* Avatar */}
-                      <div className="w-16 h-16 rounded-2xl bg-indigo-500 flex items-center justify-center font-bold text-white shadow-lg overflow-hidden shrink-0 border border-white/10">
+                      <div className="w-14 h-14 rounded-full bg-[#232325] border border-white/[0.08] flex items-center justify-center font-medium text-[#ededed] overflow-hidden shrink-0">
                         {avatar ? (
-                          <img src={avatar} alt={displayName} className="w-full h-full object-cover" />
+                          <img
+                            src={avatar}
+                            alt={displayName}
+                            className="w-full h-full object-cover"
+                          />
                         ) : (
-                          <span className="text-xl">{displayName[0].toUpperCase()}</span>
+                          <span className="text-base">
+                            {displayName[0].toUpperCase()}
+                          </span>
                         )}
                       </div>
 
-                      {/* Info */}
                       <div className="space-y-1 min-w-0">
-                        <h3 className="text-lg font-black text-white group-hover:text-indigo-400 transition-colors truncate">
-                          {displayName}
-                        </h3>
-                        <p className="text-xs text-indigo-400 font-bold tracking-widest uppercase">Verified Creator</p>
-                        <p className="text-xs text-gray-400 mt-2 line-clamp-3 leading-relaxed">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-medium text-[#ededed] truncate">
+                            {displayName}
+                          </h3>
+                          <span className="font-mono text-[11px] text-[#4cc38a] shrink-0">
+                            Verified
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#a1a1a6] line-clamp-3 leading-relaxed">
                           {bio}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-white/5 flex justify-end">
+                    <div className="mt-5 pt-4 border-t border-white/[0.06] flex justify-end">
                       <Link
                         href={`/creator/${creator.uid}`}
-                        className="bg-indigo-600/10 hover:bg-indigo-600 text-indigo-400 hover:text-white rounded-xl text-xs font-bold px-4 py-2.5 transition-all border border-indigo-500/20 active:scale-95 flex items-center gap-2"
+                        className="h-9 px-4 bg-[#232325] hover:bg-[#ededed] text-[#ededed] hover:text-[#141415] rounded-lg text-xs font-medium transition-colors border border-white/[0.08] inline-flex items-center gap-1.5 group"
                       >
-                        Visit Storefront <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                        <span>Visit storefront</span>
+                        <ArrowRight
+                          className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                          strokeWidth={1.5}
+                        />
                       </Link>
                     </div>
-                  </ScrollReveal>
+                  </motion.div>
                 );
               })}
             </div>
           ) : (
-            <div className="text-center py-20 text-gray-500 glass-card border-dashed border-white/10 rounded-3xl bg-[#0f0f15]/50">
-              <span className="text-4xl block mb-4">🎨</span>
-              <h3 className="text-lg font-bold text-white mb-2">No creators active yet</h3>
-              <p className="text-xs text-gray-400 max-w-sm mx-auto leading-relaxed">
-                We are currently reviewing applications. If you are a creator wanting to list your assets on our storefront, apply in your profile options.
+            <div className="text-center py-16 bg-[#19191b] border border-white/[0.08] rounded-2xl">
+              <div className="w-12 h-12 rounded-xl bg-[#232325] border border-white/[0.08] flex items-center justify-center mx-auto mb-4 text-[#85858b]">
+                <Store className="w-5 h-5" strokeWidth={1.5} />
+              </div>
+              <h3 className="text-base font-medium text-[#ededed] mb-1">
+                No creators active yet
+              </h3>
+              <p className="text-xs text-[#85858b] max-w-sm mx-auto leading-relaxed">
+                Creator storefronts will appear here once approved.
               </p>
             </div>
           )}

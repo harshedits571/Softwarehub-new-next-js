@@ -3,6 +3,33 @@
 import React from "react";
 import { UserProfile } from "../../../context/AuthContext";
 import { User } from "firebase/auth";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  LayoutDashboard,
+  Server,
+  Images,
+  Disc,
+  Puzzle,
+  Code2,
+  Film,
+  Wrench,
+  GraduationCap,
+  ListChecks,
+  Mail,
+  AlertTriangle,
+  FileText,
+  IndianRupee,
+  Users,
+  CheckSquare,
+  Activity,
+  Star,
+  SlidersHorizontal,
+  BarChart3,
+  TrendingUp,
+  CloudDownload,
+  LogOut,
+  X,
+} from "lucide-react";
 
 interface AdminSidebarProps {
   activeTab: string;
@@ -14,6 +41,56 @@ interface AdminSidebarProps {
   setIsMobileMenuOpen?: (open: boolean) => void;
 }
 
+interface SidebarGroup {
+  title: string;
+  items: { id: string; label: string; icon: React.ComponentType<any> }[];
+}
+
+const SIDEBAR_GROUPS: SidebarGroup[] = [
+  {
+    title: "Overview",
+    items: [
+      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { id: "analytics", label: "Analytics", icon: BarChart3 },
+      { id: "personalStorage", label: "Personal Cloud", icon: Server },
+    ],
+  },
+  {
+    title: "Catalog",
+    items: [
+      { id: "adobeSoftware", label: "Adobe Software", icon: Disc },
+      { id: "plugins", label: "Plugins", icon: Puzzle },
+      { id: "scripts", label: "Scripts & Extensions", icon: Code2 },
+      { id: "assets", label: "Assets", icon: Film },
+      { id: "utilities", label: "Utilities", icon: Wrench },
+      { id: "courses", label: "Courses", icon: GraduationCap },
+      { id: "simplePluginsList", label: "100+ Plugins List", icon: ListChecks },
+      { id: "banners", label: "Banners", icon: Images },
+      { id: "driveImport", label: "Google Drive Import", icon: CloudDownload },
+    ],
+  },
+  {
+    title: "Commerce & Creators",
+    items: [
+      { id: "revenueDashboard", label: "Revenue & Users", icon: IndianRupee },
+      { id: "creatorCRM", label: "Creator CRM", icon: Users },
+      { id: "productApprovals", label: "Submission Approvals", icon: CheckSquare },
+      { id: "vendorAnalytics", label: "My Sales", icon: TrendingUp },
+    ],
+  },
+  {
+    title: "Support & System",
+    items: [
+      { id: "userMessages", label: "User Messages", icon: Mail },
+      { id: "brokenLinks", label: "Broken Links", icon: AlertTriangle },
+      { id: "ratings", label: "Ratings & Feedback", icon: Star },
+      { id: "auditLogs", label: "Activity Log", icon: FileText },
+      { id: "firebaseTelemetry", label: "Telemetry", icon: Activity },
+      { id: "siteSettings", label: "Settings", icon: SlidersHorizontal },
+    ],
+  },
+];
+
 export default function AdminSidebar({
   activeTab,
   setActiveTab,
@@ -23,141 +100,131 @@ export default function AdminSidebar({
   isMobileMenuOpen = false,
   setIsMobileMenuOpen,
 }: AdminSidebarProps) {
-  const tabs = [
-    { id: "dashboard", label: "Dashboard", icon: "fa-solid fa-chart-line" },
-    {
-      id: "personalStorage",
-      label: "Personal Storage",
-      icon: "fa-solid fa-server text-cyan-400",
-      style: {
-        borderLeft: "2px solid #06b6d4",
-        background: "linear-gradient(135deg, rgba(6,182,212,0.15), rgba(59,130,246,0.08))",
-      },
-    },
-    { id: "banners", label: "Banners", icon: "fa-solid fa-images" },
-    { id: "adobeSoftware", label: "Adobe Software", icon: "fa-solid fa-compact-disc" },
-    { id: "plugins", label: "Plugins", icon: "fa-solid fa-puzzle-piece" },
-    { id: "scripts", label: "Scripts & Extensions", icon: "fa-solid fa-code" },
-    { id: "assets", label: "Assets", icon: "fa-solid fa-photo-film" },
-    { id: "utilities", label: "Utilities & Other Software", icon: "fa-solid fa-toolbox" },
-    { id: "courses", label: "Courses", icon: "fa-solid fa-graduation-cap" },
-    { id: "simplePluginsList", label: "100+ Plugins List", icon: "fa-solid fa-list-check" },
-    { id: "userMessages", label: "User Messages", icon: "fa-solid fa-envelope" },
-    { id: "brokenLinks", label: "Broken Links", icon: "fa-solid fa-triangle-exclamation" },
-    { id: "auditLogs", label: "Activity Log", icon: "fa-solid fa-file-invoice" },
-    { id: "revenueDashboard", label: "Revenue & Users", icon: "fa-solid fa-sack-dollar" },
-    { id: "creatorCRM", label: "Creator CRM", icon: "fa-solid fa-users-viewfinder", style: { borderLeft: "2px solid #06b6d4", background: "rgba(6,182,212,0.05)" } },
-    { id: "productApprovals", label: "Submission Approvals", icon: "fa-solid fa-square-check", style: { borderLeft: "2px solid #eab308", background: "rgba(234,179,8,0.05)" } },
-    { id: "firebaseTelemetry", label: "Blaze Telemetry", icon: "fa-solid fa-gauge", style: { borderLeft: "2px solid #a855f7", background: "rgba(168,85,247,0.05)" } },
-    { id: "imageAssets", label: "Image Assets", icon: "fa-solid fa-image" },
-    { id: "ratings", label: "Ratings & Feedback", icon: "fa-solid fa-star" },
-    { id: "siteSettings", label: "Settings", icon: "fa-solid fa-sliders" },
-    {
-      id: "analytics",
-      label: "Analytics",
-      icon: "fa-solid fa-chart-simple",
-      style: {
-        borderLeft: "2px solid rgba(34,197,94,0.3)",
-        background: "linear-gradient(135deg, rgba(34,197,94,0.08), rgba(16,185,129,0.08))",
-      },
-    },
-    {
-      id: "vendorAnalytics",
-      label: "My Sales",
-      icon: "fa-solid fa-dollar-sign text-amber-500",
-      style: {
-        borderLeft: "2px solid rgba(245,158,11,0.3)",
-        background: "linear-gradient(135deg, rgba(245,158,11,0.08), rgba(217,119,6,0.08))",
-      },
-    },
-    {
-      id: "driveImport",
-      label: "Google Drive Import",
-      icon: "fa-solid fa-cloud-arrow-down text-indigo-400",
-      style: {
-        borderLeft: "2px solid rgba(99,102,241,0.3)",
-        background: "linear-gradient(135deg, rgba(99,102,241,0.08), rgba(99,102,241,0.08))",
-      },
-    },
-  ];
+  const isSuperAdmin = userProfile?.role === "admin";
+  const permissions = userProfile?.permissions || {};
+
+  const isTabVisible = (id: string) => {
+    if (isSuperAdmin) return true;
+    if (id === "dashboard" || id === "personalStorage") return true;
+    if (id === "brokenLinks") return !!permissions.brokenLinkReports;
+    return !!permissions[id];
+  };
 
   return (
     <>
-      {/* Mobile Overlay */}
-      {isMobileMenuOpen && setIsMobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/80 z-40 lg:hidden backdrop-blur-sm"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
+      <AnimatePresence>
+        {isMobileMenuOpen && setIsMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 bg-black/65 z-40 lg:hidden backdrop-blur-[2px]"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
-      {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0b0b10] border-r border-white/5 flex flex-col h-screen transform transition-transform duration-300 lg:translate-x-0 lg:static lg:shrink-0 shadow-[4px_0_24px_rgba(0,0,0,0.4)] ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="p-6 border-b border-white/5 relative">
-          {/* Mobile close button */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0f0f10] border-r border-white/[0.08] flex flex-col h-screen transform transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0 lg:static lg:shrink-0 ${
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="h-14 px-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#4f8df5] shrink-0" />
+            <span className="text-[15px] font-medium text-[#ededed] tracking-[-0.01em]">
+              HarshEdits
+            </span>
+            <span className="font-mono text-[11px] text-[#85858b] bg-[#19191b] border border-white/[0.08] px-1.5 py-0.5 rounded">
+              Admin
+            </span>
+          </div>
           <button
-            className="absolute top-6 right-4 text-gray-400 hover:text-white lg:hidden"
+            className="text-[#85858b] hover:text-[#ededed] lg:hidden p-1 rounded-md hover:bg-[#232325] transition-colors"
             onClick={() => setIsMobileMenuOpen && setIsMobileMenuOpen(false)}
+            aria-label="Close sidebar"
           >
-            <i className="fa-solid fa-xmark text-xl"></i>
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
-
-          <h1 className="text-xl font-black text-white tracking-wider uppercase">
-            HARSH<span className="text-purple-500">ADMIN</span>
-          </h1>
         </div>
 
-        <nav className="flex-1 px-4 py-4 space-y-1.5 overflow-y-auto custom-scrollbar">
-          {(() => {
-            const isSuperAdmin = userProfile?.role === "admin";
-            const permissions = userProfile?.permissions || {};
+        <nav className="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar space-y-5">
+          {SIDEBAR_GROUPS.map((group) => {
+            const visibleItems = group.items.filter((item) => isTabVisible(item.id));
+            if (visibleItems.length === 0) return null;
 
-            const visibleTabs = tabs.filter((tab) => {
-              if (isSuperAdmin) return true;
-              if (tab.id === "dashboard") return true;
-              if (tab.id === "personalStorage") return true;
-              if (tab.id === "brokenLinks") return !!permissions.brokenLinkReports;
-              return !!permissions[tab.id];
-            });
-
-            return visibleTabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    if (setIsMobileMenuOpen) setIsMobileMenuOpen(false);
-                  }}
-                  style={tab.style}
-                  className={`w-full text-left px-4 py-2.5 rounded-xl sidebar-link flex items-center gap-3 text-xs font-semibold ${isActive ? "active" : "text-gray-400 hover:text-white"
-                    }`}
-                >
-                  <i className={`${tab.icon} text-sm w-5 text-center`}></i>
-                  <span>{tab.label}</span>
-                </button>
-              );
-            });
-          })()}
+            return (
+              <div key={group.title}>
+                <p className="px-2.5 mb-1.5 text-xs text-[#85858b]">
+                  {group.title}
+                </p>
+                <div className="space-y-0.5">
+                  {visibleItems.map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => {
+                          setActiveTab(tab.id);
+                          if (setIsMobileMenuOpen) setIsMobileMenuOpen(false);
+                        }}
+                        className={`relative w-full h-[34px] px-2.5 rounded-lg flex items-center gap-2.5 text-[13px] text-left transition-colors ${
+                          isActive
+                            ? "text-[#ededed] font-medium"
+                            : "text-[#a1a1a6] hover:text-[#ededed] hover:bg-white/[0.03]"
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.div
+                            layoutId="admin-sidebar-active"
+                            transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                            className="absolute inset-0 rounded-lg bg-[#232325] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] -z-0"
+                          >
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 bg-[#4f8df5] rounded-r-full" />
+                          </motion.div>
+                        )}
+                        <Icon
+                          className={`relative z-10 w-4 h-4 shrink-0 ${
+                            isActive ? "text-[#4f8df5]" : "text-[#85858b]"
+                          }`}
+                          strokeWidth={1.5}
+                        />
+                        <span className="relative z-10 truncate">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </nav>
 
         {/* User profile & logout section */}
-        <div className="p-4 border-t border-white/5 bg-black/20 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-indigo-600/20 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold text-xs uppercase">
-              {userProfile?.username?.substring(0, 2) || currentUser?.email?.substring(0, 2) || "AD"}
+        <div className="p-3 border-t border-white/[0.08] space-y-2 shrink-0">
+          <div className="flex items-center gap-2.5 px-1.5 py-1">
+            <div className="w-8 h-8 rounded-full bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#ededed] font-medium text-xs shrink-0">
+              {(userProfile?.username?.substring(0, 2) ||
+                currentUser?.email?.substring(0, 2) ||
+                "AD"
+              ).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-xs font-bold text-white truncate">{userProfile?.username || "Admin"}</h4>
-              <p className="text-[10px] text-gray-500 truncate">{currentUser?.email}</p>
+              <h4 className="text-[13px] font-medium text-[#ededed] truncate">
+                {userProfile?.username || "Admin"}
+              </h4>
+              <p className="text-[11px] text-[#85858b] truncate">
+                {currentUser?.email}
+              </p>
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="w-full py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2"
+            className="w-full h-9 bg-[#19191b] hover:bg-[#232325] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] font-medium text-xs rounded-lg transition-colors flex items-center justify-center gap-2"
           >
-            <i className="fa-solid fa-right-from-bracket"></i>
-            Log Out
+            <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Log out</span>
           </button>
         </div>
       </aside>

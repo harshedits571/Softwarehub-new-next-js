@@ -7,6 +7,8 @@ import { firestore } from "../../utils/firebase";
 import { useAuth } from "../../context/AuthContext";
 import { useCurrency } from "../../hooks/useCurrency";
 import Link from "next/link";
+import { motion } from "framer-motion";
+import { AlertTriangle, Lock, ShieldCheck, ArrowLeft } from "lucide-react";
 
 interface Version {
   id?: string;
@@ -89,9 +91,9 @@ function CheckoutPageInner() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050508] flex flex-col items-center justify-center text-white">
-        <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Preparing Checkout Gateway...</p>
+      <div className="min-h-screen bg-[#141415] flex flex-col items-center justify-center text-[#ededed]">
+        <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3" />
+        <p className="text-[12px] text-[#85858b]">Preparing checkout...</p>
       </div>
     );
   }
@@ -292,140 +294,151 @@ function CheckoutPageInner() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050508] text-gray-300 relative overflow-hidden selection:bg-brand-500/30 selection:text-white flex flex-col justify-between">
-      {/* Background decorations */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute top-0 left-[10%] w-[40rem] h-[40rem] bg-indigo-900/5 rounded-full blur-[12rem]"></div>
-        <div className="absolute bottom-0 right-[10%] w-[40rem] h-[40rem] bg-purple-900/5 rounded-full blur-[12rem]"></div>
-      </div>
-
+    <div className="min-h-screen bg-[#141415] text-[#a1a1a6] flex flex-col justify-between">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 py-4 px-6 md:px-8 max-w-[1400px] mx-auto w-full">
-        <div className="glass-card !rounded-full px-6 py-2.5 flex justify-between items-center w-full bg-[#0f0f15]/80 border border-white/5 shadow-lg backdrop-blur-md">
-          <Link href="/" className="font-bold tracking-tighter text-white hover:scale-105 transition-all text-lg">
-            Harsh<span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Edits</span>
+      <header className="sticky top-0 z-50 bg-[#0f0f10]/90 backdrop-blur-md border-b border-white/[0.06]">
+        <div className="px-6 max-w-[1040px] mx-auto h-14 flex justify-between items-center">
+          <Link href="/" className="flex items-center gap-2 text-[#ededed] hover:opacity-80 transition-opacity">
+            <span className="w-2 h-2 rounded-full bg-[#4f8df5]" />
+            <span className="text-[14px] font-medium tracking-tight">HarshEdits</span>
           </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/" className="bg-white/5 hover:bg-white/10 text-white font-bold text-xs px-5 py-2 rounded-full border border-white/10 transition-all">
-              Discard Checkout
-            </Link>
-          </div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 bg-[#19191b] hover:bg-[#232325] text-[#ededed] font-medium text-[12px] px-3.5 py-1.5 rounded-lg border border-white/[0.08] transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <span>Return to catalog</span>
+          </Link>
         </div>
       </header>
 
       {/* Content Viewport */}
-      <main className="pt-28 pb-20 px-6 max-w-[1000px] mx-auto w-full relative z-10 flex-1 space-y-8">
+      <main className="py-10 px-6 max-w-[1000px] mx-auto w-full flex-1 space-y-6">
         <div>
-          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight">Checkout Details</h1>
-          <p className="text-xs text-gray-500 mt-1 uppercase tracking-widest font-bold">Secure payment transaction gate</p>
+          <h1 className="text-[24px] font-medium text-[#ededed] tracking-tight">Checkout details</h1>
+          <p className="text-[13px] text-[#85858b] mt-0.5">Complete your purchase securely via Razorpay</p>
         </div>
 
         {paymentError && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-4 rounded-xl text-xs font-bold animate-pulse">
-            ⚠️ {paymentError}
+          <div className="bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] p-4 rounded-xl text-[12px] font-medium flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>{paymentError}</span>
           </div>
         )}
 
-        <form onSubmit={handleCheckout} className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <motion.form
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          onSubmit={handleCheckout}
+          className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
+        >
           {/* LEFT: Customer inputs */}
-          <div className="md:col-span-7 space-y-6 bg-white/2 border border-white/5 p-6 md:p-8 rounded-3xl">
-            <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest border-b border-white/5 pb-2">Customer Details</h3>
-            
+          <div className="md:col-span-7 space-y-5 bg-[#19191b] border border-white/[0.08] p-6 rounded-2xl">
+            <h3 className="text-[14px] font-medium text-[#ededed] border-b border-white/[0.06] pb-3">
+              Customer details
+            </h3>
+
             <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Display Name</label>
+              <div className="space-y-1.5">
+                <label className="text-[12px] text-[#a1a1a6] font-medium block">Display name</label>
                 <input
                   type="text"
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="e.g. John Doe"
-                  className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none text-white focus:border-indigo-500"
+                  className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg !px-3.5 !py-2.5 text-[13px] outline-none text-[#ededed] focus:!border-[#4f8df5]/50"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Email Address</label>
+              <div className="space-y-1.5">
+                <label className="text-[12px] text-[#a1a1a6] font-medium block">Email address</label>
                 <input
                   type="email"
                   required
                   disabled
                   value={customerEmail}
-                  className="w-full bg-dark-900/50 border border-white/5 text-gray-500 rounded-xl px-4 py-3 text-xs outline-none cursor-not-allowed"
+                  className="w-full !bg-[#141415]/60 !border !border-white/[0.05] text-[#85858b] !rounded-lg !px-3.5 !py-2.5 text-[13px] outline-none cursor-not-allowed"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Phone / Contact Number *</label>
+              <div className="space-y-1.5">
+                <label className="text-[12px] text-[#a1a1a6] font-medium block">
+                  Phone / contact number <span className="text-[#e5484d]">*</span>
+                </label>
                 <input
                   type="tel"
                   required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="e.g. +91 9876543210"
-                  className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none text-white focus:border-indigo-500"
+                  className="w-full !bg-[#141415] !border !border-white/[0.08] !rounded-lg !px-3.5 !py-2.5 text-[13px] outline-none text-[#ededed] focus:!border-[#4f8df5]/50"
                 />
               </div>
             </div>
           </div>
 
           {/* RIGHT: Cart Details Summary */}
-          <div className="md:col-span-5 space-y-6 bg-black/40 border border-white/5 p-6 md:p-8 rounded-3xl">
-            <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest border-b border-white/5 pb-2">Order Summary</h3>
-            
+          <div className="md:col-span-5 space-y-5 bg-[#19191b] border border-white/[0.08] p-6 rounded-2xl">
+            <h3 className="text-[14px] font-medium text-[#ededed] border-b border-white/[0.06] pb-3">
+              Order summary
+            </h3>
+
             <div className="space-y-4">
               <div className="flex justify-between items-start gap-4">
                 <div>
-                  <span className="text-white text-sm font-black block">{itemTitle}</span>
-                  {!isProMembership && <span className="text-[10px] text-gray-500 block">Version: {versionName}</span>}
+                  <span className="text-[#ededed] text-[14px] font-medium block">{itemTitle}</span>
+                  {!isProMembership && <span className="text-[12px] text-[#85858b] block mt-0.5">Version: {versionName}</span>}
                 </div>
-                <span className="text-white text-sm font-black shrink-0">{displayPrice}</span>
+                <span className="text-[#ededed] text-[14px] font-medium shrink-0 tabular-nums">{displayPrice}</span>
               </div>
 
-              <div className="border-t border-white/5 pt-4 space-y-2">
-                <div className="flex justify-between text-xs text-gray-500">
+              <div className="border-t border-white/[0.06] pt-4 space-y-2">
+                <div className="flex justify-between text-[12px] text-[#85858b]">
                   <span>Subtotal</span>
-                  <span>{displayPrice}</span>
+                  <span className="tabular-nums">{displayPrice}</span>
                 </div>
-                <div className="flex justify-between text-xs text-gray-500">
-                  <span>Taxes / Platform Fees</span>
+                <div className="flex justify-between text-[12px] text-[#85858b]">
+                  <span>Taxes / platform fees</span>
                   <span>Included</span>
                 </div>
-                <div className="flex justify-between text-sm font-black text-white pt-2 border-t border-white/5">
-                  <span>Amount Due</span>
-                  <span className="text-emerald-400">{displayPrice}</span>
+                <div className="flex justify-between text-[15px] font-medium text-[#ededed] pt-3 border-t border-white/[0.06]">
+                  <span>Amount due</span>
+                  <span className="text-[#4cc38a] tabular-nums">{displayPrice}</span>
                 </div>
               </div>
 
               <button
                 type="submit"
                 disabled={processing}
-                className="w-full bg-gradient-to-r from-brand-500 to-indigo-600 hover:from-brand-400 hover:to-indigo-500 text-white font-bold py-4 rounded-xl flex justify-center items-center gap-2 transition-all duration-300 disabled:opacity-50 text-xs uppercase tracking-widest shadow-lg shadow-brand-500/20 active:scale-95 mt-4"
+                className="w-full bg-[#ededed] hover:bg-white text-[#141415] font-medium py-3 rounded-xl flex justify-center items-center gap-2 transition-colors disabled:opacity-50 text-[13px] cursor-pointer"
               >
                 {processing ? (
                   <>
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-4 h-4 border-2 border-[#141415]/20 border-t-[#141415] rounded-full animate-spin" />
                     <span>Processing...</span>
                   </>
                 ) : (
                   <>
-                    <i className="fa-solid fa-lock text-[10px]"></i>
-                    <span>Pay {displayPrice}</span>
+                    <Lock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span className="tabular-nums">Pay {displayPrice}</span>
                   </>
                 )}
               </button>
-              
-              <p className="text-[9px] text-gray-600 text-center uppercase tracking-widest font-bold pt-2">
-                🛡️ Verified Secure Checkout
+
+              <p className="text-[11px] text-[#85858b] text-center flex items-center justify-center gap-1.5 pt-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+                <span>Verified secure checkout</span>
               </p>
             </div>
           </div>
-        </form>
+        </motion.form>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-8 text-center text-xs text-gray-600 relative z-10 w-full">
-        <p>&copy; {new Date().getFullYear()} Harsh Edits. All rights reserved.</p>
+      <footer className="border-t border-white/[0.06] py-6 text-center text-[12px] text-[#85858b] w-full">
+        <p>&copy; {new Date().getFullYear()} HarshEdits. All rights reserved.</p>
       </footer>
     </div>
   );
@@ -433,12 +446,14 @@ function CheckoutPageInner() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#050508] flex flex-col items-center justify-center text-white">
-        <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Preparing Checkout...</p>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#141415] flex flex-col items-center justify-center text-[#ededed]">
+          <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3" />
+          <p className="text-[12px] text-[#85858b]">Preparing checkout...</p>
+        </div>
+      }
+    >
       <CheckoutPageInner />
     </Suspense>
   );

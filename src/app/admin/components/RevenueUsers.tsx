@@ -3,6 +3,26 @@
 import React, { useEffect, useState } from "react";
 import { collection, getDocs, doc, deleteDoc, updateDoc, query, orderBy, where, getDoc, limit, onSnapshot } from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAdminDialog } from "./AdminDialogContext";
+import {
+  IndianRupee,
+  Crown,
+  ShoppingCart,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
+  Star,
+  Heart,
+  Download,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+} from "lucide-react";
 
 interface Transaction {
   id: string;
@@ -62,6 +82,7 @@ interface UserRating {
 }
 
 export default function RevenueUsers() {
+  const { confirmDialog } = useAdminDialog();
   const [loading, setLoading] = useState(true);
 
   const [toasts, setToasts] = useState<{ id: string; msg: string; type: "success" | "error" | "info" }[]>([]);
@@ -91,12 +112,16 @@ export default function RevenueUsers() {
   // User Details Modal
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [auditTab, setAuditTab] = useState<"downloads" | "purchases" | "reviews" | "favorites">("downloads");
+  const [showAllDownloads, setShowAllDownloads] = useState(false);
+  const [showAllPurchases, setShowAllPurchases] = useState(false);
   const [userSpent, setUserSpent] = useState(0);
   const [userPurchases, setUserPurchases] = useState<Transaction[]>([]);
   const [userFavorites, setUserFavorites] = useState<FavoriteItem[]>([]);
   const [userDownloads, setUserDownloads] = useState<DownloadLog[]>([]);
   const [userRatings, setUserRatings] = useState<UserRating[]>([]);
   const [loadingModalData, setLoadingModalData] = useState(false);
+  const [globalDownloadsLimit, setGlobalDownloadsLimit] = useState<10 | 25 | 50>(10);
 
   // Global Downloads State
   const [globalDownloads, setGlobalDownloads] = useState<any[]>([]);
@@ -215,7 +240,13 @@ export default function RevenueUsers() {
   // Actions
   const handleTogglePro = async (uid: string, status: boolean) => {
     const action = status ? "Grant" : "Revoke";
-    if (!window.confirm(`Are you sure you want to ${action.toLowerCase()} Pro Access for this user?`)) return;
+    const ok = await confirmDialog({
+      title: `${action} Pro access`,
+      message: `Are you sure you want to ${action.toLowerCase()} Pro access for this user?`,
+      confirmLabel: action === "Grant" ? "Grant Pro" : "Revoke Pro",
+      variant: status ? "default" : "warning",
+    });
+    if (!ok) return;
 
     try {
       const userDocRef = doc(firestore, "users", uid);
@@ -246,8 +277,14 @@ export default function RevenueUsers() {
   };
 
   const handleToggleBan = async (uid: string, status: boolean) => {
-    const action = status ? "BAN" : "UNBAN";
-    if (!window.confirm(`Are you sure you want to ${action} this user?`)) return;
+    const action = status ? "ban" : "unban";
+    const ok = await confirmDialog({
+      title: status ? "Ban user account" : "Unban user account",
+      message: `Are you sure you want to ${action} this user?`,
+      confirmLabel: status ? "Ban user" : "Unban user",
+      variant: status ? "danger" : "default",
+    });
+    if (!ok) return;
 
     try {
       const userDocRef = doc(firestore, "users", uid);
@@ -263,7 +300,13 @@ export default function RevenueUsers() {
 
   const handleToggleCreator = async (uid: string, makeCreator: boolean) => {
     const action = makeCreator ? "Grant" : "Revoke";
-    if (!window.confirm(`Are you sure you want to ${action.toLowerCase()} Creator Role for this user?`)) return;
+    const ok = await confirmDialog({
+      title: `${action} creator role`,
+      message: `Are you sure you want to ${action.toLowerCase()} the Creator role for this user?`,
+      confirmLabel: action === "Grant" ? "Grant Creator" : "Revoke Creator",
+      variant: makeCreator ? "default" : "warning",
+    });
+    if (!ok) return;
 
     try {
       const userDocRef = doc(firestore, "users", uid);
@@ -282,12 +325,13 @@ export default function RevenueUsers() {
   };
 
   const handleDeleteUser = async (uid: string) => {
-    if (
-      !window.confirm(
-        "Are you sure you want to PERMANENTLY DELETE this user's data from the database? This cannot be undone."
-      )
-    )
-      return;
+    const ok = await confirmDialog({
+      title: "Delete user account",
+      message: "Are you sure you want to permanently delete this user's data from the database? This cannot be undone.",
+      confirmLabel: "Delete user",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     try {
       const userDocRef = doc(firestore, "users", uid);
@@ -301,6 +345,9 @@ export default function RevenueUsers() {
 
   const handleOpenDetails = async (user: UserProfile) => {
     setSelectedUser(user);
+    setAuditTab("downloads");
+    setShowAllDownloads(false);
+    setShowAllPurchases(false);
     setModalOpen(true);
     setLoadingModalData(true);
 
@@ -457,60 +504,78 @@ export default function RevenueUsers() {
     Math.min(currentPage * rowsPerPage, totalUsers)
   );
 
+  const renderSortIcon = (key: "name" | "status" | "joined" | "lastDownload") => {
+    if (sortKey !== key) return <ArrowUpDown className="w-3 h-3 text-[#85858b]" strokeWidth={1.5} />;
+    return sortDirection === "asc" ? (
+      <ArrowUp className="w-3 h-3 text-[#4f8df5]" strokeWidth={1.75} />
+    ) : (
+      <ArrowDown className="w-3 h-3 text-[#4f8df5]" strokeWidth={1.75} />
+    );
+  };
+
   return (
-    <div className="space-y-8 text-white animate-fade-in">
+    <div className="space-y-6 text-[#ededed]">
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-white">
-          Revenue & <span className="text-indigo-400">User Audit</span>
-        </h2>
-        <p className="text-gray-400 text-xs mt-1">Audit customer details, transaction history, and plans access</p>
+        <h2 className="text-[20px] font-medium tracking-tight text-[#ededed]">Revenue & User Audit</h2>
+        <p className="text-[13px] text-[#85858b] mt-0.5">
+          Audit customer details, transaction history, and plan entitlements
+        </p>
       </div>
 
       {/* Revenue Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="glass-card border-l-4 border-emerald-500 p-6 rounded-2xl">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-              ₹
+            <span className="text-[12px] text-[#85858b] font-medium">Total revenue</span>
+            <div className="w-8 h-8 rounded-lg bg-[#141415] border border-white/[0.06] flex items-center justify-center text-[#4cc38a]">
+              <IndianRupee className="w-4 h-4" strokeWidth={1.5} />
             </div>
-            <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Total Revenue</span>
           </div>
-          <h3 className="text-2xl font-black text-white">₹{totalRevenue.toFixed(2)}</h3>
-          <p className="text-gray-500 text-[10px] mt-1">Gross earnings from all sources</p>
+          <div className="text-[24px] font-medium tracking-tight tabular-nums text-[#ededed]">
+            ₹{totalRevenue.toFixed(2)}
+          </div>
+          <p className="text-[11px] text-[#85858b] mt-1">Gross earnings across all sources</p>
         </div>
 
-        <div className="glass-card border-l-4 border-yellow-500 p-6 rounded-2xl">
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-yellow-500/10 flex items-center justify-center text-yellow-400">
-              👑
+            <span className="text-[12px] text-[#85858b] font-medium">Pro members</span>
+            <div className="w-8 h-8 rounded-lg bg-[#141415] border border-white/[0.06] flex items-center justify-center text-[#e5a93c]">
+              <Crown className="w-4 h-4" strokeWidth={1.5} />
             </div>
-            <span className="text-[10px] text-yellow-400 font-bold uppercase tracking-wider">Pro Members</span>
           </div>
-          <h3 className="text-2xl font-black text-white">{proCount}</h3>
-          <p className="text-gray-500 text-[10px] mt-1">Users with Lifetime Pro Access</p>
+          <div className="text-[24px] font-medium tracking-tight tabular-nums text-[#ededed]">
+            {proCount}
+          </div>
+          <p className="text-[11px] text-[#85858b] mt-1">Accounts with lifetime Pro access</p>
         </div>
 
-        <div className="glass-card border-l-4 border-indigo-500 p-6 rounded-2xl">
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400">
-              🛒
+            <span className="text-[12px] text-[#85858b] font-medium">Individual sales</span>
+            <div className="w-8 h-8 rounded-lg bg-[#141415] border border-white/[0.06] flex items-center justify-center text-[#4f8df5]">
+              <ShoppingCart className="w-4 h-4" strokeWidth={1.5} />
             </div>
-            <span className="text-[10px] text-indigo-400 font-bold uppercase tracking-wider">Individual Sales</span>
           </div>
-          <h3 className="text-2xl font-black text-white">{individualSalesCount}</h3>
-          <p className="text-gray-500 text-[10px] mt-1">Standalone asset purchases</p>
+          <div className="text-[24px] font-medium tracking-tight tabular-nums text-[#ededed]">
+            {individualSalesCount}
+          </div>
+          <p className="text-[11px] text-[#85858b] mt-1">Standalone asset purchases</p>
         </div>
       </div>
 
       {/* Users Directory */}
-      <div className="glass-card p-6 rounded-2xl space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
+        <div className="p-5 border-b border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">User Directory</h3>
-            <p className="text-xs text-gray-400 mt-0.5">Audit user access, bans, and history logs</p>
+            <h3 className="text-[15px] font-medium text-[#ededed]">User Directory</h3>
+            <p className="text-[12px] text-[#85858b] mt-0.5">
+              Click any row to inspect purchase ledger, downloads, reviews, and permissions
+            </p>
           </div>
-          <div className="relative">
+          <div className="relative w-full md:w-64">
+            <Search className="w-3.5 h-3.5 text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search users..."
@@ -519,128 +584,166 @@ export default function RevenueUsers() {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="bg-dark-900 border border-white/10 text-white rounded-xl px-4 py-2.5 outline-none focus:border-indigo-500 text-xs w-64"
+              className="!bg-[#141415] !border !border-white/[0.08] !rounded-lg !pl-8 !pr-3 !py-1.5 text-[12px] text-[#ededed] placeholder:text-[#85858b] w-full outline-none focus:!border-[#4f8df5]/50 transition-colors"
             />
           </div>
         </div>
 
         {/* Filters */}
-        <div className="flex gap-2 border-b border-white/5 pb-4">
+        <div className="px-5 py-3 border-b border-white/[0.06] flex flex-wrap gap-1.5 bg-[#141415]/60">
           {([
             { id: "all", label: "All" },
             { id: "pro", label: "Pro Lifetime" },
             { id: "banned", label: "Banned" },
             { id: "download", label: "Downloads" },
-          ] as const).map((opt) => (
-            <button
-              key={opt.id}
-              onClick={() => {
-                setStatusFilter(opt.id);
-                setCurrentPage(1);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${
-                statusFilter === opt.id
-                  ? "bg-indigo-600 text-white"
-                  : "bg-white/5 text-gray-400 hover:text-white"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          ] as const).map((opt) => {
+            const active = statusFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                onClick={() => {
+                  setStatusFilter(opt.id);
+                  setCurrentPage(1);
+                }}
+                className={`relative px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
+                  active ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="rev-filter-pill"
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 bg-[#232325] border border-white/[0.08] rounded-lg"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Users Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/5 text-gray-400 text-[10px] uppercase font-bold tracking-wider">
-                <th className="pb-3 px-6 cursor-pointer hover:text-indigo-400" onClick={() => handleSort("name")}>
-                  User Details {sortKey === "name" && (sortDirection === "asc" ? "▲" : "▼")}
+              <tr className="border-b border-white/[0.06] bg-[#141415] text-[#85858b] text-[12px] font-medium">
+                <th
+                  className="py-3 px-5 cursor-pointer hover:text-[#ededed] transition-colors"
+                  onClick={() => handleSort("name")}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    User details {renderSortIcon("name")}
+                  </span>
                 </th>
-                <th className="pb-3 px-6 cursor-pointer hover:text-indigo-400" onClick={() => handleSort("status")}>
-                  Plan / Status {sortKey === "status" && (sortDirection === "asc" ? "▲" : "▼")}
+                <th
+                  className="py-3 px-5 cursor-pointer hover:text-[#ededed] transition-colors"
+                  onClick={() => handleSort("status")}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    Plan / Status {renderSortIcon("status")}
+                  </span>
                 </th>
-                <th className="pb-3 px-6">Purchased</th>
-                <th className="pb-3 px-6 cursor-pointer hover:text-indigo-400" onClick={() => handleSort("joined")}>
-                  Joined {sortKey === "joined" && (sortDirection === "asc" ? "▲" : "▼")}
+                <th className="py-3 px-5">Purchased</th>
+                <th
+                  className="py-3 px-5 cursor-pointer hover:text-[#ededed] transition-colors"
+                  onClick={() => handleSort("joined")}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    Joined {renderSortIcon("joined")}
+                  </span>
                 </th>
-                <th className="pb-3 px-6 cursor-pointer hover:text-indigo-400" onClick={() => handleSort("lastDownload")}>
-                  Last Download {sortKey === "lastDownload" && (sortDirection === "asc" ? "▲" : "▼")}
+                <th
+                  className="py-3 px-5 cursor-pointer hover:text-[#ededed] transition-colors"
+                  onClick={() => handleSort("lastDownload")}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    Last download {renderSortIcon("lastDownload")}
+                  </span>
                 </th>
-                <th className="pb-3 px-6 text-right">Actions</th>
+                <th className="py-3 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-xs">
+            <tbody className="divide-y divide-white/[0.06] text-[12px]">
               {paginatedUsers.length > 0 ? (
                 paginatedUsers.map((user) => (
                   <tr
                     key={user.uid}
                     onClick={() => handleOpenDetails(user)}
-                    className="hover:bg-white/2 cursor-pointer transition-colors group"
+                    className="hover:bg-[#232325]/60 cursor-pointer transition-colors group"
                   >
-                    <td className="py-4 px-6">
+                    <td className="py-3.5 px-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold">
+                        <div className="w-8 h-8 rounded-lg bg-[#141415] border border-white/[0.08] flex items-center justify-center text-[#ededed] text-[12px] font-medium shrink-0">
                           {(user.userName || user.name || user.email || "?")[0].toUpperCase()}
                         </div>
-                        <div>
-                          <div className="font-semibold text-white group-hover:text-indigo-400 transition-colors">
+                        <div className="min-w-0">
+                          <div className="font-medium text-[#ededed] group-hover:text-[#4f8df5] transition-colors truncate">
                             {user.userName || user.name || "Anonymous"}
                           </div>
-                          <div className="text-[10px] text-gray-500 mt-0.5">{user.email}</div>
+                          <div className="text-[11px] text-[#85858b] mt-0.5 truncate">{user.email}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3.5 px-5">
                       <div className="flex flex-wrap gap-1.5 items-center">
                         <span
-                          className={`px-2 py-0.5 rounded text-[9px] font-bold border uppercase ${
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                             user.role === "admin"
-                              ? "bg-purple-500/10 border-purple-500/20 text-purple-400"
+                              ? "bg-[#4f8df5]/10 border-[#4f8df5]/25 text-[#4f8df5]"
                               : user.role === "creator"
-                              ? "bg-green-500/10 border-green-500/20 text-green-400"
+                              ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
                               : user.isPaid
-                              ? "bg-yellow-500/10 border-yellow-500/20 text-yellow-400"
-                              : "bg-gray-500/10 border-gray-500/20 text-gray-400"
+                              ? "bg-[#e5a93c]/10 border-[#e5a93c]/25 text-[#e5a93c]"
+                              : "bg-[#141415] border-white/[0.08] text-[#a1a1a6]"
                           }`}
                         >
-                          {user.role === "admin" ? "Admin" : user.role === "creator" ? "Creator" : user.isPaid ? "Pro Lifetime" : "Free"}
+                          {user.role === "admin"
+                            ? "Admin"
+                            : user.role === "creator"
+                            ? "Creator"
+                            : user.isPaid
+                            ? "Pro Lifetime"
+                            : "Free"}
                         </span>
                         {user.isBanned && (
-                          <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-red-500/10 border border-red-500/20 text-red-400 uppercase">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d]">
                             Banned
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-gray-400">
-                      {user.purchased ? `${Object.keys(user.purchased).length} Items` : "None"}
+                    <td className="py-3.5 px-5 text-[#a1a1a6] tabular-nums">
+                      {user.purchased ? `${Object.keys(user.purchased).length} items` : "None"}
                     </td>
-                    <td className="py-4 px-6 font-mono text-gray-500 text-[10px]">
+                    <td className="py-3.5 px-5 font-mono text-[#85858b] text-[11px] tabular-nums">
                       {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "N/A"}
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3.5 px-5">
                       {user.lastDownload ? (
                         <div className="space-y-0.5">
-                          <p className="font-bold text-white text-[10px] truncate max-w-[150px]">
+                          <p className="font-medium text-[#ededed] text-[12px] truncate max-w-[160px]">
                             {user.lastDownload.resourceTitle}
                           </p>
-                          <span className="text-[9px] text-gray-500">
+                          <span className="text-[11px] text-[#85858b] tabular-nums">
                             {new Date(user.lastDownload.timestamp).toLocaleDateString()}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-gray-600 italic text-[10px]">No activity</span>
+                        <span className="text-[#85858b] text-[11px]">No activity</span>
                       )}
                     </td>
-                    <td className="py-4 px-6 text-right">
-                      <div className="flex gap-1.5 justify-end items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="flex gap-1.5 justify-end items-center">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             handleTogglePro(user.uid, !user.isPaid);
                           }}
-                          className="bg-yellow-500/10 hover:bg-yellow-600 text-yellow-400 hover:text-white px-2 py-1 rounded text-[10px] font-bold border border-yellow-500/20 transition-all"
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                            user.isPaid
+                              ? "bg-[#e5a93c]/10 border-[#e5a93c]/25 text-[#e5a93c] hover:bg-[#e5a93c]/20"
+                              : "bg-[#141415] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325]"
+                          }`}
                         >
                           {user.isPaid ? "Revoke Pro" : "Grant Pro"}
                         </button>
@@ -649,10 +752,10 @@ export default function RevenueUsers() {
                             e.stopPropagation();
                             handleToggleVerification(user.uid, !user.isVerified);
                           }}
-                          className={`px-2 py-1 rounded text-[10px] font-bold border transition-all ${
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
                             user.isVerified
-                              ? "bg-green-500/10 border-green-500/20 text-green-400 hover:bg-green-600 hover:text-white"
-                              : "bg-white/5 border-white/10 text-gray-400 hover:bg-white hover:text-black"
+                              ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a] hover:bg-[#4cc38a]/20"
+                              : "bg-[#141415] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325]"
                           }`}
                         >
                           {user.isVerified ? "Verified" : "Verify"}
@@ -662,7 +765,11 @@ export default function RevenueUsers() {
                             e.stopPropagation();
                             handleToggleBan(user.uid, !user.isBanned);
                           }}
-                          className="bg-red-500/10 hover:bg-red-600 text-red-400 hover:text-white px-2 py-1 rounded text-[10px] font-bold border border-red-500/20 transition-all"
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                            user.isBanned
+                              ? "bg-[#141415] border-white/[0.08] text-[#ededed] hover:bg-[#232325]"
+                              : "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d] hover:bg-[#e5484d]/20"
+                          }`}
                         >
                           {user.isBanned ? "Unban" : "Ban"}
                         </button>
@@ -672,7 +779,7 @@ export default function RevenueUsers() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-gray-500">
+                  <td colSpan={6} className="py-12 text-center text-[#85858b] text-[13px]">
                     No matching users found.
                   </td>
                 </tr>
@@ -683,41 +790,44 @@ export default function RevenueUsers() {
 
         {/* Pagination footer */}
         {totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/5 pt-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/[0.06] px-5 py-3.5 bg-[#141415]/60">
             <div className="flex items-center gap-3">
-              <span className="text-[10px] text-gray-500 font-bold uppercase">Rows:</span>
+              <span className="text-[12px] text-[#85858b]">Rows:</span>
               <select
                 value={rowsPerPage}
                 onChange={(e) => {
                   setRowsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-dark-900 border border-white/10 rounded-lg px-2 py-1 text-xs cursor-pointer"
+                className="!bg-[#141415] !border !border-white/[0.08] !rounded-md !px-2 !py-1 text-[12px] text-[#ededed] cursor-pointer outline-none"
               >
                 <option value={10}>10</option>
                 <option value={20}>20</option>
                 <option value={50}>50</option>
               </select>
-              <span className="text-[10px] text-gray-500 font-bold uppercase">
-                Showing {(currentPage - 1) * rowsPerPage + 1}-{Math.min(currentPage * rowsPerPage, totalUsers)} of{" "}
+              <span className="text-[12px] text-[#85858b] tabular-nums">
+                Showing {(currentPage - 1) * rowsPerPage + 1}–{Math.min(currentPage * rowsPerPage, totalUsers)} of{" "}
                 {totalUsers}
               </span>
             </div>
 
-            <div className="flex gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg text-xs disabled:opacity-30"
+                className="w-7 h-7 flex items-center justify-center rounded-md bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-30 transition-colors"
+                aria-label="Previous page"
               >
-                ◀
+                <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
               {Array.from({ length: totalPages }).map((_, i) => (
                 <button
                   key={i}
                   onClick={() => setCurrentPage(i + 1)}
-                  className={`w-7 h-7 rounded-lg text-xs font-bold ${
-                    currentPage === i + 1 ? "bg-indigo-600 text-white" : "bg-white/5 hover:bg-white/10"
+                  className={`w-7 h-7 rounded-md text-[12px] font-medium tabular-nums transition-colors ${
+                    currentPage === i + 1
+                      ? "bg-[#4f8df5] text-white"
+                      : "bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325]"
                   }`}
                 >
                   {i + 1}
@@ -726,9 +836,10 @@ export default function RevenueUsers() {
               <button
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg text-xs disabled:opacity-30"
+                className="w-7 h-7 flex items-center justify-center rounded-md bg-[#141415] border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-30 transition-colors"
+                aria-label="Next page"
               >
-                ▶
+                <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -736,36 +847,57 @@ export default function RevenueUsers() {
       </div>
 
       {/* Global Downloads Feed */}
-      <div className="glass-card p-6 rounded-2xl space-y-6">
-        <div>
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">Live Download Intelligence</h3>
-          <p className="text-xs text-gray-400 mt-0.5">Real-time feed of the last 50 customer downloads across the site</p>
+      <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
+        <div className="p-5 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[15px] font-medium text-[#ededed]">Recent Download Activity</h3>
+            <p className="text-[12px] text-[#85858b] mt-0.5 tabular-nums">
+              Showing {Math.min(globalDownloadsLimit, globalDownloads.length)} of {globalDownloads.length} recent customer downloads
+            </p>
+          </div>
+          <div className="flex items-center gap-1 bg-[#141415] border border-white/[0.08] rounded-lg p-1 self-start sm:self-auto">
+            <span className="text-[11px] text-[#85858b] px-2">Show</span>
+            {([10, 25, 50] as const).map((limitVal) => (
+              <button
+                key={limitVal}
+                type="button"
+                onClick={() => setGlobalDownloadsLimit(limitVal)}
+                className={`px-2.5 py-1 rounded-md text-[12px] font-medium tabular-nums transition-colors ${
+                  globalDownloadsLimit === limitVal
+                    ? "bg-[#232325] text-[#ededed] border border-white/[0.08]"
+                    : "text-[#85858b] hover:text-[#ededed]"
+                }`}
+              >
+                {limitVal}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
           <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-white/5 text-gray-400 text-[10px] uppercase font-bold tracking-wider">
-                <th className="pb-3">Timestamp</th>
-                <th className="pb-3">Customer Email</th>
-                <th className="pb-3">Asset Downloaded</th>
-                <th className="pb-3">Version</th>
+            <thead className="sticky top-0 z-10">
+              <tr className="border-b border-white/[0.06] bg-[#141415] text-[#85858b] text-[12px] font-medium">
+                <th className="py-3 px-5">Timestamp</th>
+                <th className="py-3 px-5">Customer email</th>
+                <th className="py-3 px-5">Asset downloaded</th>
+                <th className="py-3 px-5">Version</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-xs">
+            <tbody className="divide-y divide-white/[0.06] text-[12px]">
               {globalDownloads.length > 0 ? (
-                globalDownloads.map((dl) => (
-                  <tr key={dl.id} className="hover:bg-white/2 transition-colors">
-                    <td className="py-4 font-mono text-gray-500">
+                globalDownloads.slice(0, globalDownloadsLimit).map((dl) => (
+                  <tr key={dl.id} className="hover:bg-[#232325]/50 transition-colors">
+                    <td className="py-3.5 px-5 font-mono text-[#85858b] text-[11px] tabular-nums">
                       {new Date(dl.timestamp).toLocaleString()}
                     </td>
-                    <td className="py-4 text-white font-semibold">
+                    <td className="py-3.5 px-5 text-[#ededed] font-medium">
                       {dl.email || "Anonymous"}
                     </td>
-                    <td className="py-4 text-indigo-400 font-bold">
+                    <td className="py-3.5 px-5 text-[#4f8df5] font-medium">
                       {dl.resourceTitle || "Unknown Asset"}
                     </td>
-                    <td className="py-4">
-                      <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-white/5 border border-white/10 text-gray-300 uppercase">
+                    <td className="py-3.5 px-5">
+                      <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#141415] border border-white/[0.08] text-[#a1a1a6]">
                         {dl.versionName || "Latest"}
                       </span>
                     </td>
@@ -773,7 +905,7 @@ export default function RevenueUsers() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="py-12 text-center text-gray-500">
+                  <td colSpan={4} className="py-12 text-center text-[#85858b] text-[13px]">
                     No recent downloads found.
                   </td>
                 </tr>
@@ -784,280 +916,495 @@ export default function RevenueUsers() {
       </div>
 
       {/* User Details / Audit Modal */}
-      {modalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex justify-center items-start overflow-y-auto p-4 py-8 bg-black/80 backdrop-blur-sm">
-          <div className="glass-card rounded-3xl w-full max-w-4xl p-6 md:p-8 relative space-y-8 mt-12">
-            <button
-              onClick={() => setModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white text-lg p-2"
+      <AnimatePresence>
+        {modalOpen && selectedUser && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setModalOpen(false)}
+            className="fixed inset-0 z-50 flex justify-center items-center p-2.5 sm:p-4 bg-black/75 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl w-full max-w-3xl max-h-[90vh] sm:max-h-[86vh] flex flex-col overflow-hidden relative shadow-2xl"
             >
-              ✕
-            </button>
+              {/* Modal Header */}
+              <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-3.5 sm:pb-4 border-b border-white/[0.08] shrink-0">
+                <button
+                  onClick={() => setModalOpen(false)}
+                  className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 w-8 h-8 rounded-lg flex items-center justify-center text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
 
-            {/* Modal Header */}
-            <div className="flex items-center gap-4 border-b border-white/5 pb-6">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold text-xl uppercase shadow-lg shadow-indigo-600/5">
-                {(selectedUser.userName || selectedUser.name || "?")[0]}
-              </div>
-              <div>
-                <h3 className="text-lg font-black tracking-tight">{selectedUser.userName || selectedUser.name || "Anonymous User"}</h3>
-                <div className="flex items-center gap-3 mt-1.5">
-                  <span className="text-gray-400 text-xs">{selectedUser.email}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded text-[8px] font-bold border uppercase ${
-                      selectedUser.role === "admin"
-                        ? "bg-purple-500/10 border-purple-500/20 text-purple-400"
-                        : selectedUser.role === "creator"
-                        ? "bg-green-500/10 border-green-500/20 text-green-400"
-                        : selectedUser.isPaid
-                        ? "bg-yellow-500/10 border-yellow-500/20 text-yellow-400"
-                        : "bg-gray-500/10 border-gray-500/20 text-gray-400"
-                    }`}
-                  >
-                    {selectedUser.role === "admin"
-                      ? "Admin"
-                      : selectedUser.role === "creator"
-                      ? "Creator"
-                      : selectedUser.isPaid
-                      ? "Pro Lifetime"
-                      : "Free Guest"}
-                  </span>
+                <div className="flex items-center gap-3 sm:gap-3.5 pr-8">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#141415] border border-white/[0.08] flex items-center justify-center text-[#ededed] font-medium text-[15px] sm:text-[16px] shrink-0">
+                    {(selectedUser.userName || selectedUser.name || "?")[0].toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[15px] sm:text-[16px] font-medium tracking-tight text-[#ededed] truncate">
+                        {selectedUser.userName || selectedUser.name || "Anonymous User"}
+                      </h3>
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium border ${
+                          selectedUser.role === "admin"
+                            ? "bg-[#4f8df5]/10 border-[#4f8df5]/25 text-[#4f8df5]"
+                            : selectedUser.role === "creator"
+                            ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
+                            : selectedUser.isPaid
+                            ? "bg-[#e5a93c]/10 border-[#e5a93c]/25 text-[#e5a93c]"
+                            : "bg-[#141415] border-white/[0.08] text-[#a1a1a6]"
+                        }`}
+                      >
+                        {selectedUser.role === "admin"
+                          ? "Admin"
+                          : selectedUser.role === "creator"
+                          ? "Creator"
+                          : selectedUser.isPaid
+                          ? "Pro Lifetime"
+                          : "Free Guest"}
+                      </span>
+                    </div>
+                    <span className="text-[#85858b] text-[11px] sm:text-[12px] truncate block mt-0.5">{selectedUser.email}</span>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            {loadingModalData ? (
-              <div className="py-20 text-center text-gray-500">
-                <div className="w-8 h-8 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-xs font-semibold">Syncing user history data...</p>
-              </div>
-            ) : (
-              <div className="space-y-8">
-                {/* Stats row */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="bg-dark-900 border border-white/5 p-4 rounded-xl">
-                    <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Total Spent</div>
-                    <div className="text-lg font-black text-emerald-400 mt-1">₹{userSpent.toFixed(2)}</div>
+                {/* Compact Stats Row */}
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-3.5 sm:mt-4">
+                  <div className="bg-[#141415] border border-white/[0.06] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl min-w-0">
+                    <div className="text-[10px] sm:text-[11px] text-[#85858b] truncate">Total spent</div>
+                    <div className="text-[13px] sm:text-[17px] font-medium tabular-nums text-[#4cc38a] mt-0.5 truncate">
+                      ₹{userSpent.toFixed(2)}
+                    </div>
                   </div>
-                  <div className="bg-dark-900 border border-white/5 p-4 rounded-xl">
-                    <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Items Purchased</div>
-                    <div className="text-lg font-black text-indigo-400 mt-1">{userPurchases.length} Items</div>
+                  <div className="bg-[#141415] border border-white/[0.06] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl min-w-0">
+                    <div className="text-[10px] sm:text-[11px] text-[#85858b] truncate">Purchased</div>
+                    <div className="text-[13px] sm:text-[17px] font-medium tabular-nums text-[#4f8df5] mt-0.5 truncate">
+                      {userPurchases.length} items
+                    </div>
                   </div>
-                  <div className="bg-dark-900 border border-white/5 p-4 rounded-xl">
-                    <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Joined Date</div>
-                    <div className="text-lg font-black text-white mt-1 text-sm">
+                  <div className="bg-[#141415] border border-white/[0.06] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl min-w-0">
+                    <div className="text-[10px] sm:text-[11px] text-[#85858b] truncate">Joined</div>
+                    <div className="text-[13px] sm:text-[15px] font-medium tabular-nums text-[#ededed] mt-0.5 sm:mt-1 truncate">
                       {selectedUser.createdAt ? new Date(selectedUser.createdAt).toLocaleDateString() : "N/A"}
                     </div>
                   </div>
                 </div>
 
-                {/* Purchase ledger */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                    🛒 Purchase Ledger History
-                  </h4>
-                  <div className="bg-dark-900 border border-white/5 rounded-xl overflow-hidden">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-white/2 text-gray-500 uppercase font-bold text-[9px]">
-                          <th className="px-4 py-3">Date</th>
-                          <th className="px-4 py-3">Asset Name</th>
-                          <th className="px-4 py-3">Paid Amount</th>
-                          <th className="px-4 py-3">Payment ID</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5">
-                        {userPurchases.length > 0 ? (
-                          userPurchases.map((tx) => (
-                            <tr key={tx.id} className="hover:bg-white/2">
-                              <td className="px-4 py-3 text-gray-500 font-mono">
-                                {tx.timestamp ? new Date(tx.timestamp).toLocaleDateString() : "N/A"}
-                              </td>
-                              <td className="px-4 py-3 text-white font-semibold">{tx.itemTitle}</td>
-                              <td className="px-4 py-3 text-emerald-400 font-bold">
-                                {tx.currency || "₹"}
-                                {(Number(tx.amount) || 0).toFixed(2)}
-                              </td>
-                              <td className="px-4 py-3 text-gray-600 font-mono">{tx.paymentId || "N/A"}</td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={4} className="px-4 py-8 text-center text-gray-500 italic">
-                              No purchase records.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
+                {/* Section Tabs */}
+                {!loadingModalData && (
+                  <div className="grid grid-cols-2 sm:flex items-center gap-1 mt-3.5 sm:mt-4 bg-[#141415] p-1 rounded-xl border border-white/[0.06]">
+                    {([
+                      { id: "downloads", label: "Downloads", count: userDownloads.length, Icon: Download },
+                      { id: "purchases", label: "Purchases", count: userPurchases.length, Icon: ShoppingCart },
+                      { id: "reviews", label: "Reviews", count: userRatings.length, Icon: Star },
+                      { id: "favorites", label: "Favorites", count: userFavorites.length, Icon: Heart },
+                    ] as const).map((tab) => {
+                      const active = auditTab === tab.id;
+                      const IconComp = tab.Icon;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setAuditTab(tab.id)}
+                          className={`relative sm:flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-[12px] font-medium transition-colors whitespace-nowrap ${
+                            active ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="audit-modal-tab"
+                              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                              className="absolute inset-0 bg-[#232325] border border-white/[0.08] rounded-lg"
+                            />
+                          )}
+                          <IconComp className="relative z-10 w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                          <span className="relative z-10">{tab.label}</span>
+                          <span
+                            className={`relative z-10 text-[10px] sm:text-[11px] px-1.5 py-0.2 rounded tabular-nums ${
+                              active ? "bg-[#4f8df5]/20 text-[#4f8df5]" : "bg-[#19191b] text-[#85858b]"
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                </div>
+                )}
+              </div>
 
-                {/* Download Intelligence */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                    📥 Download Intelligence ({userDownloads.length})
-                  </h4>
-                  <div className="bg-dark-900 border border-white/5 rounded-xl overflow-hidden">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-white/2 text-gray-500 uppercase font-bold text-[9px]">
-                          <th className="px-4 py-3">Time</th>
-                          <th className="px-4 py-3">Resource File</th>
-                          <th className="px-4 py-3 text-right">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5">
-                        {userDownloads.length > 0 ? (
-                          userDownloads.map((dl, idx) => (
-                            <tr key={idx} className="hover:bg-white/2">
-                              <td className="px-4 py-3 text-gray-500 font-mono">
-                                {new Date(dl.timestamp).toLocaleString()}
-                              </td>
-                              <td className="px-4 py-3">
-                                <span className="text-white font-semibold">{dl.resourceTitle}</span>
-                                <span className="ml-2 px-1.5 py-0.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[9px] rounded font-bold uppercase">
-                                  {dl.versionName || "Latest"}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3 text-right text-emerald-400 font-bold">SUCCESS</td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={3} className="px-4 py-8 text-center text-gray-500 italic">
+              {/* Scrollable Tab Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
+                {loadingModalData ? (
+                  <div className="py-16 text-center text-[#85858b]">
+                    <div className="w-6 h-6 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mx-auto mb-3" />
+                    <p className="text-[12px]">Syncing user history data...</p>
+                  </div>
+                ) : (
+                  <AnimatePresence mode="wait">
+                    {auditTab === "downloads" && (
+                      <motion.div
+                        key="tab-downloads"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.15 }}
+                        className="space-y-2.5"
+                      >
+                        {/* Mobile compact cards */}
+                        <div className="sm:hidden space-y-2">
+                          {userDownloads.length > 0 ? (
+                            (showAllDownloads ? userDownloads : userDownloads.slice(0, 6)).map((dl, idx) => (
+                              <div
+                                key={idx}
+                                className="bg-[#141415] border border-white/[0.06] rounded-xl p-3 space-y-1.5"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="text-[12px] text-[#ededed] font-medium leading-snug">
+                                    {dl.resourceTitle}
+                                  </span>
+                                  <span className="text-[11px] text-[#4cc38a] font-medium shrink-0">Success</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="px-1.5 py-0.5 bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/20 text-[10px] rounded font-medium whitespace-nowrap">
+                                    {dl.versionName || "Latest"}
+                                  </span>
+                                  <span className="text-[#85858b] font-mono text-[10px] tabular-nums">
+                                    {new Date(dl.timestamp).toLocaleString()}
+                                  </span>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="px-4 py-8 text-center text-[#85858b] text-[12px] bg-[#141415] border border-white/[0.06] rounded-xl">
                               No downloads recorded.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Submitted Reviews */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                    ★ Submitted Reviews & Feedback ({userRatings.length})
-                  </h4>
-                  <div className="bg-dark-900 border border-white/5 rounded-xl overflow-hidden">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-white/2 text-gray-500 uppercase font-bold text-[9px]">
-                          <th className="px-4 py-3">Resource</th>
-                          <th className="px-4 py-3 text-center">Rating</th>
-                          <th className="px-4 py-3">Feedback comment</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5">
-                        {userRatings.length > 0 ? (
-                          userRatings.map((r, idx) => (
-                            <tr key={idx} className="hover:bg-white/2">
-                              <td className="px-4 py-3 font-semibold text-white">
-                                {r.resourceTitle} <span className="text-[10px] text-gray-500 font-normal">({r.version})</span>
-                              </td>
-                              <td className="px-4 py-3 text-center text-yellow-500">
-                                {r.rating} ★
-                              </td>
-                              <td className="px-4 py-3 text-gray-400 italic">
-                                {r.feedback ? `"${r.feedback}"` : "No comment"}
-                              </td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={3} className="px-4 py-8 text-center text-gray-500 italic">
-                              No reviews submitted.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Favorites Library */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                    ♥ Favorites Library ({userFavorites.length})
-                  </h4>
-                  {userFavorites.length > 0 ? (
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                      {userFavorites.map((fav, idx) => (
-                        <div key={idx} className="bg-dark-900 border border-white/5 p-3 rounded-xl flex items-center gap-3">
-                          <img
-                            src={fav.ImageURL || "https://placehold.co/40"}
-                            alt={fav.Title}
-                            className="w-10 h-10 object-cover rounded bg-dark-800"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-bold text-xs text-white truncate">{fav.Title || "Untitled"}</p>
-                            <span className="text-[9px] text-gray-500 uppercase tracking-wider font-bold mt-0.5 block">
-                              {fav.Type || "Asset"}
-                            </span>
-                          </div>
+                            </div>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 text-gray-500 text-xs bg-dark-900 border border-white/5 border-dashed rounded-xl">
-                      No favorites library saved.
-                    </div>
-                  )}
+
+                        {/* Desktop table */}
+                        <div className="hidden sm:block bg-[#141415] border border-white/[0.06] rounded-xl overflow-hidden">
+                          <table className="w-full text-left text-[12px] border-collapse">
+                            <thead>
+                              <tr className="border-b border-white/[0.06] text-[#85858b] font-medium">
+                                <th className="px-4 py-2.5">Time</th>
+                                <th className="px-4 py-2.5">Resource file</th>
+                                <th className="px-4 py-2.5 text-right">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.06]">
+                              {userDownloads.length > 0 ? (
+                                (showAllDownloads ? userDownloads : userDownloads.slice(0, 6)).map((dl, idx) => (
+                                  <tr key={idx} className="hover:bg-[#232325]/50 transition-colors">
+                                    <td className="px-4 py-2.5 text-[#85858b] font-mono text-[11px] tabular-nums whitespace-nowrap">
+                                      {new Date(dl.timestamp).toLocaleString()}
+                                    </td>
+                                    <td className="px-4 py-2.5">
+                                      <span className="text-[#ededed] font-medium">{dl.resourceTitle}</span>
+                                      <span className="ml-2 inline-block px-1.5 py-0.5 bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/20 text-[10px] rounded font-medium whitespace-nowrap">
+                                        {dl.versionName || "Latest"}
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-2.5 text-right text-[#4cc38a] font-medium">Success</td>
+                                  </tr>
+                                ))
+                              ) : (
+                                <tr>
+                                  <td colSpan={3} className="px-4 py-8 text-center text-[#85858b]">
+                                    No downloads recorded.
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                        {userDownloads.length > 6 && (
+                          <div className="flex items-center justify-between text-[12px] text-[#85858b] pt-1">
+                            <span className="tabular-nums">
+                              Showing {showAllDownloads ? userDownloads.length : 6} of {userDownloads.length} downloads
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShowAllDownloads((v) => !v)}
+                              className="text-[#4f8df5] hover:text-[#ededed] font-medium transition-colors"
+                            >
+                              {showAllDownloads ? "Show fewer" : `Show all ${userDownloads.length}`}
+                            </button>
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+
+                    {auditTab === "purchases" && (
+                      <motion.div
+                        key="tab-purchases"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.15 }}
+                        className="space-y-2.5"
+                      >
+                        {/* Mobile compact cards */}
+                        <div className="sm:hidden space-y-2">
+                          {userPurchases.length > 0 ? (
+                            (showAllPurchases ? userPurchases : userPurchases.slice(0, 6)).map((tx) => (
+                              <div
+                                key={tx.id}
+                                className="bg-[#141415] border border-white/[0.06] rounded-xl p-3 space-y-1.5"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="text-[12px] text-[#ededed] font-medium leading-snug">
+                                    {tx.itemTitle}
+                                  </span>
+                                  <span className="text-[12px] text-[#4cc38a] font-medium tabular-nums shrink-0">
+                                    {tx.currency || "₹"}
+                                    {(Number(tx.amount) || 0).toFixed(2)}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2 text-[10px] text-[#85858b] font-mono">
+                                  <span className="truncate">{tx.paymentId || "N/A"}</span>
+                                  <span className="shrink-0 tabular-nums">
+                                    {tx.timestamp ? new Date(tx.timestamp).toLocaleDateString() : "N/A"}
+                                  </span>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="px-4 py-8 text-center text-[#85858b] text-[12px] bg-[#141415] border border-white/[0.06] rounded-xl">
+                              No purchase records.
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Desktop table */}
+                        <div className="hidden sm:block bg-[#141415] border border-white/[0.06] rounded-xl overflow-hidden">
+                          <table className="w-full text-left text-[12px] border-collapse">
+                            <thead>
+                              <tr className="border-b border-white/[0.06] text-[#85858b] font-medium">
+                                <th className="px-4 py-2.5">Date</th>
+                                <th className="px-4 py-2.5">Asset name</th>
+                                <th className="px-4 py-2.5">Paid amount</th>
+                                <th className="px-4 py-2.5">Payment ID</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.06]">
+                              {userPurchases.length > 0 ? (
+                                (showAllPurchases ? userPurchases : userPurchases.slice(0, 6)).map((tx) => (
+                                  <tr key={tx.id} className="hover:bg-[#232325]/50 transition-colors">
+                                    <td className="px-4 py-2.5 text-[#85858b] font-mono text-[11px] tabular-nums">
+                                      {tx.timestamp ? new Date(tx.timestamp).toLocaleDateString() : "N/A"}
+                                    </td>
+                                    <td className="px-4 py-2.5 text-[#ededed] font-medium">{tx.itemTitle}</td>
+                                    <td className="px-4 py-2.5 text-[#4cc38a] font-medium tabular-nums">
+                                      {tx.currency || "₹"}
+                                      {(Number(tx.amount) || 0).toFixed(2)}
+                                    </td>
+                                    <td className="px-4 py-2.5 text-[#85858b] font-mono text-[11px]">
+                                      {tx.paymentId || "N/A"}
+                                    </td>
+                                  </tr>
+                                ))
+                              ) : (
+                                <tr>
+                                  <td colSpan={4} className="px-4 py-8 text-center text-[#85858b]">
+                                    No purchase records.
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                        {userPurchases.length > 6 && (
+                          <div className="flex items-center justify-between text-[12px] text-[#85858b] pt-1">
+                            <span className="tabular-nums">
+                              Showing {showAllPurchases ? userPurchases.length : 6} of {userPurchases.length} purchases
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShowAllPurchases((v) => !v)}
+                              className="text-[#4f8df5] hover:text-[#ededed] font-medium transition-colors"
+                            >
+                              {showAllPurchases ? "Show fewer" : `Show all ${userPurchases.length}`}
+                            </button>
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+
+                    {auditTab === "reviews" && (
+                      <motion.div
+                        key="tab-reviews"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.15 }}
+                      >
+                        <div className="bg-[#141415] border border-white/[0.06] rounded-xl overflow-x-auto">
+                          <table className="w-full text-left text-[12px] border-collapse">
+                            <thead>
+                              <tr className="border-b border-white/[0.06] text-[#85858b] font-medium">
+                                <th className="px-4 py-2.5">Resource</th>
+                                <th className="px-4 py-2.5 text-center">Rating</th>
+                                <th className="px-4 py-2.5">Feedback comment</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.06]">
+                              {userRatings.length > 0 ? (
+                                userRatings.map((r, idx) => (
+                                  <tr key={idx} className="hover:bg-[#232325]/50 transition-colors">
+                                    <td className="px-4 py-2.5 font-medium text-[#ededed]">
+                                      {r.resourceTitle}{" "}
+                                      <span className="text-[11px] text-[#85858b] font-normal">({r.version})</span>
+                                    </td>
+                                    <td className="px-4 py-2.5 text-center">
+                                      <span className="inline-flex items-center gap-1 text-[#e5a93c] font-medium tabular-nums">
+                                        {r.rating}
+                                        <Star className="w-3 h-3 fill-[#e5a93c] text-[#e5a93c]" strokeWidth={1.5} />
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-2.5 text-[#a1a1a6]">
+                                      {r.feedback ? `"${r.feedback}"` : "No comment"}
+                                    </td>
+                                  </tr>
+                                ))
+                              ) : (
+                                <tr>
+                                  <td colSpan={3} className="px-4 py-8 text-center text-[#85858b]">
+                                    No reviews submitted.
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {auditTab === "favorites" && (
+                      <motion.div
+                        key="tab-favorites"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.15 }}
+                      >
+                        {userFavorites.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            {userFavorites.map((fav, idx) => (
+                              <div
+                                key={idx}
+                                className="bg-[#141415] border border-white/[0.06] p-3 rounded-xl flex items-center gap-3"
+                              >
+                                {fav.ImageURL ? (
+                                  <img
+                                    src={fav.ImageURL}
+                                    alt={fav.Title || "Asset"}
+                                    className="w-10 h-10 object-cover rounded-lg bg-[#232325] shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-10 h-10 rounded-lg bg-[#232325] flex items-center justify-center text-[12px] font-medium text-[#85858b] shrink-0">
+                                    {(fav.Title || "A")[0].toUpperCase()}
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-medium text-[12px] text-[#ededed] truncate">{fav.Title || "Untitled"}</p>
+                                  <span className="text-[11px] text-[#85858b] mt-0.5 block">
+                                    {fav.Type || "Asset"}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 text-[#85858b] text-[12px] bg-[#141415] border border-white/[0.06] border-dashed rounded-xl">
+                            No favorites saved.
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                )}
+              </div>
+
+              {/* Sticky Footer actions */}
+              <div className="flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-white/[0.08] bg-[#141415]/60 shrink-0">
+                <span className="text-[11px] text-[#85858b] font-mono select-all truncate max-w-full">
+                  UID: {selectedUser.uid}
+                </span>
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
+                  <button
+                    onClick={() => handleToggleBan(selectedUser.uid, !selectedUser.isBanned)}
+                    className="px-3 py-2 bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] rounded-lg text-[11px] sm:text-[12px] font-medium border border-[#e5484d]/25 transition-colors text-center"
+                  >
+                    {selectedUser.isBanned ? "Unban account" : "Ban account"}
+                  </button>
+                  <button
+                    onClick={() => handleTogglePro(selectedUser.uid, !selectedUser.isPaid)}
+                    className="px-3 py-2 bg-[#e5a93c]/10 hover:bg-[#e5a93c]/20 text-[#e5a93c] rounded-lg text-[11px] sm:text-[12px] font-medium border border-[#e5a93c]/25 transition-colors text-center"
+                  >
+                    {selectedUser.isPaid ? "Revoke Pro" : "Grant lifetime Pro"}
+                  </button>
+                  <button
+                    onClick={() => handleToggleCreator(selectedUser.uid, selectedUser.role !== "creator")}
+                    className={`px-3 py-2 rounded-lg text-[11px] sm:text-[12px] font-medium border transition-colors text-center ${
+                      selectedUser.role === "creator"
+                        ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a] hover:bg-[#4cc38a]/20"
+                        : "bg-[#19191b] border-white/[0.08] text-[#ededed] hover:bg-[#232325]"
+                    }`}
+                  >
+                    {selectedUser.role === "creator" ? "Revoke Creator" : "Grant Creator"}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteUser(selectedUser.uid)}
+                    className="px-3 py-2 bg-[#19191b] hover:bg-[#e5484d]/15 text-[#a1a1a6] hover:text-[#e5484d] rounded-lg text-[11px] sm:text-[12px] font-medium border border-white/[0.08] hover:border-[#e5484d]/25 transition-colors text-center"
+                  >
+                    Remove user
+                  </button>
                 </div>
               </div>
-            )}
-
-            {/* Footer actions */}
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-6 border-t border-white/5">
-              <span className="text-[10px] text-gray-600 font-mono select-all">UID: {selectedUser.uid}</span>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => handleToggleBan(selectedUser.uid, !selectedUser.isBanned)}
-                  className="px-5 py-2.5 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white rounded-xl text-xs font-bold border border-red-500/20 transition-all active:scale-95"
-                >
-                  {selectedUser.isBanned ? "Unban Account" : "Ban Account"}
-                </button>
-                <button
-                  onClick={() => handleTogglePro(selectedUser.uid, !selectedUser.isPaid)}
-                  className="px-5 py-2.5 bg-yellow-500/10 hover:bg-yellow-600 text-yellow-500 hover:text-white rounded-xl text-xs font-bold border border-yellow-500/20 transition-all active:scale-95"
-                >
-                  {selectedUser.isPaid ? "Revoke Pro access" : "Grant Lifetime Pro"}
-                </button>
-                <button
-                  onClick={() => handleToggleCreator(selectedUser.uid, selectedUser.role !== "creator")}
-                  className={`px-5 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
-                    selectedUser.role === "creator"
-                      ? "bg-green-500/10 border-green-500/20 text-green-500 hover:bg-green-600 hover:text-white"
-                      : "bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-600 hover:text-white"
-                  }`}
-                >
-                  {selectedUser.role === "creator" ? "Revoke Creator" : "Grant Creator"}
-                </button>
-                <button
-                  onClick={() => handleDeleteUser(selectedUser.uid)}
-                  className="px-5 py-2.5 bg-white/5 hover:bg-red-600 text-gray-300 hover:text-white rounded-xl text-xs font-bold border border-white/10 transition-all active:scale-95"
-                >
-                  Remove User
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Toast Notifier */}
       <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 pointer-events-none">
-        {toasts.map((t) => (
-          <div key={t.id} className={`px-4 py-3 rounded-xl text-xs font-bold shadow-lg animate-fade-in flex items-center gap-3 border pointer-events-auto ${
-            t.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-            t.type === 'error' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-            'bg-blue-500/10 text-blue-400 border-blue-500/20'
-          }`}>
-            <i className={`fa-solid ${t.type === 'success' ? 'fa-check-circle' : t.type === 'error' ? 'fa-triangle-exclamation' : 'fa-info-circle'}`}></i>
-            {t.msg}
-          </div>
-        ))}
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.18 }}
+              className={`px-4 py-2.5 rounded-xl text-[12px] font-medium shadow-lg flex items-center gap-2.5 border pointer-events-auto bg-[#19191b] ${
+                t.type === "success"
+                  ? "text-[#4cc38a] border-[#4cc38a]/25"
+                  : t.type === "error"
+                  ? "text-[#e5484d] border-[#e5484d]/25"
+                  : "text-[#4f8df5] border-[#4f8df5]/25"
+              }`}
+            >
+              {t.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              ) : t.type === "error" ? (
+                <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              ) : (
+                <Info className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              )}
+              <span>{t.msg}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </div>
   );

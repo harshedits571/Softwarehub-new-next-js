@@ -6,6 +6,59 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { firestore, auth } from "../utils/firebase";
 import ScrollReveal from "./ScrollReveal";
+import {
+  HardDrive,
+  Film,
+  Monitor,
+  SlidersHorizontal,
+  Zap,
+  ShieldCheck,
+  Network,
+  KeyRound,
+  Cpu,
+  Lock,
+  Send,
+  Download,
+  ArrowRight,
+  Crown,
+  Play,
+  Check,
+  CheckCircle2,
+  Globe,
+  Wifi,
+  BatteryFull,
+  CloudUpload,
+  FolderOpen,
+  Plus,
+} from "lucide-react";
+
+function renderCloudIcon(iconName: string, className = "w-5 h-5") {
+  switch (iconName) {
+    case "fa-hard-drive":
+      return <HardDrive className={className} strokeWidth={1.5} />;
+    case "fa-film":
+      return <Film className={className} strokeWidth={1.5} />;
+    case "fa-desktop":
+      return <Monitor className={className} strokeWidth={1.5} />;
+    case "fa-sliders":
+      return <SlidersHorizontal className={className} strokeWidth={1.5} />;
+    case "fa-bolt":
+      return <Zap className={className} strokeWidth={1.5} />;
+    case "fa-network-wired":
+      return <Network className={className} strokeWidth={1.5} />;
+    case "fa-key":
+      return <KeyRound className={className} strokeWidth={1.5} />;
+    case "fa-microchip":
+      return <Cpu className={className} strokeWidth={1.5} />;
+    case "fa-shield-virus":
+      return <Lock className={className} strokeWidth={1.5} />;
+    case "fa-paper-plane":
+      return <Send className={className} strokeWidth={1.5} />;
+    case "fa-shield-halved":
+    default:
+      return <ShieldCheck className={className} strokeWidth={1.5} />;
+  }
+}
 
 interface PersonalCloudViewProps {
   currency: "INR" | "USD";
@@ -377,40 +430,36 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-16 lg:gap-24 pb-24 text-gray-200">
+    <div className="flex flex-col gap-16 lg:gap-20 pb-20 text-[#ededed]">
 
       {/* ========================================================
-          1. HERO SECTION (Exactly from Hero.js)
+          1. HERO SECTION
          ======================================================== */}
-      <section className="relative pt-6 md:pt-10 overflow-hidden text-center">
-        {/* Glow Effects */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[360px] bg-gradient-to-tr from-brand-500/20 via-blue-500/10 to-transparent blur-[120px] pointer-events-none rounded-full" />
-
+      <section className="relative pt-4 md:pt-8 text-center">
         <div className="container mx-auto px-4 sm:px-6 max-w-6xl relative z-10">
 
           {/* Top Product Pill */}
-          <div className="inline-flex mb-6">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md shadow-lg shadow-blue-500/10">
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
-              PERSONAL CLOUD PRO EDITION
+          <div className="inline-flex mb-5">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#19191b] border border-white/[0.08] text-[#a1a1a6] text-xs font-medium tracking-wide">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4f8df5]" />
+              Personal Cloud Pro Edition
             </span>
           </div>
 
           {/* Main Headline */}
-          <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black text-white tracking-tight leading-[1.12] mb-6 max-w-5xl mx-auto">
-            Your Entire PC Hard Drive. In Your Pocket.{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400 drop-shadow-[0_0_35px_rgba(59,130,246,0.35)]">
-              Anywhere in the World.
-            </span>
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-medium text-[#ededed] tracking-[-0.025em] leading-[1.1] mb-5 max-w-4xl mx-auto">
+            Your entire PC hard drive,{" "}
+            <span className="text-[#4f8df5]">anywhere in the world.</span>
           </h1>
 
           {/* Subtitle */}
-          <p className="text-base sm:text-lg md:text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed mb-10 font-normal">
-            Stream 4K movies with zero stutter, access 10TB+ files across all drives, and remote-control your Windows desktop from any phone browser — <strong className="text-white">zero monthly cloud fees</strong> and 100% private data ownership.
+          <p className="text-sm sm:text-base md:text-lg text-[#a1a1a6] max-w-2xl mx-auto leading-relaxed mb-8">
+            Stream 4K movies with zero stutter, browse 10TB+ across all drives, and remote-control your Windows desktop from any phone browser —{" "}
+            <span className="text-[#ededed] font-medium">zero monthly cloud fees</span> and 100% private ownership.
           </p>
 
           {/* Dual CTA Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
             {isTrialClaimed ? (
               <button
                 onClick={() => {
@@ -422,136 +471,142 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                   document.body.removeChild(a);
                   onToast(`Starting direct download for ${downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}...`, "success");
                 }}
-                className="w-full sm:w-auto bg-gradient-to-r from-emerald-500 via-teal-600 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-white font-black px-8 py-4 rounded-xl transition-all shadow-[0_0_35px_rgba(16,185,129,0.4)] hover:shadow-[0_0_45px_rgba(16,185,129,0.6)] active:scale-95 flex items-center justify-center gap-3 text-sm md:text-base border border-emerald-400/30"
+                className="w-full sm:w-auto h-11 px-6 bg-[#ededed] hover:bg-white text-[#141415] font-medium rounded-lg transition-colors flex items-center justify-center gap-2.5 text-sm cursor-pointer"
               >
-                <i className="fa-solid fa-download text-yellow-300"></i>
-                <span>Download Setup (.exe) 📥</span>
-                <span className="text-[10px] bg-black/30 px-2 py-0.5 rounded font-bold">Trial Active</span>
+                <Download className="w-4 h-4" strokeWidth={1.5} />
+                <span>Download Setup (.exe)</span>
+                <span className="text-[11px] bg-[#4cc38a]/15 text-[#4cc38a] px-2 py-0.5 rounded font-medium">
+                  Trial active
+                </span>
               </button>
             ) : (
               <button
                 onClick={() => onOpenTrial && onOpenTrial()}
-                className="w-full sm:w-auto bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-black px-8 py-4 rounded-xl transition-all shadow-[0_0_35px_rgba(6,182,212,0.45)] hover:shadow-[0_0_45px_rgba(6,182,212,0.65)] active:scale-95 flex items-center justify-center gap-3 text-sm md:text-base border border-cyan-400/30"
+                className="w-full sm:w-auto h-11 px-6 bg-[#ededed] hover:bg-white text-[#141415] font-medium rounded-lg transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
               >
-                <i className="fa-solid fa-bolt text-yellow-300"></i>
-                <span>Start 30-Day Free Trial (₹0)</span>
-                <i className="fa-solid fa-arrow-right text-xs"></i>
+                <Zap className="w-4 h-4" strokeWidth={1.5} />
+                <span>Start 30-day free trial (₹0)</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             )}
 
             <button
               onClick={() => onBuyPro({ id: "personal-cloud-pro", title: `Personal Cloud - ${rawPro.name || "Pro Security Edition"}`, amount: proCurrentPrice })}
-              className="w-full sm:w-auto bg-[#141422] hover:bg-[#1c1c30] text-white font-bold px-7 py-4 rounded-xl transition-all border border-white/10 hover:border-white/20 active:scale-95 flex items-center justify-center gap-2.5 text-sm md:text-base shadow-xl"
+              className="w-full sm:w-auto h-11 px-6 bg-[#19191b] hover:bg-[#232325] text-[#ededed] font-medium rounded-lg transition-colors border border-white/[0.1] flex items-center justify-center gap-2 text-sm cursor-pointer"
             >
-              <i className="fa-solid fa-crown text-yellow-400"></i>
-              <span>{isTrialClaimed ? `👑 Upgrade to Pro — ${currency === "INR" ? `₹${proCurrentPrice}` : `$${proCurrentPrice}`}` : `Get Lifetime Access — ${currency === "INR" ? `₹${proCurrentPrice}` : `$${proCurrentPrice}`}`}</span>
+              <Crown className="w-4 h-4 text-[#e5a93c]" strokeWidth={1.5} />
+              <span>
+                {isTrialClaimed
+                  ? `Upgrade to Pro — ${currency === "INR" ? `₹${proCurrentPrice}` : `$${proCurrentPrice}`}`
+                  : `Get lifetime access — ${currency === "INR" ? `₹${proCurrentPrice}` : `$${proCurrentPrice}`}`}
+              </span>
             </button>
 
             <a
               href="#demo"
-              className="w-full sm:w-auto text-gray-400 hover:text-white font-semibold px-5 py-4 rounded-xl transition-colors text-xs flex items-center justify-center gap-2"
+              className="w-full sm:w-auto h-11 px-4 text-[#a1a1a6] hover:text-[#ededed] font-medium rounded-lg transition-colors text-xs flex items-center justify-center gap-1.5"
             >
-              <i className="fa-solid fa-play text-brand-400"></i>
-              <span>Interactive Demo</span>
+              <Play className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+              <span>Interactive demo</span>
             </a>
           </div>
 
           {/* Real-world Feature Pills */}
-          <div className="flex justify-center items-center gap-6 sm:gap-8 flex-wrap text-xs sm:text-sm text-gray-400 font-medium mb-12">
-            <div className="flex items-center gap-2">
-              <i className="fa-solid fa-check text-emerald-400 font-bold"></i>
-              <span>No Monthly Subscriptions</span>
+          <div className="flex justify-center items-center gap-5 sm:gap-8 flex-wrap text-xs text-[#a1a1a6] mb-10">
+            <div className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+              <span>No monthly subscriptions</span>
             </div>
-            <div className="flex items-center gap-2">
-              <i className="fa-solid fa-check text-emerald-400 font-bold"></i>
-              <span>60 FPS Desktop Screen Mirror</span>
+            <div className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+              <span>60 FPS desktop screen mirror</span>
             </div>
-            <div className="flex items-center gap-2">
-              <i className="fa-solid fa-check text-emerald-400 font-bold"></i>
-              <span>Works on 4G / 5G & Wi-Fi</span>
+            <div className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+              <span>Works on 4G / 5G &amp; Wi-Fi</span>
             </div>
           </div>
 
-          {/* Ultra-Smooth 3D Device Canvas (From Hero.js) */}
-          <div className="max-w-5xl mx-auto bg-[#0d121f]/90 border border-white/10 rounded-3xl p-3 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.8),0_0_60px_-20px_rgba(59,130,246,0.25)]">
+          {/* Device Preview Canvas */}
+          <div className="max-w-5xl mx-auto bg-[#19191b] border border-white/[0.08] rounded-2xl p-2.5 shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
             {/* Titlebar */}
-            <div className="bg-[#080b12] border-b border-white/5 px-4 py-3 rounded-2xl flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-green-500/80"></span>
+            <div className="bg-[#141415] border-b border-white/[0.06] px-4 py-2.5 rounded-xl flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex gap-1.5 shrink-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-white/15"></span>
                 </div>
-                <div className="ml-3 text-xs text-gray-400 font-mono flex items-center gap-2">
-                  <i className="fa-solid fa-lock text-emerald-400 text-[10px]"></i>
-                  <span>https://my-pc.trycloudflare.com</span>
+                <div className="text-xs text-[#a1a1a6] font-mono flex items-center gap-1.5 truncate">
+                  <Lock className="w-3 h-3 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">https://my-pc.trycloudflare.com</span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>TLS 1.3 DIRECT P2P</span>
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#4cc38a]/10 border border-[#4cc38a]/25 text-[#4cc38a] text-[11px] font-medium shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]"></span>
+                <span>TLS 1.3 Direct P2P</span>
               </div>
             </div>
 
             {/* Dashboard Preview Grid */}
-            <div className="bg-gradient-to-b from-[#0a0e17] to-[#0d121f] rounded-b-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
+            <div className="bg-[#141415] rounded-b-xl p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-left mt-2">
               {/* Tile 1 */}
-              <div className="bg-[#121928]/80 border border-white/5 rounded-2xl p-5 shadow-lg">
+              <div className="bg-[#19191b] border border-white/[0.06] rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">🎬</span>
-                    <span className="font-bold text-sm text-white">4K Hardware Transcoding</span>
+                    <Film className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                    <span className="font-medium text-[13px] text-[#ededed]">4K Hardware Transcoding</span>
                   </div>
-                  <span className="text-[10px] text-emerald-400 font-mono font-bold">0.04s SEEK</span>
+                  <span className="text-[11px] text-[#4cc38a] font-mono tabular-nums">0.04s</span>
                 </div>
-                <div className="bg-[#07090e] rounded-xl p-3 border border-white/5">
-                  <div className="text-xs text-white font-semibold truncate mb-1">D:\Movies\Interstellar.2160p.HDR.mkv</div>
-                  <div className="text-[10px] text-gray-400 mb-2.5">HEVC 10-Bit • 72.4 GB • Dolby Atmos Audio Track</div>
-                  <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                    <div className="w-[58%] h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"></div>
+                <div className="bg-[#141415] rounded-lg p-3 border border-white/[0.06]">
+                  <div className="text-xs text-[#ededed] font-medium truncate mb-1">D:\Movies\Interstellar.2160p.HDR.mkv</div>
+                  <div className="text-[11px] text-[#85858b] mb-2.5">HEVC 10-bit • 72.4 GB • Dolby Atmos</div>
+                  <div className="h-1 bg-white/[0.08] rounded-full overflow-hidden">
+                    <div className="w-[58%] h-full bg-[#4f8df5] rounded-full"></div>
                   </div>
                 </div>
               </div>
 
               {/* Tile 2 */}
-              <div className="bg-[#121928]/80 border border-white/5 rounded-2xl p-5 shadow-lg">
+              <div className="bg-[#19191b] border border-white/[0.06] rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">🎚️</span>
-                    <span className="font-bold text-sm text-white">CoreAudio Volume Mixer</span>
+                    <SlidersHorizontal className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
+                    <span className="font-medium text-[13px] text-[#ededed]">CoreAudio Volume Mixer</span>
                   </div>
-                  <span className="text-[10px] text-blue-300 font-mono font-bold">60 FPS LIVE</span>
+                  <span className="text-[11px] text-[#4f8df5] font-mono tabular-nums">60 FPS</span>
                 </div>
-                <div className="bg-[#07090e] rounded-xl p-3 border border-white/5 flex flex-col gap-2 text-xs">
+                <div className="bg-[#141415] rounded-lg p-3 border border-white/[0.06] flex flex-col gap-2 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-gray-300">🎧 Discord Voice</span>
-                    <span className="text-white font-mono font-bold">85%</span>
+                    <span className="text-[#a1a1a6]">Discord Voice</span>
+                    <span className="text-[#ededed] font-mono tabular-nums">85%</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-300">🎵 Spotify Music</span>
-                    <span className="text-emerald-400 font-mono font-bold">100%</span>
+                    <span className="text-[#a1a1a6]">Spotify Music</span>
+                    <span className="text-[#4cc38a] font-mono tabular-nums">100%</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-300">🎮 Game / Steam</span>
-                    <span className="text-yellow-400 font-mono font-bold">60%</span>
+                    <span className="text-[#a1a1a6]">Game / Steam</span>
+                    <span className="text-[#e5a93c] font-mono tabular-nums">60%</span>
                   </div>
                 </div>
               </div>
 
               {/* Tile 3 */}
-              <div className="bg-[#121928]/80 border border-white/5 rounded-2xl p-5 shadow-lg">
+              <div className="bg-[#19191b] border border-white/[0.06] rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">⚡</span>
-                    <span className="font-bold text-sm text-white">QuickDrop Transfer</span>
+                    <Zap className="w-4 h-4 text-[#e5a93c]" strokeWidth={1.5} />
+                    <span className="font-medium text-[13px] text-[#ededed]">QuickDrop Transfer</span>
                   </div>
-                  <span className="text-[10px] text-purple-300 font-mono font-bold">112 MB/s</span>
+                  <span className="text-[11px] text-[#4f8df5] font-mono tabular-nums">112 MB/s</span>
                 </div>
-                <div className="bg-[#07090e] rounded-xl p-3 border border-white/5">
-                  <div className="text-xs text-white font-semibold truncate mb-1">📦 Wedding_Photos_Raw.zip</div>
-                  <div className="text-[10px] text-gray-400 mb-2">14.8 GB • Direct Wi-Fi P2P Transfer</div>
-                  <div className="flex items-center gap-2 text-xs text-emerald-400 font-semibold">
-                    <i className="fa-solid fa-check text-[10px]"></i>
+                <div className="bg-[#141415] rounded-lg p-3 border border-white/[0.06]">
+                  <div className="text-xs text-[#ededed] font-medium truncate mb-1">Wedding_Photos_Raw.zip</div>
+                  <div className="text-[11px] text-[#85858b] mb-2">14.8 GB • Direct Wi-Fi P2P</div>
+                  <div className="flex items-center gap-1.5 text-xs text-[#4cc38a] font-medium">
+                    <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>Transferred in 2m 14s</span>
                   </div>
                 </div>
@@ -563,69 +618,67 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
       </section>
 
       {/* ========================================================
-          1.5 HOW IT WORKS IN 3 SIMPLE STEPS (Beginner Friendly)
+          1.5 HOW IT WORKS IN 3 SIMPLE STEPS
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
-        <div className="bg-gradient-to-br from-[#0c101c] via-[#0e1424] to-[#080b14] border border-blue-500/20 rounded-[3rem] p-8 sm:p-12 relative overflow-hidden shadow-2xl">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 blur-[100px] pointer-events-none rounded-full" />
-
-          <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest block mb-2">SIMPLE 60-SECOND SETUP</span>
-          <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-            How It Works in <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400">3 Easy Steps</span>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-6 sm:p-10">
+          <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Simple 60-second setup</span>
+          <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+            How it works in 3 easy steps
           </h2>
-          <p className="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto mb-12">
+          <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto mb-10">
             No technical knowledge or complicated network settings required. Get your private cloud running in under a minute.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
             {/* Step 1 */}
-            <div className="bg-[#07090e]/80 border border-white/10 rounded-2xl p-6 relative flex flex-col justify-between group hover:border-cyan-500/40 transition-all">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 font-black text-xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+            <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between">
+              <div className="w-9 h-9 rounded-lg bg-[#4f8df5]/10 border border-[#4f8df5]/25 text-[#4f8df5] font-medium text-sm flex items-center justify-center mb-4 tabular-nums">
                 1
               </div>
               <div>
-                <h3 className="text-lg font-black text-white mb-2">Install on Windows PC</h3>
-                <p className="text-gray-400 text-xs sm:text-sm leading-relaxed mb-4">
+                <h3 className="text-base font-medium text-[#ededed] mb-1.5">Install on Windows PC</h3>
+                <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed mb-4">
                   Run the lightweight setup on your Windows PC. It turns your existing hard drives into your personal server automatically.
                 </p>
               </div>
-              <div className="text-[11px] font-mono text-cyan-300 bg-cyan-950/40 border border-cyan-500/20 px-3 py-1.5 rounded-lg flex items-center gap-2">
-                <i className="fa-solid fa-circle-check text-emerald-400"></i>
-                <span>One-Click Installer</span>
+              <div className="text-[11px] font-mono text-[#a1a1a6] bg-[#19191b] border border-white/[0.08] px-3 py-1.5 rounded-lg flex items-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+                <span>One-click installer</span>
               </div>
             </div>
 
             {/* Step 2 */}
-            <div className="bg-[#07090e]/80 border border-white/10 rounded-2xl p-6 relative flex flex-col justify-between group hover:border-blue-500/40 transition-all">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-blue-400 font-black text-xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+            <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between">
+              <div className="w-9 h-9 rounded-lg bg-[#4f8df5]/10 border border-[#4f8df5]/25 text-[#4f8df5] font-medium text-sm flex items-center justify-center mb-4 tabular-nums">
                 2
               </div>
               <div>
-                <h3 className="text-lg font-black text-white mb-2">Connect From Any Phone</h3>
-                <p className="text-gray-400 text-xs sm:text-sm leading-relaxed mb-4">
+                <h3 className="text-base font-medium text-[#ededed] mb-1.5">Connect from any phone</h3>
+                <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed mb-4">
                   Open your private encrypted link in Safari, Chrome, or any browser. Enter your Master PIN to unlock full access.
                 </p>
               </div>
-              <div className="text-[11px] font-mono text-blue-300 bg-blue-950/40 border border-blue-500/20 px-3 py-1.5 rounded-lg flex items-center gap-2">
-                <i className="fa-solid fa-lock text-emerald-400"></i>
-                <span>No App Download Needed</span>
+              <div className="text-[11px] font-mono text-[#a1a1a6] bg-[#19191b] border border-white/[0.08] px-3 py-1.5 rounded-lg flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+                <span>No phone app required</span>
               </div>
             </div>
 
             {/* Step 3 */}
-            <div className="bg-[#07090e]/80 border border-white/10 rounded-2xl p-6 relative flex flex-col justify-between group hover:border-purple-500/40 transition-all">
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-purple-400 font-black text-xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+            <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between">
+              <div className="w-9 h-9 rounded-lg bg-[#4f8df5]/10 border border-[#4f8df5]/25 text-[#4f8df5] font-medium text-sm flex items-center justify-center mb-4 tabular-nums">
                 3
               </div>
               <div>
-                <h3 className="text-lg font-black text-white mb-2">Stream & Manage Anywhere</h3>
-                <p className="text-gray-400 text-xs sm:text-sm leading-relaxed mb-4">
+                <h3 className="text-base font-medium text-[#ededed] mb-1.5">Stream &amp; manage anywhere</h3>
+                <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed mb-4">
                   Stream 4K movies, download work documents, upload photos, or control your desktop from anywhere in the world on 4G/5G/Wi-Fi.
                 </p>
               </div>
-              <div className="text-[11px] font-mono text-purple-300 bg-purple-950/40 border border-purple-500/20 px-3 py-1.5 rounded-lg flex items-center gap-2">
-                <i className="fa-solid fa-globe text-cyan-400"></i>
-                <span>Global Remote Access</span>
+              <div className="text-[11px] font-mono text-[#a1a1a6] bg-[#19191b] border border-white/[0.08] px-3 py-1.5 rounded-lg flex items-center gap-2">
+                <Globe className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                <span>Global remote access</span>
               </div>
             </div>
           </div>
@@ -633,31 +686,31 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
       </ScrollReveal>
 
       {/* ========================================================
-          1.8 REAL-WORLD USE CASES (Who is this for?)
+          1.8 REAL-WORLD USE CASES
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
-        <span className="text-xs font-bold text-brand-400 uppercase tracking-widest block mb-2">REAL-WORLD APPLICATIONS</span>
-        <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-          How People Use It in <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Daily Life</span>
+        <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Real-world applications</span>
+        <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+          How people use it in daily life
         </h2>
-        <p className="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto mb-12">
+        <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto mb-10">
           From streaming entertainment to business work, see how Personal Cloud Pro simplifies your digital workflow.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
           {/* Case 1 */}
-          <div className="bg-[#0b0e18] border border-white/5 hover:border-blue-500/30 rounded-3xl p-6 transition-all shadow-xl flex flex-col justify-between">
+          <div className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.14] rounded-2xl p-5 transition-colors flex flex-col justify-between">
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 text-xl mb-4">
-                🎬
+              <div className="w-10 h-10 rounded-lg bg-[#4f8df5]/10 border border-[#4f8df5]/25 flex items-center justify-center text-[#4f8df5] mb-4">
+                <Film className="w-5 h-5" strokeWidth={1.5} />
               </div>
-              <h3 className="text-base font-bold text-white mb-2">Movie & Media Streaming</h3>
-              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed mb-4">
+              <h3 className="text-[15px] font-medium text-[#ededed] mb-1.5">Movie &amp; media streaming</h3>
+              <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed mb-4">
                 Keep all your movies, series, and music on your PC at home. Stream them on your phone or tablet in high definition without occupying phone storage.
               </p>
             </div>
-            <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider bg-blue-500/10 px-2.5 py-1 rounded-md inline-block self-start">
-              For Movie Lovers
+            <span className="text-[11px] font-medium text-[#4f8df5] bg-[#4f8df5]/10 px-2.5 py-0.5 rounded inline-block self-start">
+              Media libraries
             </span>
           </div>
 
@@ -712,39 +765,39 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
       </ScrollReveal>
 
       {/* ========================================================
-          2. FEATURE GRID (Exactly from FeatureGrid.js)
+          2. FEATURE GRID
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
-        <span className="text-xs font-bold text-brand-400 uppercase tracking-widest block mb-2">BUILT FOR POWER USERS</span>
-        <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-          Everything You Need to Turn Your PC into a <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Private Powerhouse</span>
+        <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Built for power users</span>
+        <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+          Everything you need to turn your PC into a private powerhouse
         </h2>
-        <p className="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto mb-12">
+        <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto mb-10">
           No third-party cloud servers ever touch your files. Your computer does the heavy lifting, streaming, and encryption.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-left">
           {features.map((item, idx) => (
             <div
               key={idx}
-              className="bg-[#0e121e]/90 border border-white/5 hover:border-blue-500/30 rounded-3xl p-6 flex flex-col justify-between transition-all hover:-translate-y-1 shadow-xl group"
+              className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.16] rounded-2xl p-5 flex flex-col justify-between transition-colors"
             >
               <div>
                 <div className="flex justify-between items-center mb-4">
-                  <div className="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-brand-400 text-lg group-hover:scale-110 transition-transform">
-                    <i className={`fa-solid ${item.icon}`}></i>
+                  <div className="w-10 h-10 rounded-lg bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#4f8df5]">
+                    {renderCloudIcon(item.icon, "w-5 h-5")}
                   </div>
-                  <span className="font-mono text-[10px] font-bold text-blue-400 tracking-wider bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded">
+                  <span className="font-mono text-[11px] font-medium text-[#a1a1a6] bg-[#141415] border border-white/[0.08] px-2.5 py-0.5 rounded">
                     {item.tag}
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-white mb-2">{item.title}</h3>
-                <p className="text-gray-400 text-xs sm:text-sm leading-relaxed">{item.description}</p>
+                <h3 className="text-base font-medium text-[#ededed] mb-1.5">{item.title}</h3>
+                <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed">{item.description}</p>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-cyan-400 font-semibold">
+              <div className="mt-5 pt-3.5 border-t border-white/[0.06] flex items-center justify-between text-xs text-[#4cc38a] font-medium">
                 <span>Included in Pro Edition</span>
-                <i className="fa-solid fa-check"></i>
+                <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
               </div>
             </div>
           ))}
@@ -753,49 +806,54 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
 
 
       {/* ========================================================
-          3. INTERACTIVE LIVE DEMO (Exactly from InteractiveDemo.js)
+          3. INTERACTIVE LIVE DEMO
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
         <div id="demo">
-          <span className="text-xs font-bold text-brand-400 uppercase tracking-widest block mb-2">LIVE INTERACTIVE SHOWCASE</span>
-          <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-            Test the <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Mobile Web Interface</span>
+          <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Live interactive showcase</span>
+          <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+            Test the mobile web interface
           </h2>
-          <p className="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto mb-10">
+          <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto mb-8">
             Interact with the live preview below to experience the responsive performance, 4K streaming, and audio mixer.
           </p>
 
           {/* Tab Navigation */}
-          <div className="flex flex-wrap justify-center gap-2 mb-8">
+          <div className="flex flex-wrap justify-center gap-2 mb-6">
             {[
-              { id: "files", label: "📂 File Explorer & 4K Video" },
-              { id: "screen", label: "🖥️ Screen Mirror & Controls" },
-              { id: "system", label: "🎚️ App Volume Mixer & Tasks" },
-              { id: "quickdrop", label: "⚡ QuickDrop File Share" },
-              { id: "security", label: "🔒 Security & Emergency Word" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${activeTab === tab.id
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/30 scale-105"
-                  : "bg-[#141422] text-gray-400 hover:text-white hover:bg-white/10"
+              { id: "files", label: "File Explorer & 4K", Icon: FolderOpen },
+              { id: "screen", label: "Screen Mirror", Icon: Monitor },
+              { id: "system", label: "Volume Mixer", Icon: SlidersHorizontal },
+              { id: "quickdrop", label: "QuickDrop Share", Icon: Zap },
+              { id: "security", label: "Security & PIN", Icon: Lock },
+            ].map((tab) => {
+              const TabIcon = tab.Icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 border ${
+                    activeTab === tab.id
+                      ? "bg-[#232325] text-[#ededed] border-white/[0.15]"
+                      : "bg-[#19191b] text-[#a1a1a6] hover:text-[#ededed] border-white/[0.06]"
                   }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+                >
+                  <TabIcon className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Interactive Phone Shell */}
-          <div className="max-w-2xl mx-auto bg-[#07090e] border-2 border-white/10 rounded-[36px] p-5 sm:p-7 shadow-2xl text-left relative overflow-hidden">
+          <div className="max-w-2xl mx-auto bg-[#141415] border border-white/[0.1] rounded-2xl p-5 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] text-left relative overflow-hidden">
             {/* Phone Top Notch Bar */}
-            <div className="flex justify-between items-center text-xs text-gray-400 border-b border-white/5 pb-3 mb-5 font-mono">
-              <span className="text-white font-bold">11:58 PM</span>
-              <div className="flex items-center gap-3">
-                <span className="text-emerald-400 text-[10px] font-bold">5G DIRECT</span>
-                <i className="fa-solid fa-wifi text-emerald-400 text-xs"></i>
-                <i className="fa-solid fa-battery-full text-white text-xs"></i>
+            <div className="flex justify-between items-center text-xs text-[#85858b] border-b border-white/[0.06] pb-3 mb-4 font-mono">
+              <span className="text-[#ededed] font-medium tabular-nums">11:58 PM</span>
+              <div className="flex items-center gap-2.5">
+                <span className="text-[#4cc38a] text-[11px] font-medium">5G Direct</span>
+                <Wifi className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.5} />
+                <BatteryFull className="w-3.5 h-3.5 text-[#ededed]" strokeWidth={1.5} />
               </div>
             </div>
 
@@ -808,7 +866,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                       <button
                         key={d}
                         onClick={() => { setActiveDrive(d); onToast(`Browsing drive ${d}\\`, "info"); }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeDrive === d ? "bg-blue-600 text-white" : "bg-white/5 text-gray-400 hover:text-white"
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${activeDrive === d ? "bg-[#4f8df5] text-white" : "bg-[#19191b] text-[#a1a1a6] hover:text-[#ededed] border border-white/[0.06]"
                           }`}
                       >
                         {d} Drive
@@ -825,12 +883,12 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                     <span className="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded">HEVC 10-Bit • 72.4 GB</span>
                   </div>
 
-                  <div className="w-full aspect-video rounded-xl bg-black/80 flex items-center justify-center relative overflow-hidden border border-white/5 mb-3">
+                  <div className="w-full aspect-video rounded-xl bg-[#0f0f10] flex items-center justify-center relative overflow-hidden border border-white/[0.06] mb-3">
                     <div className="text-center">
-                      <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center mx-auto mb-2 shadow-lg">
-                        <i className="fa-solid fa-play text-lg ml-0.5"></i>
+                      <div className="w-11 h-11 rounded-full bg-[#4f8df5] text-white flex items-center justify-center mx-auto mb-2">
+                        <Play className="w-5 h-5 ml-0.5" strokeWidth={1.5} />
                       </div>
-                      <span className="text-[11px] text-gray-400">4K Direct Streaming (Dolby Atmos 7.1)</span>
+                      <span className="text-[11px] text-[#a1a1a6]">4K direct streaming (Dolby Atmos 7.1)</span>
                     </div>
                   </div>
 
@@ -887,20 +945,20 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                     Latency: 12ms
                   </span>
                 </div>
-                <div className="bg-[#05070a] rounded-2xl h-44 border border-white/10 flex flex-col items-center justify-center gap-2 text-center p-4">
-                  <i className="fa-solid fa-desktop text-4xl text-blue-500/60 mb-1"></i>
-                  <div className="text-xs text-white font-bold">Windows 11 Desktop (2560 x 1440)</div>
-                  <div className="text-[11px] text-gray-500">Tap to click • Double tap to drag • Pinch to zoom</div>
+                <div className="bg-[#19191b] rounded-xl h-44 border border-white/[0.08] flex flex-col items-center justify-center gap-2 text-center p-4">
+                  <Monitor className="w-9 h-9 text-[#4f8df5] mb-1" strokeWidth={1.5} />
+                  <div className="text-xs text-[#ededed] font-medium">Windows 11 Desktop (2560 x 1440)</div>
+                  <div className="text-[11px] text-[#85858b]">Tap to click • Double tap to drag • Pinch to zoom</div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-4">
-                  <button onClick={() => onToast("PC Screen Locked", "info")} className="bg-white/5 hover:bg-white/10 text-white text-xs py-2 rounded-xl border border-white/5 font-semibold">
-                    🔒 Lock PC
+                  <button onClick={() => onToast("PC Screen Locked", "info")} className="bg-[#19191b] hover:bg-[#232325] text-[#ededed] text-xs py-2 rounded-lg border border-white/[0.08] font-medium">
+                    Lock PC
                   </button>
-                  <button onClick={() => onToast("PC Sleep Timer Started (30m)", "info")} className="bg-white/5 hover:bg-white/10 text-white text-xs py-2 rounded-xl border border-white/5 font-semibold">
-                    ⏱️ Sleep Timer
+                  <button onClick={() => onToast("PC Sleep Timer Started (30m)", "info")} className="bg-[#19191b] hover:bg-[#232325] text-[#ededed] text-xs py-2 rounded-lg border border-white/[0.08] font-medium">
+                    Sleep timer
                   </button>
-                  <button onClick={() => onToast("Virtual Keyboard Toggled", "info")} className="bg-white/5 hover:bg-white/10 text-white text-xs py-2 rounded-xl border border-white/5 font-semibold">
-                    ⌨️ Virtual Keyboard
+                  <button onClick={() => onToast("Virtual Keyboard Toggled", "info")} className="bg-[#19191b] hover:bg-[#232325] text-[#ededed] text-xs py-2 rounded-lg border border-white/[0.08] font-medium">
+                    Virtual keyboard
                   </button>
                 </div>
               </div>
@@ -909,30 +967,30 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
             {/* TAB 3: VOLUME MIXER */}
             {activeTab === "system" && (
               <div>
-                <div className="text-sm font-bold text-white mb-4">Windows CoreAudio Hardware Session Mixer</div>
+                <div className="text-sm font-medium text-[#ededed] mb-4">Windows CoreAudio Hardware Session Mixer</div>
                 <div className="space-y-3">
-                  <div className="bg-white/5 p-3 rounded-xl border border-white/5">
+                  <div className="bg-[#19191b] p-3 rounded-xl border border-white/[0.06]">
                     <div className="flex justify-between text-xs mb-1.5">
-                      <span className="text-white font-semibold">🎧 Discord (Voice Call)</span>
-                      <span className="text-blue-400 font-mono font-bold">{volumeDiscord}%</span>
+                      <span className="text-[#ededed] font-medium">Discord (Voice Call)</span>
+                      <span className="text-[#4f8df5] font-mono tabular-nums">{volumeDiscord}%</span>
                     </div>
-                    <input type="range" min="0" max="100" value={volumeDiscord} onChange={e => setVolumeDiscord(Number(e.target.value))} className="w-full accent-blue-500 cursor-pointer h-1.5 bg-white/10 rounded-lg" />
+                    <input type="range" min="0" max="100" value={volumeDiscord} onChange={e => setVolumeDiscord(Number(e.target.value))} className="w-full accent-[#4f8df5] cursor-pointer h-1.5 bg-white/10 rounded-lg" />
                   </div>
 
-                  <div className="bg-white/5 p-3 rounded-xl border border-white/5">
+                  <div className="bg-[#19191b] p-3 rounded-xl border border-white/[0.06]">
                     <div className="flex justify-between text-xs mb-1.5">
-                      <span className="text-white font-semibold">🎵 Spotify Music</span>
-                      <span className="text-emerald-400 font-mono font-bold">{volumeSpotify}%</span>
+                      <span className="text-[#ededed] font-medium">Spotify Music</span>
+                      <span className="text-[#4cc38a] font-mono tabular-nums">{volumeSpotify}%</span>
                     </div>
-                    <input type="range" min="0" max="100" value={volumeSpotify} onChange={e => setVolumeSpotify(Number(e.target.value))} className="w-full accent-emerald-500 cursor-pointer h-1.5 bg-white/10 rounded-lg" />
+                    <input type="range" min="0" max="100" value={volumeSpotify} onChange={e => setVolumeSpotify(Number(e.target.value))} className="w-full accent-[#4cc38a] cursor-pointer h-1.5 bg-white/10 rounded-lg" />
                   </div>
 
-                  <div className="bg-white/5 p-3 rounded-xl border border-white/5">
+                  <div className="bg-[#19191b] p-3 rounded-xl border border-white/[0.06]">
                     <div className="flex justify-between text-xs mb-1.5">
-                      <span className="text-white font-semibold">🎮 Game Audio / Steam</span>
-                      <span className="text-yellow-400 font-mono font-bold">{volumeGame}%</span>
+                      <span className="text-[#ededed] font-medium">Game Audio / Steam</span>
+                      <span className="text-[#e5a93c] font-mono tabular-nums">{volumeGame}%</span>
                     </div>
-                    <input type="range" min="0" max="100" value={volumeGame} onChange={e => setVolumeGame(Number(e.target.value))} className="w-full accent-yellow-500 cursor-pointer h-1.5 bg-white/10 rounded-lg" />
+                    <input type="range" min="0" max="100" value={volumeGame} onChange={e => setVolumeGame(Number(e.target.value))} className="w-full accent-[#e5a93c] cursor-pointer h-1.5 bg-white/10 rounded-lg" />
                   </div>
                 </div>
               </div>
@@ -941,15 +999,15 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
             {/* TAB 4: QUICKDROP */}
             {activeTab === "quickdrop" && (
               <div>
-                <div className="text-sm font-bold text-white mb-1">QuickDrop Wire-Speed P2P Transfer</div>
-                <div className="text-xs text-gray-400 mb-4">Send gigabytes of files from your phone to PC without cables.</div>
-                <div className="border-2 border-dashed border-blue-500/40 rounded-2xl p-8 text-center bg-blue-500/5">
-                  <i className="fa-solid fa-cloud-arrow-up text-3xl text-blue-400 mb-2 block"></i>
-                  <strong className="text-white block text-sm mb-1">Tap or Drag Files to Transfer to PC</strong>
-                  <span className="text-[11px] text-gray-400">Auto-saves to PC Downloads • Wire-speed local network transfer</span>
+                <div className="text-sm font-medium text-[#ededed] mb-1">QuickDrop Wire-Speed P2P Transfer</div>
+                <div className="text-xs text-[#a1a1a6] mb-4">Send gigabytes of files from your phone to PC without cables.</div>
+                <div className="border border-dashed border-[#4f8df5]/40 rounded-xl p-7 text-center bg-[#19191b]">
+                  <CloudUpload className="w-8 h-8 text-[#4f8df5] mx-auto mb-2" strokeWidth={1.5} />
+                  <strong className="text-[#ededed] block text-sm font-medium mb-1">Tap or drag files to transfer to PC</strong>
+                  <span className="text-[11px] text-[#85858b]">Auto-saves to PC Downloads • Wire-speed local network transfer</span>
                   <div className="mt-4">
-                    <button onClick={() => onToast("Transferred 4K_Video.mov (4.2 GB) in 3.1s over P2P Wi-Fi", "success")} className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all">
-                      Simulate Upload
+                    <button onClick={() => onToast("Transferred 4K_Video.mov (4.2 GB) in 3.1s over P2P Wi-Fi", "success")} className="bg-[#ededed] hover:bg-white text-[#141415] text-xs font-medium px-4 py-2 rounded-lg transition-colors">
+                      Simulate upload
                     </button>
                   </div>
                 </div>
@@ -959,22 +1017,22 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
             {/* TAB 5: SECURITY */}
             {activeTab === "security" && (
               <div>
-                <div className="text-sm font-bold text-white mb-2">Zero-Knowledge & Emergency Word Login</div>
-                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 mb-4 text-xs">
-                  <div className="font-bold text-emerald-400 flex items-center gap-1.5">
-                    <i className="fa-solid fa-shield-halved"></i>
-                    <span>100% Direct Encrypted P2P</span>
+                <div className="text-sm font-medium text-[#ededed] mb-2">Zero-Knowledge &amp; Emergency Word Login</div>
+                <div className="bg-[#4cc38a]/10 border border-[#4cc38a]/25 rounded-xl p-3 mb-4 text-xs">
+                  <div className="font-medium text-[#4cc38a] flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+                    <span>100% direct encrypted P2P</span>
                   </div>
-                  <div className="text-gray-400 mt-1">Zero central servers or telemetry. Keys reside strictly on your local computer.</div>
+                  <div className="text-[#a1a1a6] mt-1">Zero central servers or telemetry. Keys reside strictly on your local computer.</div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="bg-white/5 p-3 rounded-xl border border-white/5">
-                    <div className="text-gray-400 text-[10px]">Daily Phone Login</div>
-                    <div className="text-white font-bold text-sm mt-0.5">4–8 Digit Master PIN</div>
+                  <div className="bg-[#19191b] p-3 rounded-xl border border-white/[0.06]">
+                    <div className="text-[#85858b] text-[11px]">Daily phone login</div>
+                    <div className="text-[#ededed] font-medium text-sm mt-0.5">4–8 digit Master PIN</div>
                   </div>
-                  <div className="bg-white/5 p-3 rounded-xl border border-white/5">
-                    <div className="text-gray-400 text-[10px]">Friend&apos;s PC / No Phone</div>
-                    <div className="text-white font-bold text-sm mt-0.5">Secret Emergency Word</div>
+                  <div className="bg-[#19191b] p-3 rounded-xl border border-white/[0.06]">
+                    <div className="text-[#85858b] text-[11px]">Friend&apos;s PC / no phone</div>
+                    <div className="text-[#ededed] font-medium text-sm mt-0.5">Secret emergency word</div>
                   </div>
                 </div>
               </div>
@@ -990,45 +1048,45 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl">
         {/* Security Highlight Banner */}
-        <div className="bg-gradient-to-r from-emerald-950/40 via-[#0e1626] to-blue-950/40 border border-emerald-500/30 rounded-3xl p-8 mb-12 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_0_50px_rgba(16,185,129,0.1)]">
-          <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-3xl shrink-0">
-              <i className="fa-solid fa-shield-halved"></i>
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-6 sm:p-8 mb-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-[#4cc38a]/10 border border-[#4cc38a]/25 text-[#4cc38a] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6" strokeWidth={1.5} />
             </div>
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-2.5 py-0.5 rounded">100% Zero-Leak Guarantee</span>
-              </div>
-              <h3 className="text-xl sm:text-2xl font-black text-white">Can Anyone Else See or Leak My Files?</h3>
-              <p className="text-gray-300 text-xs sm:text-sm mt-1 leading-relaxed max-w-2xl">
-                <strong className="text-emerald-300">No, never.</strong> Your files are <b>never uploaded</b> to our servers, Google, or any cloud company. Everything stays physically on your PC. All remote communication uses end-to-end TLS 1.3 direct encryption.
+              <span className="text-[11px] font-medium text-[#4cc38a] uppercase tracking-wider bg-[#4cc38a]/10 px-2.5 py-0.5 rounded inline-block mb-1.5">
+                100% Zero-Leak Guarantee
+              </span>
+              <h3 className="text-lg sm:text-xl font-medium text-[#ededed]">Can anyone else see or leak my files?</h3>
+              <p className="text-[#a1a1a6] text-xs sm:text-sm mt-1 leading-relaxed max-w-2xl">
+                <span className="text-[#4cc38a] font-medium">No, never.</span> Your files are never uploaded to our servers, Google, or any cloud company. Everything stays physically on your PC with end-to-end TLS 1.3 encryption.
               </p>
             </div>
           </div>
-          <div className="shrink-0 flex items-center gap-2 text-xs font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-5 py-3 rounded-xl">
-            <i className="fa-solid fa-lock"></i>
-            <span>Zero Third-Party Storage</span>
+          <div className="shrink-0 flex items-center gap-2 text-xs font-medium text-[#4cc38a] bg-[#4cc38a]/10 border border-[#4cc38a]/25 px-4 py-2.5 rounded-lg">
+            <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Zero third-party storage</span>
           </div>
         </div>
 
-        <div className="text-center mb-12">
-          <span className="text-xs font-bold text-brand-400 uppercase tracking-widest block mb-2">BANK-GRADE SECURITY ARCHITECTURE</span>
-          <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-            How Your Data is <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-blue-400 to-purple-400">Protected & Encrypted</span>
+        <div className="text-center mb-10">
+          <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Security architecture</span>
+          <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+            How your data is protected &amp; encrypted
           </h2>
-          <p className="text-gray-400 text-sm sm:text-base max-w-3xl mx-auto leading-relaxed">
+          <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
             Standard cloud services scan your photos and documents. Personal Cloud Pro operates with true zero-knowledge privacy where you hold the only master keys.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {securityCards.map((card, idx) => (
-            <div key={idx} className="bg-[#0b0e18] border border-white/5 hover:border-emerald-500/30 rounded-3xl p-6 transition-all hover:-translate-y-1 shadow-xl group">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-emerald-400 text-xl mb-4 group-hover:scale-110 transition-transform">
-                <i className={`fa-solid ${card.icon}`}></i>
+            <div key={idx} className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.14] rounded-2xl p-5 transition-colors">
+              <div className="w-10 h-10 rounded-lg bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#4cc38a] mb-4">
+                {renderCloudIcon(card.icon, "w-5 h-5")}
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">{card.title}</h3>
-              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed">{card.description}</p>
+              <h3 className="text-base font-medium text-[#ededed] mb-1.5">{card.title}</h3>
+              <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed">{card.description}</p>
             </div>
           ))}
         </div>
@@ -1036,37 +1094,39 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
 
 
       {/* ========================================================
-          5. COMPARISON TABLE (Exactly from Comparison.js)
+          5. COMPARISON TABLE
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
-        <span className="text-xs font-bold text-brand-400 uppercase tracking-widest block mb-2">WHY PAY ENDLESS SUBSCRIPTIONS?</span>
-        <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-          How Personal Cloud Pro <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Crushes Big Tech</span>
+        <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Why pay endless subscriptions?</span>
+        <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+          How Personal Cloud Pro compares
         </h2>
-        <p className="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto mb-10">
+        <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto mb-8">
           Compare the cost, privacy, and feature set of Personal Cloud Pro against standard cloud drives and remote desktop tools.
         </p>
 
-        <div className="overflow-x-auto rounded-3xl border border-white/10 bg-[#0a0d16] shadow-2xl">
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#19191b]">
           <table className="w-full text-left text-xs sm:text-sm min-w-[680px]">
             <thead>
-              <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 uppercase tracking-wider font-mono text-[11px]">
-                <th className="py-4 px-6">Feature</th>
-                <th className="py-4 px-6 text-blue-300 font-extrabold bg-blue-500/10">Personal Cloud Pro</th>
-                <th className="py-4 px-6 text-gray-400">Google Drive / Dropbox</th>
-                <th className="py-4 px-6 text-gray-400">TeamViewer / AnyDesk</th>
+              <tr className="bg-[#141415] border-b border-white/[0.06] text-[#85858b] font-medium text-xs">
+                <th className="py-3.5 px-5">Feature</th>
+                <th className="py-3.5 px-5 text-[#4f8df5] font-medium bg-[#4f8df5]/[0.06]">Personal Cloud Pro</th>
+                <th className="py-3.5 px-5">Google Drive / Dropbox</th>
+                <th className="py-3.5 px-5">TeamViewer / AnyDesk</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-white/[0.06]">
               {comparisonRows.map((row, idx) => (
-                <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="py-4 px-6 font-bold text-white">{row.feature}</td>
-                  <td className="py-4 px-6 font-bold text-emerald-400 bg-blue-500/[0.04]">
-                    <i className="fa-solid fa-check text-emerald-400 mr-2"></i>
-                    {row.us}
+                <tr key={idx} className="hover:bg-[#232325]/50 transition-colors">
+                  <td className="py-3.5 px-5 font-medium text-[#ededed]">{row.feature}</td>
+                  <td className="py-3.5 px-5 font-medium text-[#4cc38a] bg-[#4f8df5]/[0.03]">
+                    <span className="inline-flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+                      <span>{row.us}</span>
+                    </span>
                   </td>
-                  <td className="py-4 px-6 text-gray-400">{row.gdrive}</td>
-                  <td className="py-4 px-6 text-gray-400">{row.teamviewer}</td>
+                  <td className="py-3.5 px-5 text-[#a1a1a6]">{row.gdrive}</td>
+                  <td className="py-3.5 px-5 text-[#a1a1a6]">{row.teamviewer}</td>
                 </tr>
               ))}
             </tbody>
@@ -1076,19 +1136,19 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
 
 
       {/* ========================================================
-          6. PRICING SECTION (Exactly from Pricing.js)
+          6. PRICING SECTION
          ======================================================== */}
       <div id="pricing-section" className="scroll-mt-24">
         <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
-          <span className="text-xs font-bold text-brand-400 uppercase tracking-widest block mb-2">TRANSPARENT ONE-TIME PRICING</span>
-          <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-            Pay Once. <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Own Your Cloud Forever.</span>
+          <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Transparent one-time pricing</span>
+          <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+            Pay once. Own your cloud forever.
           </h2>
-          <p className="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto mb-12">
+          <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto mb-10">
             Zero subscriptions. Zero hidden fees. 30-day money-back guarantee.
           </p>
 
-          <div className={`grid grid-cols-1 ${plans.length === 2 ? "md:grid-cols-2 max-w-3xl mx-auto" : plans.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2 lg:grid-cols-4"} gap-6 text-left items-stretch`}>
+          <div className={`grid grid-cols-1 ${plans.length === 2 ? "md:grid-cols-2 max-w-3xl mx-auto" : plans.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2 lg:grid-cols-4"} gap-5 text-left items-stretch`}>
             {plans.map((plan) => {
               const discountPercent = plan.originalPrice > plan.price && plan.price > 0
                 ? Math.round(((plan.originalPrice - plan.price) / plan.originalPrice) * 100)
@@ -1097,44 +1157,44 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
               return (
                 <div
                   key={plan.id}
-                  className={`rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-xl ${plan.popular
-                    ? "bg-gradient-to-b from-[#161e30] to-[#0c111c] border-2 border-blue-500/60 shadow-[0_0_40px_rgba(59,130,246,0.2)] md:-translate-y-2"
-                    : "bg-[#0c0f18] border border-white/10"
+                  className={`rounded-2xl p-6 flex flex-col justify-between transition-colors ${plan.popular
+                    ? "bg-[#19191b] border-2 border-[#4f8df5]/60"
+                    : "bg-[#19191b] border border-white/[0.08]"
                     }`}
                 >
                   <div>
                     <div className="flex justify-between items-center mb-3">
-                      <span className={`font-mono text-[10px] font-extrabold tracking-wider ${plan.popular ? "text-blue-400" : "text-gray-400"}`}>
+                      <span className={`font-mono text-[11px] font-medium tracking-wider ${plan.popular ? "text-[#4f8df5]" : "text-[#85858b]"}`}>
                         {plan.badge}
                       </span>
                       {discountPercent > 0 && (
-                        <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
-                          SAVE {discountPercent}%
+                        <span className="text-[11px] bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 px-2 py-0.5 rounded font-medium tabular-nums">
+                          Save {discountPercent}%
                         </span>
                       )}
                     </div>
 
-                    <h3 className="text-xl sm:text-2xl font-black text-white mb-2">{plan.name}</h3>
-                    <p className="text-gray-400 text-xs sm:text-sm min-h-[40px] leading-relaxed mb-6">{plan.description}</p>
+                    <h3 className="text-lg sm:text-xl font-medium text-[#ededed] mb-1.5">{plan.name}</h3>
+                    <p className="text-[#a1a1a6] text-xs sm:text-sm min-h-[40px] leading-relaxed mb-5">{plan.description}</p>
 
-                    <div className="flex items-baseline gap-2 mb-6">
-                      <span className="text-4xl sm:text-5xl font-black text-white">
+                    <div className="flex items-baseline gap-2 mb-5">
+                      <span className="text-3xl sm:text-4xl font-medium text-[#ededed] tabular-nums">
                         {currency === "INR" ? "₹" : "$"}{plan.price}
                       </span>
-                      <span className="text-sm text-gray-500 line-through">
+                      <span className="text-sm text-[#85858b] line-through tabular-nums">
                         {currency === "INR" ? "₹" : "$"}{plan.originalPrice}
                       </span>
-                      <span className="text-xs text-emerald-400 font-bold ml-1">One-Time</span>
+                      <span className="text-xs text-[#4cc38a] font-medium ml-1">One-time</span>
                     </div>
 
-                    <div className="pt-4 border-t border-white/10 mb-6">
-                      <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-3">
-                        Included Features:
+                    <div className="pt-4 border-t border-white/[0.06] mb-6">
+                      <div className="text-[11px] font-medium text-[#85858b] uppercase tracking-wider mb-3">
+                        Included features
                       </div>
-                      <ul className="space-y-2.5 text-xs text-gray-300">
+                      <ul className="space-y-2 text-xs text-[#a1a1a6]">
                         {plan.features.map((feat: string, i: number) => (
                           <li key={i} className="flex items-start gap-2">
-                            <i className="fa-solid fa-check text-emerald-400 text-xs shrink-0 mt-0.5"></i>
+                            <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0 mt-0.5" strokeWidth={1.5} />
                             <span>{feat}</span>
                           </li>
                         ))}
@@ -1160,9 +1220,9 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                         onBuyPro({ id: `personal-cloud-${plan.id}`, title: `Personal Cloud - ${plan.name}`, amount: plan.price });
                       }
                     }}
-                    className={`w-full py-3.5 rounded-xl font-black text-xs sm:text-sm transition-all active:scale-95 flex items-center justify-center gap-2 ${plan.popular
-                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-500/30"
-                      : "bg-white/10 hover:bg-white/20 text-white border border-white/10"
+                    className={`w-full h-10 rounded-lg font-medium text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer ${plan.popular
+                      ? "bg-[#ededed] hover:bg-white text-[#141415]"
+                      : "bg-[#232325] hover:bg-white/[0.1] text-[#ededed] border border-white/[0.08]"
                       }`}
                   >
                     <span>{plan.cta}</span>
@@ -1175,14 +1235,14 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
       </div>
 
       {/* ========================================================
-          7. FAQ SECTION (Exactly from FAQ.js)
+          7. FAQ SECTION
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-4xl text-center">
-        <span className="text-xs font-bold text-brand-400 uppercase tracking-widest block mb-2">FREQUENTLY ASKED QUESTIONS</span>
-        <h2 className="text-3xl sm:text-5xl font-black text-white mb-4">
-          Got Questions? <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">We Have Answers.</span>
+        <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Frequently asked questions</span>
+        <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
+          Got questions? We have answers.
         </h2>
-        <p className="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto mb-10">
+        <p className="text-[#a1a1a6] text-sm sm:text-base max-w-2xl mx-auto mb-8">
           Everything you need to know about the product, licensing, and security.
         </p>
 
@@ -1192,15 +1252,13 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
             return (
               <div
                 key={idx}
-                className={`p-5 rounded-2xl border transition-all cursor-pointer ${isOpen ? "bg-[#111624] border-blue-500/50" : "bg-[#0b0e18] border-white/5 hover:border-white/20"
+                className={`p-5 rounded-xl border transition-colors cursor-pointer ${isOpen ? "bg-[#19191b] border-[#4f8df5]/50" : "bg-[#19191b] border-white/[0.08] hover:border-white/[0.15]"
                   }`}
                 onClick={() => setOpenFaq(isOpen ? null : idx)}
               >
                 <div className="flex justify-between items-center gap-4">
-                  <h3 className="text-sm sm:text-base font-bold text-white">{faq.q}</h3>
-                  <span className={`text-blue-400 text-lg font-bold transition-transform ${isOpen ? "rotate-45" : ""}`}>
-                    +
-                  </span>
+                  <h3 className="text-sm sm:text-base font-medium text-[#ededed]">{faq.q}</h3>
+                  <Plus className={`w-4 h-4 text-[#4f8df5] shrink-0 transition-transform ${isOpen ? "rotate-45" : ""}`} strokeWidth={1.5} />
                 </div>
                 <AnimatePresence>
                   {isOpen && (
@@ -1208,7 +1266,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="text-xs sm:text-sm text-gray-300 mt-3 pt-3 border-t border-white/5 leading-relaxed"
+                      className="text-xs sm:text-sm text-[#a1a1a6] mt-3 pt-3 border-t border-white/[0.06] leading-relaxed"
                     >
                       {faq.a}
                     </motion.p>

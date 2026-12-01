@@ -1,8 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { collection, getDocs, doc, deleteDoc, updateDoc, query, orderBy } from "firebase/firestore";
+import {
+  collection,
+  getDocs,
+  doc,
+  deleteDoc,
+  updateDoc,
+  query,
+  orderBy,
+} from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
+import { useAdminDialog } from "./AdminDialogContext";
 
 interface BrokenLinkReport {
   id: string;
@@ -15,16 +24,24 @@ interface BrokenLinkReport {
 }
 
 export default function BrokenLinks() {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [reports, setReports] = useState<BrokenLinkReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "fixed">("all");
-  const [selectedReport, setSelectedReport] = useState<BrokenLinkReport | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "fixed">(
+    "all"
+  );
+  const [selectedReport, setSelectedReport] = useState<BrokenLinkReport | null>(
+    null
+  );
 
   const loadReports = async () => {
     setLoading(true);
     try {
-      const q = query(collection(firestore, "brokenLinkReports"), orderBy("timestamp", "desc"));
+      const q = query(
+        collection(firestore, "brokenLinkReports"),
+        orderBy("timestamp", "desc")
+      );
       const snap = await getDocs(q);
       const list: BrokenLinkReport[] = [];
       snap.forEach((docSnap) => {
@@ -65,7 +82,12 @@ export default function BrokenLinks() {
   }, []);
 
   const handleMarkFixed = async (id: string) => {
-    if (!window.confirm("Mark this broken link report as fixed?")) return;
+    const ok = await confirmDialog({
+      title: "Mark as fixed",
+      message: "Mark this broken link report as fixed?",
+      confirmLabel: "Mark fixed",
+    });
+    if (!ok) return;
 
     try {
       const reportDocRef = doc(firestore, "brokenLinkReports", id);
@@ -73,28 +95,32 @@ export default function BrokenLinks() {
         status: "fixed",
         fixedAt: Date.now(),
       });
-      alert("Report marked as fixed!");
       loadReports();
     } catch (err: any) {
       console.error("Error marking fixed:", err);
-      alert("Failed to update status: " + err.message);
+      await alertDialog({ title: "Update failed", message: "Failed to update status: " + err.message, variant: "error" });
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this report?")) return;
+    const ok = await confirmDialog({
+      title: "Delete report",
+      message: "Delete this broken link report?",
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     try {
       const reportDocRef = doc(firestore, "brokenLinkReports", id);
       await deleteDoc(reportDocRef);
-      alert("Report deleted successfully.");
       if (selectedReport?.id === id) {
         setSelectedReport(null);
       }
       loadReports();
     } catch (err: any) {
       console.error("Error deleting report:", err);
-      alert("Failed to delete report: " + err.message);
+      await alertDialog({ title: "Delete failed", message: "Failed to delete report: " + err.message, variant: "error" });
     }
   };
 
@@ -115,28 +141,30 @@ export default function BrokenLinks() {
   const fixedCount = reports.filter((r) => r.status === "fixed").length;
 
   return (
-    <div className="space-y-6 text-white animate-fade-in">
+    <div className="space-y-6 text-[#ededed]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">
-            Broken Link <span className="text-red-500">Reports</span>
+          <h2 className="text-xl font-medium tracking-[-0.01em]">
+            Broken link reports
           </h2>
-          <p className="text-gray-400 text-xs mt-1">Review user reported link issues</p>
+          <p className="text-[#a1a1a6] text-xs mt-1">
+            Review and resolve user-reported download issues
+          </p>
         </div>
         <div className="flex items-center gap-3">
           <input
             type="text"
-            placeholder="Search reports..."
+            placeholder="Search reports"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="bg-dark-900 border border-white/5 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-indigo-500 w-48 md:w-64"
+            className="!bg-[#19191b] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs text-[#ededed] focus:!border-[#4f8df5] w-48 md:w-64"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="bg-dark-900 border border-white/5 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-indigo-500 cursor-pointer"
+            className="!bg-[#19191b] !border !border-white/[0.08] !rounded-lg px-3 py-2 text-xs text-[#ededed] focus:!border-[#4f8df5] cursor-pointer"
           >
-            <option value="all">All Status</option>
+            <option value="all">All status</option>
             <option value="pending">Pending</option>
             <option value="fixed">Fixed</option>
           </select>
@@ -145,76 +173,83 @@ export default function BrokenLinks() {
 
       {/* Counters Grid */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="glass-card p-4 rounded-xl text-center">
-          <div className="text-xl font-black text-white">{totalCount}</div>
-          <div className="text-[9px] text-gray-500 font-bold uppercase tracking-wider mt-1">Total Reports</div>
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl">
+          <div className="text-xs text-[#85858b] mb-1">Total reports</div>
+          <div className="text-2xl font-medium text-[#ededed] tabular-nums">
+            {totalCount}
+          </div>
         </div>
-        <div className="bg-rose-500/10 border border-rose-500/20 p-4 rounded-xl text-center">
-          <div className="text-xl font-black text-rose-400">{pendingCount}</div>
-          <div className="text-[9px] text-rose-500/80 font-bold uppercase tracking-wider mt-1">Pending</div>
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl">
+          <div className="text-xs text-[#85858b] mb-1">Pending</div>
+          <div className="text-2xl font-medium text-[#e5a93c] tabular-nums">
+            {pendingCount}
+          </div>
         </div>
-        <div className="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl text-center">
-          <div className="text-xl font-black text-emerald-400">{fixedCount}</div>
-          <div className="text-[9px] text-emerald-500/80 font-bold uppercase tracking-wider mt-1">Fixed</div>
+        <div className="bg-[#19191b] border border-white/[0.08] p-4 rounded-xl">
+          <div className="text-xs text-[#85858b] mb-1">Fixed</div>
+          <div className="text-2xl font-medium text-[#4cc38a] tabular-nums">
+            {fixedCount}
+          </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-          <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-          <p className="text-xs font-semibold">Loading reports...</p>
-        </div>
+        <div className="h-64 rounded-xl bg-[#19191b] border border-white/[0.08] skeleton-shimmer" />
       ) : (
-        <div className="glass-card rounded-2xl overflow-hidden">
+        <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/5 bg-white/5 text-gray-400 text-[10px] uppercase font-bold tracking-wider">
-                  <th className="px-6 py-4">Resource</th>
-                  <th className="px-6 py-4">Category</th>
-                  <th className="px-6 py-4">Reporter</th>
-                  <th className="px-6 py-4">Issue Details</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                <tr className="border-b border-white/[0.08] bg-[#0f0f10] text-[#85858b] text-xs">
+                  <th className="px-5 py-3 font-medium">Resource</th>
+                  <th className="px-5 py-3 font-medium">Category</th>
+                  <th className="px-5 py-3 font-medium">Reporter</th>
+                  <th className="px-5 py-3 font-medium">Details</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">Date</th>
+                  <th className="px-5 py-3 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs">
+              <tbody className="divide-y divide-white/[0.06] text-xs">
                 {filteredReports.length > 0 ? (
                   filteredReports.map((row) => (
-                    <tr key={row.id} className="hover:bg-white/2 transition-all">
-                      <td className="px-6 py-4 font-bold text-white">{row.resourceName || "Unknown"}</td>
-                      <td className="px-6 py-4 text-indigo-300 capitalize">{row.category}</td>
-                      <td className="px-6 py-4 text-gray-400">{row.userName || "Anonymous"}</td>
-                      <td className="px-6 py-4 max-w-xs truncate" title={row.details}>
-                        {row.details || "No details provided"}
+                    <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="px-5 py-3.5 font-medium text-[#ededed]">
+                        {row.resourceName || "Unknown"}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5 text-[#a1a1a6]">{row.category}</td>
+                      <td className="px-5 py-3.5 text-[#a1a1a6]">
+                        {row.userName || "Anonymous"}
+                      </td>
+                      <td className="px-5 py-3.5 max-w-xs truncate text-[#a1a1a6]" title={row.details}>
+                        {row.details || "No details"}
+                      </td>
+                      <td className="px-5 py-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${
+                          className={`px-2 py-0.5 rounded font-mono text-[11px] border ${
                             row.status === "fixed"
-                              ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                              : "bg-yellow-500/10 border-yellow-500/20 text-yellow-400"
+                              ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
+                              : "bg-[#e5a93c]/10 border-[#e5a93c]/25 text-[#e5a93c]"
                           }`}
                         >
                           {row.status === "fixed" ? "Fixed" : "Pending"}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-gray-500">
+                      <td className="px-5 py-3.5 font-mono text-[#85858b] tabular-nums">
                         {row.timestamp ? new Date(row.timestamp).toLocaleDateString() : "N/A"}
                       </td>
-                      <td className="px-6 py-4 text-right space-x-2 shrink-0">
+                      <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
                         {row.status === "pending" && (
                           <button
                             onClick={() => handleMarkFixed(row.id)}
-                            className="bg-emerald-500/10 hover:bg-emerald-600 hover:text-white border border-emerald-500/20 text-emerald-400 rounded-lg px-2 py-1 text-[10px] font-bold transition-all"
+                            className="h-7 px-2.5 bg-[#4cc38a]/15 hover:bg-[#4cc38a] hover:text-[#141415] border border-[#4cc38a]/30 text-[#4cc38a] rounded-md text-xs font-medium transition-colors"
                           >
-                            Mark Fixed
+                            Mark fixed
                           </button>
                         )}
                         <button
                           onClick={() => handleDelete(row.id)}
-                          className="bg-red-500/10 hover:bg-red-600 hover:text-white border border-red-500/20 text-red-400 rounded-lg px-2 py-1 text-[10px] font-bold transition-all"
+                          className="h-7 px-2.5 bg-[#e5484d]/10 hover:bg-[#e5484d] hover:text-white border border-[#e5484d]/25 text-[#e5484d] rounded-md text-xs font-medium transition-colors"
                         >
                           Delete
                         </button>
@@ -223,7 +258,7 @@ export default function BrokenLinks() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan={7} className="px-5 py-12 text-center text-[#85858b]">
                       No broken link reports found.
                     </td>
                   </tr>

@@ -3,6 +3,20 @@
 import React, { useState } from "react";
 import { doc, updateDoc, deleteDoc, addDoc, collection, Timestamp } from "firebase/firestore";
 import { firestore } from "../../../../utils/firebase";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAdminDialog } from "../AdminDialogContext";
+import {
+  Search,
+  Download,
+  UserPlus,
+  Users,
+  Eye,
+  Check,
+  RotateCcw,
+  Trash2,
+  X,
+  Clock,
+} from "lucide-react";
 
 export interface LeadRecord {
   id: string;
@@ -27,9 +41,12 @@ export interface LeadsTabProps {
 }
 
 export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
+  const { confirmDialog, alertDialog } = useAdminDialog();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [planFilter, setPlanFilter] = useState("all");
+  const [pageSize, setPageSize] = useState<number>(25);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedLead, setSelectedLead] = useState<any | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -57,6 +74,23 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
     return matchesSearch && matchesStatus && matchesPlan;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredLeads.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedLeads = filteredLeads.slice(startIndex, startIndex + pageSize);
+
+  const getVisiblePages = () => {
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages: (number | string)[] = [1];
+    if (safePage > 3) pages.push("...");
+    const start = Math.max(2, safePage - 1);
+    const end = Math.min(totalPages - 1, safePage + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (safePage < totalPages - 2) pages.push("...");
+    pages.push(totalPages);
+    return pages;
+  };
+
   const handleUpdateStatus = async (leadId: string, nextStatus: string) => {
     try {
       const docRef = doc(firestore, "leads", leadId);
@@ -77,18 +111,24 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
       }
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert("Failed to update status: " + err.message);
+      await alertDialog({ title: "Update failed", message: "Failed to update status: " + err.message, variant: "error" });
     }
   };
 
   const handleDeleteLead = async (leadId: string) => {
-    if (!confirm("Are you sure you want to delete this customer lead?")) return;
+    const ok = await confirmDialog({
+      title: "Delete customer lead",
+      message: "Are you sure you want to delete this customer lead?",
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
     try {
       await deleteDoc(doc(firestore, "leads", leadId));
       if (selectedLead?.id === leadId) setSelectedLead(null);
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert("Failed to delete lead: " + err.message);
+      await alertDialog({ title: "Delete failed", message: "Failed to delete lead: " + err.message, variant: "error" });
     }
   };
 
@@ -122,14 +162,17 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
       setNewPhone("");
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert("Failed to add lead: " + err.message);
+      await alertDialog({ title: "Add failed", message: "Failed to add lead: " + err.message, variant: "error" });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const exportCSV = () => {
-    if (filteredLeads.length === 0) return alert("No leads to export.");
+    if (filteredLeads.length === 0) {
+      void alertDialog({ title: "Nothing to export", message: "No leads match the current filters.", variant: "info" });
+      return;
+    }
     const headers = [
       "Customer Name",
       "Email",
@@ -163,31 +206,37 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#ededed]">
       {/* Header & Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0f111a] border border-white/5 p-5 rounded-2xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#19191b] border border-white/[0.08] p-4 rounded-xl">
         <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative flex-1">
-            <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b] pointer-events-none" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search by name, email, phone..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500"
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full !pl-8 !pr-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] placeholder:text-[#85858b] focus:outline-none focus:!border-[#4f8df5]/50"
             />
           </div>
 
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-black/40 border border-white/10 rounded-xl text-xs text-gray-300 px-3 py-2 focus:outline-none focus:border-cyan-500"
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="!bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] !px-3 !py-2 focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
           >
-            <option value="all">All Statuses</option>
-            <option value="Verified">Verified (License Issued)</option>
+            <option value="all">All statuses</option>
+            <option value="Verified">Verified (license issued)</option>
             <option value="Paid">Paid</option>
-            <option value="Interested">Interested (Initiated)</option>
+            <option value="Interested">Interested (initiated)</option>
             <option value="Converted">Converted</option>
             <option value="Cancelled">Cancelled</option>
           </select>
@@ -195,60 +244,83 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
           {/* Plan Filter */}
           <select
             value={planFilter}
-            onChange={(e) => setPlanFilter(e.target.value)}
-            className="bg-black/40 border border-white/10 rounded-xl text-xs text-gray-300 px-3 py-2 focus:outline-none focus:border-cyan-500"
+            onChange={(e) => {
+              setPlanFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="!bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] !px-3 !py-2 focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
           >
-            <option value="all">All Plans</option>
+            <option value="all">All plans</option>
             <option value="starter">Starter / Basic</option>
             <option value="pro">Pro Lifetime</option>
             <option value="family">Family Bundle</option>
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1 bg-[#141415] border border-white/[0.08] rounded-lg p-1 text-xs">
+            <span className="text-[#85858b] px-2">Show</span>
+            {[25, 50, 100].map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => {
+                  setPageSize(size);
+                  setCurrentPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium tabular-nums transition-colors ${
+                  pageSize === size
+                    ? "bg-[#232325] text-[#ededed] border border-white/[0.12]"
+                    : "text-[#85858b] hover:text-[#ededed] border border-transparent"
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
           <button
             onClick={exportCSV}
-            className="px-3.5 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-semibold text-gray-300 transition-all flex items-center gap-1.5"
+            className="px-3.5 py-2 bg-[#141415] hover:bg-[#232325] border border-white/[0.08] rounded-lg text-[12px] font-medium text-[#ededed] transition-colors inline-flex items-center gap-1.5"
             title="Export leads to CSV"
           >
-            <i className="fa-solid fa-file-export text-xs text-cyan-400"></i>
-            Export CSV
+            <Download className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <span>Export CSV</span>
           </button>
           <button
             onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs rounded-xl transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center gap-1.5"
+            className="px-4 py-2 bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[12px] rounded-lg transition-colors inline-flex items-center gap-1.5"
           >
-            <i className="fa-solid fa-user-plus text-xs"></i>
-            Add Lead
+            <UserPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Add lead</span>
           </button>
         </div>
       </div>
 
       {/* Customer Leads Table */}
-      <div className="bg-[#0f111a] border border-white/5 rounded-2xl overflow-hidden">
+      <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/5 bg-white/[0.01] text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                <th className="py-3.5 px-4">Customer</th>
-                <th className="py-3.5 px-4">Phone</th>
-                <th className="py-3.5 px-4">Selected Plan</th>
-                <th className="py-3.5 px-4">Lead Status</th>
-                <th className="py-3.5 px-4">Payment</th>
-                <th className="py-3.5 px-4">Date</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="border-b border-white/[0.06] bg-[#141415] text-[12px] font-medium text-[#85858b]">
+                <th className="py-3 px-4">Customer</th>
+                <th className="py-3 px-4">Phone</th>
+                <th className="py-3 px-4">Selected plan</th>
+                <th className="py-3 px-4">Lead status</th>
+                <th className="py-3 px-4">Payment</th>
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-xs text-gray-300">
-              {filteredLeads.length === 0 ? (
+            <tbody className="divide-y divide-white/[0.06] text-[12px] text-[#a1a1a6]">
+              {paginatedLeads.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-gray-500">
-                    <i className="fa-solid fa-users-slash text-3xl mb-3 text-gray-600"></i>
+                  <td colSpan={7} className="text-center py-12 text-[#85858b]">
+                    <Users className="w-6 h-6 mx-auto mb-2.5 text-[#85858b]" strokeWidth={1.5} />
                     <p>No customer leads found matching your criteria.</p>
                   </td>
                 </tr>
               ) : (
-                filteredLeads.map((lead) => {
+                paginatedLeads.map((lead) => {
                   const hasLicenseKey = Boolean(lead.licenseKey);
                   const isPaid = lead.paymentStatus === "Paid" || lead.status === "Paid" || hasLicenseKey;
                   const leadStat = hasLicenseKey
@@ -265,90 +337,90 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
                   const isCancelled = leadStat === "Cancelled";
 
                   return (
-                    <tr key={lead.id} className="hover:bg-white/[0.02] transition-colors group">
+                    <tr key={lead.id} className="hover:bg-[#232325]/50 transition-colors group">
                       {/* Customer Info */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-white flex items-center gap-2">
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-[#ededed] flex items-center gap-2">
                           <span>{lead.customerName || lead.name || "Customer"}</span>
                           {lead.refCode && (
-                            <span className="text-[9px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-1.5 py-0.2 rounded font-mono">
+                            <span className="text-[10px] bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/20 px-1.5 py-0.5 rounded font-mono">
                               REF: {lead.refCode}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-gray-400">{lead.email}</div>
+                        <div className="text-[11px] text-[#85858b] mt-0.5">{lead.email}</div>
                       </td>
 
                       {/* Phone */}
-                      <td className="py-3.5 px-4 text-gray-300">
-                        {lead.phone || <span className="text-gray-600 italic">None</span>}
+                      <td className="py-3 px-4 text-[#a1a1a6] tabular-nums">
+                        {lead.phone || <span className="text-[#85858b]">None</span>}
                       </td>
 
                       {/* Selected Plan */}
-                      <td className="py-3.5 px-4">
-                        <span className="font-semibold text-white uppercase text-[11px] bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                      <td className="py-3 px-4">
+                        <span className="font-medium text-[#ededed] capitalize text-[11px] bg-[#141415] px-2 py-0.5 rounded-md border border-white/[0.08]">
                           {lead.plan || "pro"}
                         </span>
                       </td>
 
                       {/* Lead Status */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-wide uppercase ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
                             isVerified
-                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                              ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
                               : isPaidOnly
-                              ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+                              ? "bg-[#4f8df5]/10 text-[#4f8df5] border-[#4f8df5]/25"
                               : isInterested
-                              ? "bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse"
+                              ? "bg-[#e5a93c]/10 text-[#e5a93c] border-[#e5a93c]/25"
                               : isCancelled
-                              ? "bg-red-500/15 text-red-400 border border-red-500/30"
-                              : "bg-blue-500/15 text-blue-400 border border-blue-500/30"
+                              ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/25"
+                              : "bg-[#141415] text-[#a1a1a6] border-white/[0.08]"
                           }`}
                         >
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${
                               isVerified
-                                ? "bg-emerald-400"
+                                ? "bg-[#4cc38a]"
                                 : isPaidOnly
-                                ? "bg-cyan-400"
+                                ? "bg-[#4f8df5]"
                                 : isInterested
-                                ? "bg-amber-400"
+                                ? "bg-[#e5a93c]"
                                 : isCancelled
-                                ? "bg-red-400"
-                                : "bg-blue-400"
+                                ? "bg-[#e5484d]"
+                                : "bg-[#85858b]"
                             }`}
-                          ></span>
+                          />
                           {leadStat}
                         </span>
                       </td>
 
                       {/* Payment Status */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <span
-                          className={`text-[11px] font-semibold ${
+                          className={`text-[12px] font-medium ${
                             isPaid
-                              ? "text-emerald-400"
+                              ? "text-[#4cc38a]"
                               : lead.paymentStatus === "Failed"
-                              ? "text-red-400"
-                              : "text-amber-400"
+                              ? "text-[#e5484d]"
+                              : "text-[#e5a93c]"
                           }`}
                         >
                           {isPaid ? "Paid" : lead.paymentStatus || "Pending"}
                         </span>
                         {lead.amountPaid ? (
-                          <span className="text-[10px] text-gray-500 block">
+                          <span className="text-[11px] text-[#85858b] block tabular-nums">
                             ₹{lead.amountPaid}
                           </span>
                         ) : lead.amount ? (
-                          <span className="text-[10px] text-gray-500 block">
+                          <span className="text-[11px] text-[#85858b] block tabular-nums">
                             ₹{lead.amount}
                           </span>
                         ) : null}
                       </td>
 
                       {/* Date */}
-                      <td className="py-3.5 px-4 text-gray-400 text-[11px]">
+                      <td className="py-3 px-4 text-[#85858b] text-[11px] tabular-nums">
                         {lead.createdAt
                           ? new Date(
                               lead.createdAt.toDate ? lead.createdAt.toDate() : lead.createdAt
@@ -362,41 +434,41 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => setSelectedLead(lead)}
-                            className="p-1.5 rounded-lg bg-white/5 hover:bg-cyan-500/20 text-gray-400 hover:text-cyan-400 transition-colors"
-                            title="View Activity Details"
+                            className="p-1.5 rounded-md bg-[#141415] border border-white/[0.06] hover:border-white/[0.12] text-[#a1a1a6] hover:text-[#4f8df5] transition-colors"
+                            title="View activity details"
                           >
-                            <i className="fa-solid fa-eye text-xs"></i>
+                            <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
 
                           {/* Quick Verified toggle */}
                           {!isVerified ? (
                             <button
                               onClick={() => handleUpdateStatus(lead.id, "Verified")}
-                              className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-colors"
-                              title="Mark as Verified (License Key Issued)"
+                              className="p-1.5 rounded-md bg-[#4cc38a]/10 hover:bg-[#4cc38a]/20 border border-[#4cc38a]/20 text-[#4cc38a] transition-colors"
+                              title="Mark as Verified (license key issued)"
                             >
-                              <i className="fa-solid fa-check text-xs"></i>
+                              <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
                             </button>
                           ) : (
                             <button
                               onClick={() => handleUpdateStatus(lead.id, "Interested")}
-                              className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 transition-colors"
+                              className="p-1.5 rounded-md bg-[#e5a93c]/10 hover:bg-[#e5a93c]/20 border border-[#e5a93c]/20 text-[#e5a93c] transition-colors"
                               title="Revert to Interested"
                             >
-                              <i className="fa-solid fa-clock-rotate-left text-xs"></i>
+                              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </button>
                           )}
 
                           <button
                             onClick={() => handleDeleteLead(lead.id)}
-                            className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors"
-                            title="Delete Lead"
+                            className="p-1.5 rounded-md bg-[#e5484d]/10 hover:bg-[#e5484d]/20 border border-[#e5484d]/20 text-[#e5484d] transition-colors"
+                            title="Delete lead"
                           >
-                            <i className="fa-solid fa-trash text-xs"></i>
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
                         </div>
                       </td>
@@ -407,231 +479,304 @@ export default function LeadsTab({ leads, onRefresh }: LeadsTabProps) {
             </tbody>
           </table>
         </div>
+        {filteredLeads.length > 0 && (
+          <div className="px-4 py-3 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#85858b]">
+            <span className="tabular-nums">
+              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredLeads.length)} of {filteredLeads.length} leads
+            </span>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="px-2.5 py-1 rounded-md border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  Prev
+                </button>
+                {getVisiblePages().map((page, idx) =>
+                  page === "..." ? (
+                    <span key={`ellipsis-${idx}`} className="px-1.5 text-[#85858b]">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page as number)}
+                      className={`min-w-[28px] px-2 py-1 rounded-md tabular-nums transition-colors ${
+                        safePage === page
+                          ? "bg-[#232325] text-[#ededed] border border-white/[0.12] font-medium"
+                          : "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]/60 border border-transparent"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="px-2.5 py-1 rounded-md border border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Lead Detail & Activity Timeline Modal */}
-      {selectedLead && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0f111a] border border-white/10 rounded-2xl max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between border-b border-white/5 pb-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
-                  Customer Profile & Audit
-                </span>
-                <h3 className="text-lg font-bold text-white mt-0.5">
-                  {selectedLead.customerName || selectedLead.name || "Customer"}
-                </h3>
-                <p className="text-xs text-gray-400">{selectedLead.email}</p>
+      <AnimatePresence>
+        {selectedLead && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setSelectedLead(null)}
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl"
+            >
+              <div className="flex items-start justify-between border-b border-white/[0.08] pb-4">
+                <div>
+                  <span className="text-[11px] font-medium text-[#4f8df5]">Customer profile &amp; audit</span>
+                  <h3 className="text-[17px] font-medium text-[#ededed] mt-0.5">
+                    {selectedLead.customerName || selectedLead.name || "Customer"}
+                  </h3>
+                  <p className="text-[12px] text-[#85858b]">{selectedLead.email}</p>
+                </div>
+                <button
+                  onClick={() => setSelectedLead(null)}
+                  className="text-[#85858b] hover:text-[#ededed] p-1.5 rounded-lg hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
               </div>
-              <button
-                onClick={() => setSelectedLead(null)}
-                className="text-gray-400 hover:text-white p-1"
-              >
-                <i className="fa-solid fa-xmark text-lg"></i>
-              </button>
-            </div>
 
-            {/* Quick Metrics */}
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-[10px] text-gray-500 block uppercase font-semibold">Plan</span>
-                <span className="text-sm font-bold text-white uppercase">{selectedLead.plan || "pro"}</span>
+              {/* Quick Metrics */}
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="p-3 rounded-xl bg-[#141415] border border-white/[0.06]">
+                  <span className="text-[11px] text-[#85858b] block mb-0.5">Plan</span>
+                  <span className="text-[13px] font-medium text-[#ededed] capitalize">{selectedLead.plan || "pro"}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#141415] border border-white/[0.06]">
+                  <span className="text-[11px] text-[#85858b] block mb-0.5">Status</span>
+                  <span className="text-[13px] font-medium text-[#4cc38a]">
+                    {selectedLead.leadStatus || selectedLead.status || "Interested"}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#141415] border border-white/[0.06]">
+                  <span className="text-[11px] text-[#85858b] block mb-0.5">Phone</span>
+                  <span className="text-[12px] font-medium text-[#a1a1a6] tabular-nums">
+                    {selectedLead.phone || "--"}
+                  </span>
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-[10px] text-gray-500 block uppercase font-semibold">Status</span>
-                <span className="text-sm font-bold text-emerald-400">
-                  {selectedLead.leadStatus || selectedLead.status || "Interested"}
-                </span>
-              </div>
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                <span className="text-[10px] text-gray-500 block uppercase font-semibold">Phone</span>
-                <span className="text-xs font-bold text-gray-300">{selectedLead.phone || "--"}</span>
-              </div>
-            </div>
 
-            {/* Associated License & Payment IDs */}
-            {(selectedLead.licenseKey || selectedLead.paymentId) && (
-              <div className="p-4 rounded-xl bg-cyan-950/20 border border-cyan-500/20 space-y-2">
-                {selectedLead.licenseKey && (
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-gray-400">Issued License Key:</span>
-                    <span className="font-mono font-bold text-cyan-300 select-all">
-                      {selectedLead.licenseKey}
-                    </span>
-                  </div>
-                )}
-                {selectedLead.paymentId && (
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-gray-400">Razorpay Payment ID:</span>
-                    <span className="font-mono text-gray-300">{selectedLead.paymentId}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Activity History Timeline */}
-            <div>
-              <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <i className="fa-solid fa-timeline text-indigo-400"></i>
-                Activity & Lifecycle History
-              </h4>
-              <div className="space-y-3 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-white/10 pl-6">
-                {Array.isArray(selectedLead.activityHistory) && selectedLead.activityHistory.length > 0 ? (
-                  selectedLead.activityHistory.map((act: any, idx: number) => (
-                    <div key={idx} className="relative">
-                      <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-cyan-400 border-2 border-[#0f111a]"></div>
-                      <div className="text-xs text-white font-semibold">{act.action}</div>
-                      <div className="text-[11px] text-gray-400">{act.details}</div>
-                      <div className="text-[10px] text-gray-500 mt-0.5">
-                        {new Date(act.timestamp).toLocaleString()}
-                      </div>
+              {/* Associated License & Payment IDs */}
+              {(selectedLead.licenseKey || selectedLead.paymentId) && (
+                <div className="p-4 rounded-xl bg-[#141415] border border-[#4f8df5]/25 space-y-2">
+                  {selectedLead.licenseKey && (
+                    <div className="flex justify-between items-center text-[12px]">
+                      <span className="text-[#85858b]">Issued license key</span>
+                      <span className="font-mono font-medium text-[#4f8df5] select-all">
+                        {selectedLead.licenseKey}
+                      </span>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-xs text-gray-500 italic">
-                    Lead initiated on website checkout modal. No extra events logged.
-                  </div>
-                )}
-              </div>
-            </div>
+                  )}
+                  {selectedLead.paymentId && (
+                    <div className="flex justify-between items-center text-[12px]">
+                      <span className="text-[#85858b]">Razorpay payment ID</span>
+                      <span className="font-mono text-[#ededed]">{selectedLead.paymentId}</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {/* Status Override */}
-            <div className="pt-4 border-t border-white/5 flex items-center justify-between">
-              <span className="text-xs text-gray-400">Override Status:</span>
-              <div className="flex items-center gap-2">
-                {["Verified", "Paid", "Interested", "Converted", "Cancelled"].map((st) => (
-                  <button
-                    key={st}
-                    onClick={() => handleUpdateStatus(selectedLead.id, st)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                      (selectedLead.leadStatus || selectedLead.status) === st
-                        ? "bg-cyan-500 text-black font-bold"
-                        : "bg-white/5 hover:bg-white/10 text-gray-400"
-                    }`}
-                  >
-                    {st}
-                  </button>
-                ))}
+              {/* Activity History Timeline */}
+              <div>
+                <h4 className="text-[13px] font-medium text-[#ededed] mb-3 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                  Activity &amp; lifecycle history
+                </h4>
+                <div className="space-y-3 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-white/[0.1] pl-6">
+                  {Array.isArray(selectedLead.activityHistory) && selectedLead.activityHistory.length > 0 ? (
+                    selectedLead.activityHistory.map((act: any, idx: number) => (
+                      <div key={idx} className="relative">
+                        <div className="absolute -left-6 top-1.5 w-2.5 h-2.5 rounded-full bg-[#4f8df5] border-2 border-[#19191b]" />
+                        <div className="text-[12px] text-[#ededed] font-medium">{act.action}</div>
+                        <div className="text-[11px] text-[#a1a1a6]">{act.details}</div>
+                        <div className="text-[11px] text-[#85858b] mt-0.5 tabular-nums">
+                          {new Date(act.timestamp).toLocaleString()}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-[12px] text-[#85858b]">
+                      Lead initiated on checkout modal. No additional events logged.
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+
+              {/* Status Override */}
+              <div className="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[12px] text-[#85858b]">Override status:</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {["Verified", "Paid", "Interested", "Converted", "Cancelled"].map((st) => (
+                    <button
+                      key={st}
+                      onClick={() => handleUpdateStatus(selectedLead.id, st)}
+                      className={`px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors border ${
+                        (selectedLead.leadStatus || selectedLead.status) === st
+                          ? "bg-[#4f8df5] border-[#4f8df5] text-white"
+                          : "bg-[#141415] border-white/[0.08] hover:bg-[#232325] text-[#a1a1a6]"
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Add Manual Lead Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleAddManualLead}
-            className="bg-[#0f111a] border border-white/10 rounded-2xl max-w-md w-full p-6 space-y-4"
+      <AnimatePresence>
+        {showAddModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowAddModal(false)}
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           >
-            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <i className="fa-solid fa-user-plus text-cyan-400"></i>
-                Add Customer Lead
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="text-gray-400 hover:text-white"
-              >
-                <i className="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                  Customer Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Rahul Sharma"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
-                />
+            <motion.form
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleAddManualLead}
+              className="bg-[#19191b] border border-white/[0.1] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h3 className="text-[15px] font-medium text-[#ededed] flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
+                  Add Customer Lead
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="text-[#85858b] hover:text-[#ededed] p-1 rounded-md hover:bg-[#232325] transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
               </div>
 
-              <div>
-                <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="e.g. rahul@gmail.com"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  placeholder="+91 98765 43210"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3 text-[12px]">
                 <div>
-                  <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                    Plan
+                  <label className="text-[#a1a1a6] font-medium block mb-1.5">
+                    Customer name <span className="text-[#e5484d]">*</span>
                   </label>
-                  <select
-                    value={newPlan}
-                    onChange={(e) => setNewPlan(e.target.value)}
-                    className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
-                  >
-                    <option value="starter">Starter / Basic</option>
-                    <option value="pro">Pro Lifetime</option>
-                    <option value="family">Family Bundle</option>
-                  </select>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Rahul Sharma"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50"
+                  />
                 </div>
+
                 <div>
-                  <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                    Lead Status
+                  <label className="text-[#a1a1a6] font-medium block mb-1.5">
+                    Email address <span className="text-[#e5484d]">*</span>
                   </label>
-                  <select
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value)}
-                    className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
-                  >
-                    <option value="Interested">Interested</option>
-                    <option value="Verified">Verified (Paid)</option>
-                    <option value="Converted">Converted</option>
-                  </select>
+                  <input
+                    type="email"
+                    required
+                    placeholder="e.g. rahul@gmail.com"
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[#a1a1a6] font-medium block mb-1.5">Phone number</label>
+                  <input
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[#a1a1a6] font-medium block mb-1.5">Plan</label>
+                    <select
+                      value={newPlan}
+                      onChange={(e) => setNewPlan(e.target.value)}
+                      className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
+                    >
+                      <option value="starter">Starter / Basic</option>
+                      <option value="pro">Pro Lifetime</option>
+                      <option value="family">Family Bundle</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[#a1a1a6] font-medium block mb-1.5">Lead status</label>
+                    <select
+                      value={newStatus}
+                      onChange={(e) => setNewStatus(e.target.value)}
+                      className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50 cursor-pointer"
+                    >
+                      <option value="Interested">Interested</option>
+                      <option value="Verified">Verified (Paid)</option>
+                      <option value="Converted">Converted</option>
+                    </select>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="pt-3 border-t border-white/5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-semibold rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs rounded-xl transition-all"
-              >
-                {isSubmitting ? "Saving..." : "Save Customer Lead"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+              <div className="pt-3 border-t border-white/[0.08] flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 bg-[#141415] border border-white/[0.08] hover:bg-[#232325] text-[#a1a1a6] hover:text-[#ededed] text-[12px] font-medium rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[12px] rounded-lg transition-colors disabled:opacity-50"
+                >
+                  {isSubmitting ? "Saving..." : "Save customer lead"}
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

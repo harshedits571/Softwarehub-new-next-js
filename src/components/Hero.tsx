@@ -1,57 +1,239 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, Check, ChevronRight } from "lucide-react";
 
 interface HeroProps {
   onExploreClick: () => void;
   onPremiumClick: () => void;
+  onSelectCategory?: (tab: string) => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onExploreClick, onPremiumClick }) => {
+const SUITE_ITEMS = [
+  {
+    tab: "plugins",
+    name: "After Effects Plugins",
+    format: "AEX · Win / Mac",
+    status: "Tested",
+    host: "After Effects 2024 – 2026",
+    delivery: "Pre-configured installer",
+    timecode: "00:04:12:08",
+  },
+  {
+    tab: "plugins",
+    name: "Premiere Pro Extensions",
+    format: "CEP 12 · Panel",
+    status: "Tested",
+    host: "Premiere Pro 2024 – 2026",
+    delivery: "ZXP / Native panel package",
+    timecode: "00:08:27:14",
+  },
+  {
+    tab: "scripts",
+    name: "Automation Scripts",
+    format: "JSX · One-click",
+    status: "Tested",
+    host: "After Effects ScriptUI",
+    delivery: "Dockable .jsxbin / .jsx",
+    timecode: "00:12:05:22",
+  },
+  {
+    tab: "assets",
+    name: "Color & VFX Packs",
+    format: "CUBE · ProRes 4444",
+    status: "Tested",
+    host: "Ae · Pr · DaVinci Resolve",
+    delivery: "Alpha-ready 4K assets & LUTs",
+    timecode: "00:16:40:03",
+  },
+];
+
+export const Hero: React.FC<HeroProps> = ({
+  onExploreClick,
+  onPremiumClick,
+  onSelectCategory,
+}) => {
   const { userProfile } = useAuth();
-  const isPremium = !!userProfile?.isPaid || !!userProfile?.purchased?.["PRO_BUNDLE"] || userProfile?.role === "admin" || userProfile?.role === "sub-admin" || userProfile?.role === "creator";
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const isPremium =
+    !!userProfile?.isPaid ||
+    !!userProfile?.purchased?.["PRO_BUNDLE"] ||
+    userProfile?.role === "admin" ||
+    userProfile?.role === "sub-admin" ||
+    userProfile?.role === "creator";
+
+  useEffect(() => {
+    if (isPaused) return;
+    const interval = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % SUITE_ITEMS.length);
+    }, 3500);
+    return () => clearInterval(interval);
+  }, [isPaused]);
+
+  const currentItem = SUITE_ITEMS[activeIndex];
 
   return (
-    <section className="py-12 md:py-32 mb-8 md:mb-16 relative overflow-hidden animate-fade-in-up flex flex-col items-center justify-center text-center border-b border-white/5 px-4">
-      {/* Soft background glow mesh */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 flex items-center justify-center">
-        <div className="absolute w-[80%] max-w-3xl h-[60%] rounded-full bg-brand-500/10 blur-[120px] animate-pulse-slow"></div>
-        <div className="absolute w-[60%] max-w-xl h-[40%] rounded-full bg-indigo-500/10 blur-[100px] animate-pulse-slow delay-1000 transform translate-x-1/4 translate-y-1/4"></div>
-      </div>
-
-      <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center w-full">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-brand-500/10 to-emerald-500/5 border border-brand-500/20 text-brand-400 text-[10px] font-black uppercase tracking-[0.2em] mb-6 md:mb-8 shadow-[0_0_15px_rgba(168,85,247,0.1)]">
-          <i className="fa-solid fa-wand-magic-sparkles text-[10px] animate-pulse"></i>
-          Harsh Edits Ecosystem
-        </div>
-        <h1 className="text-4xl sm:text-6xl md:text-8xl lg:text-[90px] font-black tracking-normal text-white mb-6 leading-[1.1] md:leading-[1.05] drop-shadow-2xl">
-          <span className="block text-white/90">The Ultimate</span>
-          <span className="block text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-emerald-300 to-brand-500 pb-2 drop-shadow-lg">
-            Editor's Toolkit.
-          </span>
-        </h1>
-        <p className="text-sm md:text-lg text-gray-400 max-w-2xl leading-relaxed mb-8 md:mb-12 font-medium px-2">
-          Curated high-quality plugins, extensions, course tutorials, and pre-configured
-          application packages built to support modern professional video creators.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto px-4 sm:px-0">
-          <button
-            onClick={onExploreClick}
-            className="w-full sm:w-auto px-6 py-3.5 md:px-8 md:py-4 bg-gradient-to-r from-brand-500 to-emerald-600 hover:from-brand-400 hover:to-emerald-500 text-white text-sm font-bold rounded-2xl shadow-lg shadow-brand-500/25 transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-3"
+    <section className="py-10 md:py-16 border-b border-white/[0.08]">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* Left: Calm Headline & Actions */}
+        <div className="lg:col-span-7 text-left">
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0, ease: [0.22, 1, 0.36, 1] }}
+            className="font-mono text-xs text-[#85858b] mb-4 tabular-nums"
           >
-            <i className="fa-solid fa-rocket"></i> Explore Resources
-          </button>
-          {!isPremium && (
+            HarshEdits · Post-production catalog
+          </motion.p>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+            className="text-[30px] sm:text-[44px] lg:text-[56px] font-medium tracking-[-0.03em] leading-[1.06] text-[#ededed] mb-4"
+          >
+            Post-production tools for video editors
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            className="text-base md:text-lg text-[#a1a1a6] leading-relaxed max-w-[36rem] mb-8 font-normal"
+          >
+            Tested plugins, automation scripts, Adobe packages, and VFX assets built for Premiere Pro and After Effects workflows.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+          >
             <button
-              onClick={onPremiumClick}
-              className="w-full sm:w-auto px-6 py-3.5 md:px-8 md:py-4 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white text-sm font-bold rounded-2xl transition-all flex items-center justify-center gap-3 backdrop-blur-sm group"
+              onClick={onExploreClick}
+              className="h-11 px-5 rounded-lg bg-[#ededed] hover:bg-white text-[#141415] text-sm font-medium transition-colors active:scale-[0.98] inline-flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] group"
             >
-              <i className="fa-solid fa-crown text-brand-400 group-hover:animate-bounce"></i> Go Premium
+              <span>Explore catalog</span>
+              <ArrowRight
+                className="w-4 h-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+                strokeWidth={1.5}
+              />
             </button>
-          )}
+            {!isPremium && (
+              <button
+                onClick={onPremiumClick}
+                className="h-11 px-5 rounded-lg bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] hover:border-white/[0.16] text-[#ededed] text-sm font-medium transition-colors active:scale-[0.98] inline-flex items-center justify-center"
+              >
+                Pro membership
+              </button>
+            )}
+          </motion.div>
         </div>
+
+        {/* Right: Interactive Suite Inspector Preview */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          className="lg:col-span-5"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+        >
+          <div className="bg-[#19191b] border border-white/[0.08] rounded-2xl p-5">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#4cc38a]" />
+                <span className="text-xs font-medium text-[#ededed]">Suite manifest</span>
+              </div>
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={currentItem.timecode}
+                  initial={{ opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="font-mono text-xs text-[#85858b] tabular-nums"
+                >
+                  TC {currentItem.timecode}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+
+            <div className="space-y-1.5">
+              {SUITE_ITEMS.map((row, idx) => {
+                const isSelected = idx === activeIndex;
+                return (
+                  <button
+                    key={row.name}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors ${
+                      isSelected
+                        ? "text-[#ededed]"
+                        : "text-[#a1a1a6] hover:bg-white/[0.02]"
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.div
+                        layoutId="hero-suite-highlight"
+                        transition={{ type: "spring", stiffness: 400, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-[#232325] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] -z-0"
+                      />
+                    )}
+                    <div className="relative z-10 min-w-0">
+                      <p className="text-[13px] font-medium truncate">{row.name}</p>
+                      <p className="font-mono text-[11px] text-[#85858b] tabular-nums mt-0.5">
+                        {row.format}
+                      </p>
+                    </div>
+                    <span className="relative z-10 inline-flex items-center gap-1 font-mono text-[11px] text-[#4cc38a] shrink-0 ml-3">
+                      <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      {row.status}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Inspector Detail Bar */}
+            <div className="mt-4 pt-3.5 border-t border-white/[0.08]">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentItem.name}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs text-[#ededed] font-medium truncate">
+                      {currentItem.host}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#85858b] truncate mt-0.5">
+                      {currentItem.delivery}
+                    </p>
+                  </div>
+                  {onSelectCategory && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectCategory(currentItem.tab)}
+                      className="h-7 px-2.5 rounded-md bg-[#141415] hover:bg-[#232325] border border-white/[0.08] text-xs font-medium text-[#ededed] inline-flex items-center gap-1 shrink-0 transition-colors"
+                    >
+                      <span>Open</span>
+                      <ChevronRight className="w-3 h-3" strokeWidth={1.5} />
+                    </button>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

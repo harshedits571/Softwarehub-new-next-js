@@ -5,6 +5,8 @@ import { useAuth } from "../context/AuthContext";
 import { auth, firestore } from "../utils/firebase";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { doc, setDoc, onSnapshot, Timestamp } from "firebase/firestore";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Crown, Clock, Download, KeyRound, ArrowRight, Check } from "lucide-react";
 
 interface TrialModalProps {
   isOpen: boolean;
@@ -217,230 +219,257 @@ export const TrialModal: React.FC<TrialModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-[#0e111a] border border-blue-500/40 rounded-3xl p-6 sm:p-8 shadow-[0_0_60px_rgba(59,130,246,0.25)] text-white overflow-hidden">
-        
-        {/* Glowing Top Strip */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-400"></div>
-
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-6 right-6 text-gray-400 hover:text-white transition p-1 text-lg"
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16 }}
+        onClick={onClose}
+        className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.98, y: 8 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          onClick={(e) => e.stopPropagation()}
+          className="relative w-full max-w-lg bg-[#19191b] border border-white/[0.1] rounded-2xl p-6 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.65)] text-[#ededed] overflow-hidden max-h-[92vh] overflow-y-auto custom-scrollbar"
         >
-          ✕
-        </button>
+          {/* Close Button */}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-5 right-5 w-8 h-8 rounded-lg bg-[#232325] hover:bg-white/[0.1] text-[#85858b] hover:text-[#ededed] transition-colors flex items-center justify-center"
+          >
+            <X className="w-4 h-4" strokeWidth={1.5} />
+          </button>
 
-        {hasActivePro ? (
-          /* Already Has Pro License */
-          <div className="text-center py-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4 text-2xl">
-              👑
-            </div>
-            <h2 className="text-2xl font-black text-white mb-2">You Have Lifetime Pro Access!</h2>
-            <p className="text-xs text-gray-300 mb-6 leading-relaxed">
-              Your account already possesses an active lifetime license. You do not need a trial!
-            </p>
-            <div className="flex flex-col gap-3">
-              <a
-                href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
-                download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-sm py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2"
-              >
-                <i className="fa-solid fa-download"></i>
-                <span>Download Windows PC App (.exe)</span>
-              </a>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs py-3 rounded-xl transition"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        ) : alreadyClaimedTrial && !activatedTrial ? (
-          /* Already Claimed Trial */
-          <div className="text-center py-4">
-            <div className="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto mb-4 text-2xl">
-              ⏱️
-            </div>
-            <h2 className="text-2xl font-black text-white mb-2">30-Day Free Trial Already Claimed</h2>
-            <p className="text-xs text-gray-300 mb-6 leading-relaxed">
-              You have already claimed your 30-day free trial on this account. Each user can claim the free trial once. Upgrade to Lifetime Pro to unlock permanent unlimited access across all your devices!
-            </p>
-            <div className="flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  if (onOpenUpgrade) onOpenUpgrade();
-                }}
-                className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white font-black text-sm py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2"
-              >
-                <i className="fa-solid fa-crown text-yellow-300"></i>
-                <span>Upgrade to Lifetime Pro Access</span>
-              </button>
-              <a
-                href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
-                download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
-                className="w-full bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs py-3 rounded-xl transition flex items-center justify-center gap-2"
-              >
-                <i className="fa-solid fa-download"></i>
-                <span>Re-Download Windows PC App (.exe)</span>
-              </a>
-            </div>
-          </div>
-        ) : !activatedTrial ? (
-          /* Trial Form */
-          <div>
-            <div className="mb-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-300 border border-blue-500/30">
-                <span>⏱️</span>
-                <span>30-Day Full Pro Free Trial (₹0 Payment)</span>
-              </span>
-            </div>
-
-            <h2 className="text-2xl font-black text-white mb-1.5">Start Your 30-Day Free Trial</h2>
-            <p className="text-xs text-gray-300 leading-relaxed mb-5">
-              Experience the full power of Personal Cloud Pro on your Windows PC for 30 days without paying anything. No credit card required!
-            </p>
-
-            <form onSubmit={handleActivateTrial} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-400 mb-1">Full Name *</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  placeholder="e.g. Harsh Kumar"
-                  className="w-full bg-[#07090e] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition"
-                />
+          {hasActivePro ? (
+            /* Already Has Pro License */
+            <div className="text-center py-4">
+              <div className="w-12 h-12 rounded-xl bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 flex items-center justify-center mx-auto mb-4">
+                <Crown className="w-5 h-5" strokeWidth={1.5} />
               </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-400 mb-1">Email Address *</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  disabled={Boolean(currentUser?.email)}
-                  placeholder="yourname@gmail.com"
-                  className="w-full bg-[#07090e] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition disabled:opacity-75"
-                />
-                <span className="text-[11px] text-gray-500 mt-1 block">
-                  This email will be your login ID in the Windows app.
+              <h2 className="text-xl font-medium tracking-[-0.015em] text-[#ededed] mb-2">
+                You have Lifetime Pro access
+              </h2>
+              <p className="text-[13px] text-[#a1a1a6] mb-6 leading-relaxed">
+                Your account already has an active lifetime license. You do not need a trial.
+              </p>
+              <div className="flex flex-col gap-2.5">
+                <a
+                  href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
+                  download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
+                  className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Download Windows PC app (.exe)</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full h-9 bg-[#232325] hover:bg-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] font-medium text-xs rounded-lg transition-colors border border-white/[0.08]"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          ) : alreadyClaimedTrial && !activatedTrial ? (
+            /* Already Claimed Trial */
+            <div className="text-center py-4">
+              <div className="w-12 h-12 rounded-xl bg-[#e5a93c]/10 text-[#e5a93c] border border-[#e5a93c]/25 flex items-center justify-center mx-auto mb-4">
+                <Clock className="w-5 h-5" strokeWidth={1.5} />
+              </div>
+              <h2 className="text-xl font-medium tracking-[-0.015em] text-[#ededed] mb-2">
+                30-day free trial already claimed
+              </h2>
+              <p className="text-[13px] text-[#a1a1a6] mb-6 leading-relaxed">
+                You have already claimed your 30-day free trial on this account. Upgrade to Lifetime Pro to unlock permanent unlimited access across all your devices.
+              </p>
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    if (onOpenUpgrade) onOpenUpgrade();
+                  }}
+                  className="w-full h-10 bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[13px] rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <Crown className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Upgrade to Lifetime Pro access</span>
+                </button>
+                <a
+                  href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
+                  download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
+                  className="w-full h-9 bg-[#232325] hover:bg-white/[0.08] text-[#ededed] font-medium text-xs rounded-lg transition-colors border border-white/[0.08] flex items-center justify-center gap-2"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                  <span>Re-download Windows PC app (.exe)</span>
+                </a>
+              </div>
+            </div>
+          ) : !activatedTrial ? (
+            /* Trial Form */
+            <div>
+              <div className="mb-3 pr-8">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#4f8df5]/10 text-[#4f8df5] border border-[#4f8df5]/25">
+                  <Clock className="w-3 h-3" strokeWidth={1.5} />
+                  <span>30-day Pro trial • ₹0 due</span>
                 </span>
               </div>
 
-              {/* App Password */}
-              <div className="bg-gradient-to-r from-blue-950/40 to-indigo-950/40 border border-blue-500/30 rounded-2xl p-4">
-                <div className="flex justify-between items-center mb-1">
-                  <label className="block text-xs font-extrabold text-blue-300 flex items-center gap-1.5">
-                    <span>🔑</span>
-                    <span>Create App Password (For PC Login) *</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="text-[11px] text-blue-400 hover:text-blue-200 font-medium"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
+              <h2 className="text-xl font-medium tracking-[-0.015em] text-[#ededed] mb-1">
+                Start your 30-day free trial
+              </h2>
+              <p className="text-[13px] text-[#a1a1a6] leading-relaxed mb-5">
+                Use Personal Cloud Pro on your Windows PC for 30 days at no cost. No card required.
+              </p>
+
+              <form onSubmit={handleActivateTrial} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Full name *</label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    placeholder="e.g. Harsh Kumar"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-[13px] placeholder-[#85858b] outline-none transition-colors"
+                  />
                 </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="Set password for your PC app (min. 6 chars)"
-                  className="w-full bg-[#07090e] border border-blue-500/40 focus:border-blue-400 rounded-xl px-4 py-3 text-white text-sm outline-none transition"
-                />
-                <span className="text-[11px] text-blue-200/70 mt-1.5 block leading-relaxed">
-                  👉 <b>Important:</b> You will type this email and password into the <b>Personal Cloud Pro</b> app on your Windows PC to unlock your 30-day trial!
+
+                <div>
+                  <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Email address *</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    disabled={Boolean(currentUser?.email)}
+                    placeholder="yourname@gmail.com"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-[13px] placeholder-[#85858b] outline-none transition-colors disabled:opacity-65"
+                  />
+                  <span className="text-[11px] text-[#85858b] mt-1 block">
+                    This email will be your login ID in the Windows app.
+                  </span>
+                </div>
+
+                {/* App Password */}
+                <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-3.5">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="text-xs font-medium text-[#ededed] flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                      <span>Create app password (for PC login) *</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="text-[11px] text-[#4f8df5] hover:text-[#ededed] font-medium transition-colors"
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    placeholder="Minimum 6 characters"
+                    className="w-full !bg-[#19191b] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-[13px] placeholder-[#85858b] outline-none transition-colors"
+                  />
+                  <span className="text-[11px] text-[#85858b] mt-1.5 block leading-relaxed">
+                    Use this email and password inside the Personal Cloud Pro Windows app to unlock your 30-day trial.
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#a1a1a6] mb-1.5">Phone number *</label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                    placeholder="+91 98765 43210"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-[13px] placeholder-[#85858b] outline-none transition-colors"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors mt-2 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span>Activating 30-day free trial...</span>
+                  ) : (
+                    <>
+                      <span>Start 30-day free trial (₹0)</span>
+                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          ) : (
+            /* Trial Activated Success Screen */
+            <div className="text-center py-2">
+              <div className="w-12 h-12 rounded-xl bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 flex items-center justify-center mx-auto mb-4">
+                <Check className="w-5 h-5" strokeWidth={1.5} />
+              </div>
+              <h2 className="text-xl font-medium tracking-[-0.015em] text-[#ededed] mb-1">
+                30-day free trial activated
+              </h2>
+              <p className="text-[13px] text-[#a1a1a6] mb-5">
+                Valid until{" "}
+                <span className="text-[#ededed] font-medium tabular-nums">
+                  {new Date(activatedTrial.trialEndDate).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
                 </span>
+                . Download the Windows installer below to get started.
+              </p>
+
+              <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-4 text-left space-y-2.5 text-xs mb-5">
+                <div className="flex justify-between items-center pb-2 border-b border-white/[0.06]">
+                  <span className="text-[#85858b]">Desktop login email</span>
+                  <span className="font-mono text-[#ededed]">{activatedTrial.email}</span>
+                </div>
+                <div className="flex justify-between items-center pb-2 border-b border-white/[0.06]">
+                  <span className="text-[#85858b]">Desktop app password</span>
+                  <span className="font-mono text-[#4f8df5]">{activatedTrial.password}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[#85858b]">Trial license key</span>
+                  <span className="font-mono text-[#4cc38a]">{activatedTrial.key}</span>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-400 mb-1">Phone Number (For Updates & Support) *</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  placeholder="+91 98765 43210"
-                  className="w-full bg-[#07090e] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 hover:opacity-95 text-white font-black text-sm py-4 rounded-xl transition shadow-[0_0_25px_rgba(59,130,246,0.35)] mt-3 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {loading ? (
-                  <span>Activating 30-Day Free Trial...</span>
-                ) : (
-                  <>
-                    <span>Start 30-Day Free Trial (₹0)</span>
-                    <i className="fa-solid fa-arrow-right text-xs"></i>
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-        ) : (
-          /* Trial Activated Success Screen */
-          <div className="text-center py-2 animate-fadeIn">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4 text-2xl">
-              ✓
-            </div>
-            <h2 className="text-2xl font-black text-white mb-1">
-              30-Day Free Trial Activated!
-            </h2>
-            <p className="text-xs text-gray-300 mb-6">
-              Your 30-day trial is live! Valid until <b>{new Date(activatedTrial.trialEndDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</b>. Download the PC app below to get started.
-            </p>
-
-            <div className="bg-[#07090e] border border-white/10 rounded-2xl p-4 text-left space-y-2.5 text-xs mb-6">
-              <div className="flex justify-between items-center pb-2 border-b border-white/5">
-                <span className="text-gray-400">Desktop Login Email:</span>
-                <span className="font-mono font-bold text-white">{activatedTrial.email}</span>
-              </div>
-              <div className="flex justify-between items-center pb-2 border-b border-white/5">
-                <span className="text-gray-400">Desktop App Password:</span>
-                <span className="font-mono font-bold text-blue-400">{activatedTrial.password}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-400">Trial License Key:</span>
-                <span className="font-mono font-bold text-emerald-400">{activatedTrial.key}</span>
+              <div className="flex flex-col gap-2.5">
+                <a
+                  href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
+                  download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
+                  className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium text-[13px] rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Download Windows PC app (.exe)</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full h-9 bg-[#232325] hover:bg-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] font-medium text-xs rounded-lg transition-colors border border-white/[0.08]"
+                >
+                  Done
+                </button>
               </div>
             </div>
-
-            <div className="flex flex-col gap-3">
-              <a
-                href={downloadConfig.downloadUrl || "/downloads/PersonalCloud-Pro-Setup.exe"}
-                download={downloadConfig.fileName || "PersonalCloud-Pro-Setup.exe"}
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-bold text-sm py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2"
-              >
-                <i className="fa-solid fa-download"></i>
-                <span>Download Windows PC App (.exe)</span>
-              </a>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs py-3 rounded-xl transition"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 };

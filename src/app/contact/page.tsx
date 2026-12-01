@@ -5,6 +5,7 @@ import { LegalLayout } from "../../components/LegalLayout";
 import { collection, addDoc, Timestamp } from "firebase/firestore";
 import { signInAnonymously } from "firebase/auth";
 import { auth, firestore } from "../../utils/firebase";
+import { Mail, MessageSquare, AtSign } from "lucide-react";
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -14,11 +15,13 @@ export default function ContactPage() {
 
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<"success" | "error" | null>(null);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !message) {
-      alert("Please fill in Name and Message fields.");
+    if (!name.trim() || !message.trim()) {
+      setStatus("error");
+      setErrorMsg("Please fill in your name and message.");
       return;
     }
 
@@ -62,42 +65,42 @@ export default function ContactPage() {
     <LegalLayout
       title={
         <>
-          Get in <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Touch</span>
+          Get in <span className="text-[#4f8df5]">touch</span>
         </>
       }
       subtitle="Have a question or feedback? We'd love to hear from you."
     >
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Contact Info */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="bg-dark-800/40 p-8 rounded-3xl border border-white/5 space-y-6 backdrop-blur-md">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-indigo-600/20 rounded-xl flex items-center justify-center text-indigo-400">
-                <i className="fa-solid fa-envelope text-xl"></i>
+        <div className="lg:col-span-1 space-y-5">
+          <div className="bg-[#19191b] p-6 rounded-2xl border border-white/[0.08] space-y-5">
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 bg-[#4f8df5]/10 border border-[#4f8df5]/25 rounded-lg flex items-center justify-center text-[#4f8df5]">
+                <Mail className="w-4 h-4" strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="text-white font-bold text-sm">Email Us</h3>
-                <p className="text-gray-400 text-xs mt-0.5">harshedits57@gmail.com</p>
+                <h3 className="text-[#ededed] font-medium text-sm">Email us</h3>
+                <p className="text-[#a1a1a6] text-xs mt-0.5">harshedits57@gmail.com</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-purple-600/20 rounded-xl flex items-center justify-center text-purple-400">
-                <i className="fa-brands fa-discord text-xl"></i>
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 bg-[#4f8df5]/10 border border-[#4f8df5]/25 rounded-lg flex items-center justify-center text-[#4f8df5]">
+                <MessageSquare className="w-4 h-4" strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="text-white font-bold text-sm">Discord</h3>
-                <p className="text-gray-400 text-xs mt-0.5">Join our community</p>
+                <h3 className="text-[#ededed] font-medium text-sm">Discord</h3>
+                <p className="text-[#a1a1a6] text-xs mt-0.5">Join our community</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-pink-600/20 rounded-xl flex items-center justify-center text-pink-400">
-                <i className="fa-brands fa-instagram text-xl"></i>
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 bg-[#4f8df5]/10 border border-[#4f8df5]/25 rounded-lg flex items-center justify-center text-[#4f8df5]">
+                <AtSign className="w-4 h-4" strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="text-white font-bold text-sm">Instagram</h3>
-                <p className="text-gray-400 text-xs mt-0.5">@harsh_edits_57</p>
+                <h3 className="text-[#ededed] font-medium text-sm">Instagram</h3>
+                <p className="text-[#a1a1a6] text-xs mt-0.5">@harsh_edits_57</p>
               </div>
             </div>
           </div>
@@ -105,50 +108,50 @@ export default function ContactPage() {
 
         {/* Form */}
         <div className="lg:col-span-2">
-          <div className="bg-dark-800/40 p-8 md:p-10 rounded-3xl border border-white/5 backdrop-blur-md">
+          <div className="bg-[#19191b] p-6 md:p-8 rounded-2xl border border-white/[0.08]">
             {status === "success" && (
-              <p className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-4 py-3 rounded-xl mb-6 text-xs animate-pulse">
-                Thank you for your message! We will get back to you soon.
+              <p className="bg-[#4cc38a]/10 border border-[#4cc38a]/25 text-[#4cc38a] px-4 py-3 rounded-lg mb-5 text-xs">
+                Thank you for your message. We will get back to you soon.
               </p>
             )}
             {status === "error" && (
-              <p className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3 rounded-xl mb-6 text-xs animate-pulse">
-                Failed to send message. Please try again.
+              <p className="bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] px-4 py-3 rounded-lg mb-5 text-xs">
+                {errorMsg || "Failed to send message. Please try again."}
               </p>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-gray-400 text-xs font-semibold ml-1">Your Name</label>
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[#a1a1a6] text-xs font-medium">Your name</label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="John Doe"
-                    className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3.5 text-white text-xs outline-none focus:ring-1 focus:ring-brand-500"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] placeholder-[#85858b] text-xs outline-none transition-colors"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-gray-400 text-xs font-semibold ml-1">Email Address</label>
+                <div className="space-y-1.5">
+                  <label className="text-[#a1a1a6] text-xs font-medium">Email address</label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="john@example.com"
-                    className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3.5 text-white text-xs outline-none focus:ring-1 focus:ring-brand-500"
+                    className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] placeholder-[#85858b] text-xs outline-none transition-colors"
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-gray-400 text-xs font-semibold ml-1">Subject</label>
+              <div className="space-y-1.5">
+                <label className="text-[#a1a1a6] text-xs font-medium">Subject</label>
                 <select
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3.5 text-white text-xs outline-none focus:ring-1 focus:ring-brand-500 appearance-none cursor-pointer"
+                  className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] text-xs outline-none cursor-pointer"
                 >
                   <option>General Inquiry</option>
                   <option>Pro Access Issue</option>
@@ -158,24 +161,24 @@ export default function ContactPage() {
                 </select>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-gray-400 text-xs font-semibold ml-1">Message</label>
+              <div className="space-y-1.5">
+                <label className="text-[#a1a1a6] text-xs font-medium">Message</label>
                 <textarea
                   rows={5}
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="How can we help you?"
-                  className="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3.5 text-white text-xs outline-none focus:ring-1 focus:ring-brand-500 resize-none"
+                  className="w-full !bg-[#141415] !border !border-white/[0.08] focus:!border-[#4f8df5] !rounded-lg px-3.5 py-2.5 text-[#ededed] placeholder-[#85858b] text-xs outline-none resize-none transition-colors"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl transition-all shadow-lg active:scale-95 text-xs disabled:opacity-50"
+                className="w-full h-10 bg-[#ededed] hover:bg-white text-[#141415] font-medium rounded-lg transition-colors text-xs disabled:opacity-50 cursor-pointer"
               >
-                {loading ? "Sending..." : "Send Message"}
+                {loading ? "Sending..." : "Send message"}
               </button>
             </form>
           </div>

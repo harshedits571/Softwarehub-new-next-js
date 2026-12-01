@@ -3,6 +3,9 @@
 import React, { useState, useEffect } from "react";
 import { doc, getDoc, setDoc, Timestamp } from "firebase/firestore";
 import { firestore } from "../../../../utils/firebase";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAdminDialog } from "../AdminDialogContext";
+import { Tags, Check, Save, Eye, X, CheckCircle2 } from "lucide-react";
 
 interface PlanConfig {
   id: string;
@@ -81,6 +84,7 @@ const DEFAULT_PRICING: Record<string, PlanConfig> = {
 };
 
 export default function PricingTab() {
+  const { alertDialog } = useAdminDialog();
   const [plans, setPlans] = useState<Record<string, PlanConfig>>(DEFAULT_PRICING);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -122,7 +126,7 @@ export default function PricingTab() {
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err: any) {
-      alert("Failed to save pricing: " + err.message);
+      await alertDialog({ title: "Save failed", message: "Failed to save pricing: " + err.message, variant: "error" });
     } finally {
       setSaving(false);
     }
@@ -153,38 +157,46 @@ export default function PricingTab() {
   const currentPlan = plans[activePlanKey] || plans["pro"];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#ededed]">
       {/* Top Banner & Save Action */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0f111a] border border-white/5 p-5 rounded-2xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#19191b] border border-white/[0.08] p-5 rounded-xl">
         <div>
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <i className="fa-solid fa-tags text-cyan-400"></i>
+          <h2 className="text-[16px] font-medium text-[#ededed] flex items-center gap-2">
+            <Tags className="w-4 h-4 text-[#4f8df5]" strokeWidth={1.5} />
             Personal Cloud Pricing Management
           </h2>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Modify Starter, Pro, and Family tiers live without redeploying code. Changes reflect instantly on the storefront.
+          <p className="text-[12px] text-[#85858b] mt-0.5">
+            Modify Starter, Pro, and Family tiers live. Changes reflect immediately on the storefront.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          {savedSuccess && (
-            <span className="text-xs text-emerald-400 font-bold flex items-center gap-1.5 animate-bounce">
-              <i className="fa-solid fa-check"></i> Changes Saved Live!
-            </span>
-          )}
+          <AnimatePresence>
+            {savedSuccess && (
+              <motion.span
+                initial={{ opacity: 0, x: 6 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-[12px] text-[#4cc38a] font-medium inline-flex items-center gap-1.5"
+              >
+                <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Changes saved live
+              </motion.span>
+            )}
+          </AnimatePresence>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-black font-extrabold text-xs rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.35)] transition-all flex items-center gap-2 disabled:opacity-50"
+            className="px-4 py-2 bg-[#4f8df5] hover:bg-[#3d7ce4] text-white font-medium text-[12px] rounded-lg transition-colors inline-flex items-center gap-2 disabled:opacity-50"
           >
-            <i className="fa-solid fa-floppy-disk text-xs"></i>
-            {saving ? "Publishing to Firestore..." : "Publish Pricing Changes"}
+            <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>{saving ? "Publishing to Firestore..." : "Publish pricing changes"}</span>
           </button>
         </div>
       </div>
 
       {/* Plan Selector Tabs */}
-      <div className="flex items-center gap-2 border-b border-white/5 pb-2 overflow-x-auto scrollbar-none flex-nowrap">
+      <div className="flex items-center gap-1.5 border-b border-white/[0.06] pb-3 overflow-x-auto scrollbar-none flex-nowrap">
         {Object.keys(plans).map((key) => {
           const p = plans[key];
           const isSelected = activePlanKey === key;
@@ -192,18 +204,31 @@ export default function PricingTab() {
             <button
               key={key}
               onClick={() => setActivePlanKey(key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
-                isSelected
-                  ? "bg-cyan-500 text-black shadow-[0_0_15px_rgba(6,182,212,0.3)]"
-                  : "bg-white/5 hover:bg-white/10 text-gray-400"
+              className={`relative px-3.5 py-2 rounded-lg text-[12px] font-medium transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                isSelected ? "text-[#ededed]" : "text-[#85858b] hover:text-[#ededed]"
               }`}
             >
-              <span>{p.name}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${isSelected ? "bg-black/30 text-black" : "bg-white/10 text-gray-400"}`}>
+              {isSelected && (
+                <motion.span
+                  layoutId="pricing-plan-pill"
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 bg-[#232325] border border-white/[0.08] rounded-lg"
+                />
+              )}
+              <span className="relative z-10">{p.name}</span>
+              <span
+                className={`relative z-10 text-[11px] px-1.5 py-0.5 rounded font-mono tabular-nums ${
+                  isSelected
+                    ? "bg-[#4f8df5]/15 text-[#4f8df5] border border-[#4f8df5]/25"
+                    : "bg-[#141415] border border-white/[0.06] text-[#85858b]"
+                }`}
+              >
                 ₹{p.price}
               </span>
               {!p.enabled && (
-                <span className="text-[9px] bg-red-500/20 text-red-400 px-1 rounded">Hidden</span>
+                <span className="relative z-10 text-[10px] bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] px-1.5 py-0.5 rounded">
+                  Hidden
+                </span>
               )}
             </button>
           );
@@ -211,125 +236,117 @@ export default function PricingTab() {
       </div>
 
       {/* Editor & Live Preview Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Editor Form (7 cols) */}
-        <div className="lg:col-span-7 bg-[#0f111a] border border-white/5 rounded-2xl p-6 space-y-5">
-          <div className="flex items-center justify-between pb-3 border-b border-white/5">
-            <h3 className="text-sm font-bold text-white">
-              Editing: <span className="text-cyan-400">{currentPlan.name}</span>
+        <div className="lg:col-span-7 bg-[#19191b] border border-white/[0.08] rounded-xl p-5 space-y-5">
+          <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+            <h3 className="text-[14px] font-medium text-[#ededed]">
+              Editing: <span className="text-[#4f8df5]">{currentPlan.name}</span>
             </h3>
 
             {/* Visibility Toggle */}
             <label className="flex items-center gap-2 cursor-pointer">
-              <span className="text-xs text-gray-400 font-semibold">Live on Website:</span>
+              <span className="text-[12px] text-[#a1a1a6]">Live on storefront</span>
               <input
                 type="checkbox"
                 checked={currentPlan.enabled}
                 onChange={(e) => updatePlanField(activePlanKey, "enabled", e.target.checked)}
-                className="w-4 h-4 accent-cyan-400 cursor-pointer"
+                className="w-4 h-4 accent-[#4f8df5] cursor-pointer"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-semibold text-gray-400 block mb-1">Plan Title</label>
+              <label className="text-[12px] text-[#a1a1a6] block mb-1.5">Plan title</label>
               <input
                 type="text"
                 value={currentPlan.name}
                 onChange={(e) => updatePlanField(activePlanKey, "name", e.target.value)}
-                className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
+                className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-gray-400 block mb-1">Badge Tag</label>
+              <label className="text-[12px] text-[#a1a1a6] block mb-1.5">Badge label</label>
               <input
                 type="text"
-                placeholder="e.g. MOST POPULAR"
+                placeholder="e.g. Most Popular"
                 value={currentPlan.badge || ""}
                 onChange={(e) => updatePlanField(activePlanKey, "badge", e.target.value)}
-                className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
+                className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-gray-400 block mb-1">Tagline</label>
+            <label className="text-[12px] text-[#a1a1a6] block mb-1.5">Tagline</label>
             <input
               type="text"
               value={currentPlan.tagline}
               onChange={(e) => updatePlanField(activePlanKey, "tagline", e.target.value)}
-              className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
+              className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] focus:outline-none focus:!border-[#4f8df5]/50"
             />
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                Selling Price (₹ INR) *
-              </label>
+              <label className="text-[12px] text-[#a1a1a6] block mb-1.5">Selling price (₹ INR)</label>
               <input
                 type="number"
                 value={currentPlan.price}
                 onChange={(e) => updatePlanField(activePlanKey, "price", Number(e.target.value))}
-                className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-none focus:border-cyan-500"
+                className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] font-medium tabular-nums focus:outline-none focus:!border-[#4f8df5]/50"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                Strike Price (₹ INR)
-              </label>
+              <label className="text-[12px] text-[#a1a1a6] block mb-1.5">Strike price (₹ INR)</label>
               <input
                 type="number"
                 value={currentPlan.originalPrice}
                 onChange={(e) => updatePlanField(activePlanKey, "originalPrice", Number(e.target.value))}
-                className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-gray-400 focus:outline-none focus:border-cyan-500"
+                className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#a1a1a6] tabular-nums focus:outline-none focus:!border-[#4f8df5]/50"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                USD Price ($ USD)
-              </label>
+              <label className="text-[12px] text-[#a1a1a6] block mb-1.5">USD price ($ USD)</label>
               <input
                 type="number"
                 step="0.01"
                 value={currentPlan.usdPrice || 9.99}
                 onChange={(e) => updatePlanField(activePlanKey, "usdPrice", Number(e.target.value))}
-                className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-emerald-300 font-bold focus:outline-none focus:border-cyan-500"
+                className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#4cc38a] font-medium tabular-nums focus:outline-none focus:!border-[#4f8df5]/50"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-gray-400 block mb-1">
-                Allowed PC Slots
-              </label>
+              <label className="text-[12px] text-[#a1a1a6] block mb-1.5">Allowed PC slots</label>
               <input
                 type="number"
                 value={currentPlan.maxMachines}
                 onChange={(e) => updatePlanField(activePlanKey, "maxMachines", Number(e.target.value))}
-                className="w-full px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-cyan-400 font-bold focus:outline-none focus:border-cyan-500"
+                className="w-full !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#4f8df5] font-medium tabular-nums focus:outline-none focus:!border-[#4f8df5]/50"
               />
             </div>
           </div>
 
           {/* Features Editor */}
           <div>
-            <label className="text-[11px] font-semibold text-gray-400 block mb-2 uppercase tracking-wider">
-              Feature Bullet Points ({currentPlan.features?.length || 0})
+            <label className="text-[12px] text-[#a1a1a6] block mb-2">
+              Feature checklist ({currentPlan.features?.length || 0})
             </label>
 
             <div className="flex gap-2 mb-3">
               <input
                 type="text"
-                placeholder="Add new feature bullet point..."
+                placeholder="Add new feature item..."
                 value={newFeatureText}
                 onChange={(e) => setNewFeatureText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addFeature(activePlanKey))}
-                className="flex-1 px-3.5 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500"
+                className="flex-1 !px-3 !py-2 !bg-[#141415] !border !border-white/[0.08] !rounded-lg text-[12px] text-[#ededed] placeholder:text-[#85858b] focus:outline-none focus:!border-[#4f8df5]/50"
               />
               <button
                 type="button"
                 onClick={() => addFeature(activePlanKey)}
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition-all"
+                className="px-4 py-2 bg-[#232325] hover:bg-white/[0.12] border border-white/[0.08] text-[#ededed] font-medium text-[12px] rounded-lg transition-colors"
               >
                 Add
               </button>
@@ -339,17 +356,18 @@ export default function PricingTab() {
               {(currentPlan.features || []).map((feat, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/5 text-xs text-gray-300"
+                  className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#141415] border border-white/[0.06] text-[12px] text-[#a1a1a6]"
                 >
                   <span className="flex items-center gap-2">
-                    <i className="fa-solid fa-check text-emerald-400 text-[10px]"></i>
-                    {feat}
+                    <Check className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.75} />
+                    <span>{feat}</span>
                   </span>
                   <button
                     onClick={() => removeFeature(activePlanKey, idx)}
-                    className="text-gray-500 hover:text-red-400 p-1 transition-colors"
+                    className="text-[#85858b] hover:text-[#e5484d] p-1 transition-colors"
+                    aria-label="Remove feature"
                   >
-                    <i className="fa-solid fa-xmark text-xs"></i>
+                    <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 </div>
               ))}
@@ -359,60 +377,67 @@ export default function PricingTab() {
 
         {/* Live Storefront Preview (5 cols) */}
         <div className="lg:col-span-5 flex flex-col">
-          <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <i className="fa-solid fa-eye text-cyan-400"></i>
-            Live Storefront Card Preview
+          <div className="text-[12px] font-medium text-[#85858b] mb-2.5 flex items-center gap-1.5">
+            <Eye className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+            Live storefront card preview
           </div>
 
           <div
-            className={`flex-1 rounded-2xl p-6 flex flex-col justify-between border relative overflow-hidden transition-all ${
+            className={`flex-1 rounded-xl p-6 flex flex-col justify-between border relative overflow-hidden transition-colors ${
               currentPlan.popular
-                ? "bg-gradient-to-b from-[#141b2d] to-[#0c0f18] border-cyan-500/40 shadow-[0_0_30px_rgba(6,182,212,0.15)]"
-                : "bg-[#0f111a] border-white/10"
+                ? "bg-[#19191b] border-[#4f8df5]/40"
+                : "bg-[#19191b] border-white/[0.08]"
             }`}
           >
             {currentPlan.badge && (
-              <div className="absolute top-4 right-4 bg-gradient-to-r from-cyan-500 to-blue-500 text-black text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              <div className="absolute top-4 right-4 bg-[#4f8df5]/15 border border-[#4f8df5]/30 text-[#4f8df5] text-[10px] font-medium px-2.5 py-0.5 rounded-full">
                 {currentPlan.badge}
               </div>
             )}
 
             <div>
-              <h4 className="text-lg font-black text-white">{currentPlan.name}</h4>
-              <p className="text-xs text-gray-400 mt-1 leading-relaxed">{currentPlan.tagline}</p>
+              <h4 className="text-[17px] font-medium text-[#ededed] pr-24">{currentPlan.name}</h4>
+              <p className="text-[12px] text-[#85858b] mt-1 leading-relaxed">{currentPlan.tagline}</p>
 
-              <div className="mt-5 mb-6 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-white">₹{currentPlan.price}</span>
-                {currentPlan.originalPrice && (
-                  <span className="text-sm text-gray-500 line-through">₹{currentPlan.originalPrice}</span>
-                )}
-                <span className="text-xs text-emerald-400 font-bold ml-1">
-                  {Math.round(((currentPlan.originalPrice - currentPlan.price) / currentPlan.originalPrice) * 100)}% OFF
+              <div className="mt-5 mb-5 flex items-baseline gap-2.5">
+                <span className="text-[28px] font-medium tabular-nums text-[#ededed]">
+                  ₹{currentPlan.price}
                 </span>
-                <span className="text-[11px] text-gray-500 ml-auto font-mono">
-                  {currentPlan.maxMachines} PC Slot{currentPlan.maxMachines > 1 ? "s" : ""}
+                {currentPlan.originalPrice > currentPlan.price && (
+                  <span className="text-[13px] text-[#85858b] line-through tabular-nums">
+                    ₹{currentPlan.originalPrice}
+                  </span>
+                )}
+                {currentPlan.originalPrice > 0 && currentPlan.originalPrice > currentPlan.price && (
+                  <span className="text-[12px] text-[#4cc38a] font-medium tabular-nums">
+                    {Math.round(((currentPlan.originalPrice - currentPlan.price) / currentPlan.originalPrice) * 100)}%
+                    off
+                  </span>
+                )}
+                <span className="text-[11px] text-[#85858b] ml-auto font-mono tabular-nums">
+                  {currentPlan.maxMachines} PC slot{currentPlan.maxMachines > 1 ? "s" : ""}
                 </span>
               </div>
 
-              <div className="space-y-2 border-t border-white/5 pt-4">
+              <div className="space-y-2 border-t border-white/[0.06] pt-4">
                 {(currentPlan.features || []).map((feat, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 text-xs text-gray-300">
-                    <i className="fa-solid fa-circle-check text-cyan-400 text-xs mt-0.5"></i>
+                  <div key={idx} className="flex items-start gap-2 text-[12px] text-[#a1a1a6]">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4f8df5] mt-0.5 shrink-0" strokeWidth={1.5} />
                     <span>{feat}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="mt-8 pt-4 border-t border-white/5">
+            <div className="mt-8 pt-4 border-t border-white/[0.06]">
               <button
                 type="button"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-extrabold text-xs shadow-lg uppercase tracking-wider"
+                className="w-full py-2.5 rounded-lg bg-[#ededed] text-[#141415] font-medium text-[13px] tabular-nums"
               >
-                Proceed to Checkout • ₹{currentPlan.price}
+                Proceed to checkout · ₹{currentPlan.price}
               </button>
-              <p className="text-[10px] text-center text-gray-500 mt-2">
-                Lifetime License • Instant Automated Hardware Key
+              <p className="text-[11px] text-center text-[#85858b] mt-2">
+                Lifetime license · Instant automated hardware key
               </p>
             </div>
           </div>
