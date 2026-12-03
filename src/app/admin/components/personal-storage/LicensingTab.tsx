@@ -541,6 +541,7 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
     try {
       await updateDoc(doc(db, "licenses", license.id), {
         devices: [],
+        boundMachines: [],
         activatedMachines: 0,
         machineId: null,
         machineName: null,

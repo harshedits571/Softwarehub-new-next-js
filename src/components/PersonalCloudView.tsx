@@ -30,6 +30,9 @@ import {
   CloudUpload,
   FolderOpen,
   Plus,
+  Camera,
+  Briefcase,
+  Gamepad2,
 } from "lucide-react";
 
 function renderCloudIcon(iconName: string, className = "w-5 h-5") {
@@ -251,7 +254,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
         "End-to-End Encrypted Tunnel",
         "Upgrade to Lifetime anytime"
       ],
-      cta: isTrialClaimed ? "Download Setup (.exe) 📥" : "Start 30-Day Free Trial",
+      cta: isTrialClaimed ? "Download Setup (.exe)" : "Start 30-Day Free Trial",
     },
     {
       id: "starter",
@@ -276,7 +279,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
       popular: rawPro.popular !== undefined ? Boolean(rawPro.popular) : true,
       enabled: rawPro.enabled !== false,
       cta: isTrialClaimed
-        ? (currency === "INR" ? `👑 Upgrade to Pro (₹${rawPro.price ?? 999})` : `👑 Upgrade to Pro ($${rawPro.usdPrice ?? 19.99})`)
+        ? (currency === "INR" ? `Upgrade to Pro (₹${rawPro.price ?? 999})` : `Upgrade to Pro ($${rawPro.usdPrice ?? 19.99})`)
         : (currency === "INR" ? `Get Pro License (₹${rawPro.price ?? 999})` : `Get Pro License ($${rawPro.usdPrice ?? 19.99})`),
     },
     {
@@ -689,7 +692,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
           1.8 REAL-WORLD USE CASES
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
-        <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Real-world applications</span>
+        <span className="text-xs font-medium text-[#4f8df5] block mb-2">Real-world applications</span>
         <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
           How people use it in daily life
         </h2>
@@ -701,7 +704,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
           {/* Case 1 */}
           <div className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.14] rounded-2xl p-5 transition-colors flex flex-col justify-between">
             <div>
-              <div className="w-10 h-10 rounded-lg bg-[#4f8df5]/10 border border-[#4f8df5]/25 flex items-center justify-center text-[#4f8df5] mb-4">
+              <div className="w-10 h-10 rounded-lg bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#ededed] mb-4">
                 <Film className="w-5 h-5" strokeWidth={1.5} />
               </div>
               <h3 className="text-[15px] font-medium text-[#ededed] mb-1.5">Movie &amp; media streaming</h3>
@@ -709,56 +712,56 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                 Keep all your movies, series, and music on your PC at home. Stream them on your phone or tablet in high definition without occupying phone storage.
               </p>
             </div>
-            <span className="text-[11px] font-medium text-[#4f8df5] bg-[#4f8df5]/10 px-2.5 py-0.5 rounded inline-block self-start">
+            <span className="text-[11px] font-medium text-[#a1a1a6] bg-[#232325] border border-white/[0.06] px-2.5 py-0.5 rounded inline-block self-start">
               Media libraries
             </span>
           </div>
 
           {/* Case 2 */}
-          <div className="bg-[#0b0e18] border border-white/5 hover:border-purple-500/30 rounded-3xl p-6 transition-all shadow-xl flex flex-col justify-between">
+          <div className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.14] rounded-2xl p-5 transition-colors flex flex-col justify-between">
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 text-xl mb-4">
-                📸
+              <div className="w-10 h-10 rounded-lg bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#ededed] mb-4">
+                <Camera className="w-5 h-5" strokeWidth={1.5} />
               </div>
-              <h3 className="text-base font-bold text-white mb-2">Creators & Photographers</h3>
-              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed mb-4">
+              <h3 className="text-[15px] font-medium text-[#ededed] mb-1.5">Creators &amp; photographers</h3>
+              <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed mb-4">
                 Instantly transfer massive RAW photo folders and 4K footage from your phone directly to your computer without compression or cloud caps.
               </p>
             </div>
-            <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider bg-purple-500/10 px-2.5 py-1 rounded-md inline-block self-start">
-              For Video Editors
+            <span className="text-[11px] font-medium text-[#a1a1a6] bg-[#232325] border border-white/[0.06] px-2.5 py-0.5 rounded inline-block self-start">
+              Video &amp; photo
             </span>
           </div>
 
           {/* Case 3 */}
-          <div className="bg-[#0b0e18] border border-white/5 hover:border-emerald-500/30 rounded-3xl p-6 transition-all shadow-xl flex flex-col justify-between">
+          <div className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.14] rounded-2xl p-5 transition-colors flex flex-col justify-between">
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl mb-4">
-                💼
+              <div className="w-10 h-10 rounded-lg bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#ededed] mb-4">
+                <Briefcase className="w-5 h-5" strokeWidth={1.5} />
               </div>
-              <h3 className="text-base font-bold text-white mb-2">Office & Remote Work</h3>
-              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed mb-4">
+              <h3 className="text-[15px] font-medium text-[#ededed] mb-1.5">Office &amp; remote work</h3>
+              <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed mb-4">
                 Forgot an important presentation, bill, or code file on your home desktop? Grab it from your phone in 5 seconds while at the office or travelling.
               </p>
             </div>
-            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-2.5 py-1 rounded-md inline-block self-start">
-              For Professionals
+            <span className="text-[11px] font-medium text-[#a1a1a6] bg-[#232325] border border-white/[0.06] px-2.5 py-0.5 rounded inline-block self-start">
+              Remote work
             </span>
           </div>
 
           {/* Case 4 */}
-          <div className="bg-[#0b0e18] border border-white/5 hover:border-yellow-500/30 rounded-3xl p-6 transition-all shadow-xl flex flex-col justify-between">
+          <div className="bg-[#19191b] border border-white/[0.08] hover:border-white/[0.14] rounded-2xl p-5 transition-colors flex flex-col justify-between">
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-400 text-xl mb-4">
-                🎮
+              <div className="w-10 h-10 rounded-lg bg-[#232325] border border-white/[0.08] flex items-center justify-center text-[#ededed] mb-4">
+                <Gamepad2 className="w-5 h-5" strokeWidth={1.5} />
               </div>
-              <h3 className="text-base font-bold text-white mb-2">Gamers & Power Users</h3>
-              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed mb-4">
+              <h3 className="text-[15px] font-medium text-[#ededed] mb-1.5">Gamers &amp; power users</h3>
+              <p className="text-[#a1a1a6] text-xs sm:text-sm leading-relaxed mb-4">
                 Adjust Discord and game volumes from your phone without alt-tabbing. Mirror your PC screen to check downloads or shut down your PC from bed.
               </p>
             </div>
-            <span className="text-[10px] font-bold text-yellow-400 uppercase tracking-wider bg-yellow-500/10 px-2.5 py-1 rounded-md inline-block self-start">
-              For Gamers
+            <span className="text-[11px] font-medium text-[#a1a1a6] bg-[#232325] border border-white/[0.06] px-2.5 py-0.5 rounded inline-block self-start">
+              Gaming &amp; desktop
             </span>
           </div>
         </div>
@@ -768,7 +771,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
           2. FEATURE GRID
          ======================================================== */}
       <ScrollReveal className="container mx-auto px-4 sm:px-6 max-w-6xl text-center">
-        <span className="text-xs font-medium text-[#4f8df5] uppercase tracking-wider block mb-2">Built for power users</span>
+        <span className="text-xs font-medium text-[#4f8df5] block mb-2">Built for power users</span>
         <h2 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] text-[#ededed] mb-3">
           Everything you need to turn your PC into a private powerhouse
         </h2>
@@ -877,7 +880,7 @@ export const PersonalCloudView: React.FC<PersonalCloudViewProps> = ({
                 </div>
 
                 {/* Simulated Video Player */}
-                <div className="bg-[#0b0f19] border border-white/10 rounded-2xl p-4 mb-4">
+                <div className="bg-[#141415] border border-white/[0.08] rounded-xl p-4 mb-4">
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-xs font-bold text-white truncate">Interstellar.2160p.HDR.mkv</span>
                     <span className="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded">HEVC 10-Bit • 72.4 GB</span>

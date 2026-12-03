@@ -21,6 +21,71 @@ interface PlanConfig {
   popular?: boolean;
 }
 
+interface PlanFeatureFlags {
+  fileAccess: boolean;
+  quickDrop: boolean;
+  screenMirror: boolean;
+  liveAudio: boolean;
+  powerControls: boolean;
+  systemMonitor: boolean;
+  publicSharing: boolean;
+  familySharing: boolean;
+}
+
+const FEATURE_CATALOG: { key: keyof PlanFeatureFlags; label: string; desc: string }[] = [
+  { key: "fileAccess", label: "File Access & Explorer", desc: "Browse drives, download, upload, search, thumbnails, recycle bin" },
+  { key: "quickDrop", label: "QuickDrop & P2P Stream", desc: "Device radar, instant file drop, text beam, live P2P streaming" },
+  { key: "screenMirror", label: "Screen Mirror & Remote Input", desc: "Live 60 FPS screen view, screenshots, mouse & keyboard control" },
+  { key: "liveAudio", label: "Live Mic & Speaker Audio", desc: "Real-time audio streaming from the host PC" },
+  { key: "powerControls", label: "Remote Power & Timers", desc: "Shutdown, restart, sleep, lock PC, monitor off & sleep timers" },
+  { key: "systemMonitor", label: "Task Manager & Volume Mixer", desc: "Live CPU/RAM stats, process killer, per-app volume & media keys" },
+  { key: "publicSharing", label: "Public Share Links", desc: "Create password-protected or one-time public download links" },
+  { key: "familySharing", label: "Multi-User Family Sharing", desc: "Create scoped family accounts with independent PINs" },
+];
+
+const DEFAULT_FEATURE_MATRIX: Record<string, PlanFeatureFlags> = {
+  trial: {
+    fileAccess: true,
+    quickDrop: true,
+    screenMirror: true,
+    liveAudio: true,
+    powerControls: true,
+    systemMonitor: true,
+    publicSharing: true,
+    familySharing: true,
+  },
+  starter: {
+    fileAccess: true,
+    quickDrop: true,
+    screenMirror: false,
+    liveAudio: false,
+    powerControls: false,
+    systemMonitor: false,
+    publicSharing: true,
+    familySharing: true,
+  },
+  pro: {
+    fileAccess: true,
+    quickDrop: true,
+    screenMirror: true,
+    liveAudio: true,
+    powerControls: true,
+    systemMonitor: true,
+    publicSharing: true,
+    familySharing: true,
+  },
+  family: {
+    fileAccess: true,
+    quickDrop: true,
+    screenMirror: true,
+    liveAudio: true,
+    powerControls: true,
+    systemMonitor: true,
+    publicSharing: true,
+    familySharing: true,
+  },
+};
+
 const DEFAULT_PRICING: Record<string, PlanConfig> = {
   starter: {
     id: "starter",
@@ -86,6 +151,8 @@ const DEFAULT_PRICING: Record<string, PlanConfig> = {
 export default function PricingTab() {
   const { alertDialog } = useAdminDialog();
   const [plans, setPlans] = useState<Record<string, PlanConfig>>(DEFAULT_PRICING);
+  const [featureMatrix, setFeatureMatrix] = useState<Record<string, PlanFeatureFlags>>(DEFAULT_FEATURE_MATRIX);
+  const [matrixPlanKey, setMatrixPlanKey] = useState<string>("starter");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activePlanKey, setActivePlanKey] = useState<string>("pro");
@@ -106,6 +173,14 @@ export default function PricingTab() {
         if (data && data.plans) {
           setPlans(data.plans);
         }
+        if (data && data.featureMatrix) {
+          setFeatureMatrix({
+            trial: { ...DEFAULT_FEATURE_MATRIX.trial, ...(data.featureMatrix.trial || {}) },
+            starter: { ...DEFAULT_FEATURE_MATRIX.starter, ...(data.featureMatrix.starter || {}) },
+            pro: { ...DEFAULT_FEATURE_MATRIX.pro, ...(data.featureMatrix.pro || {}) },
+            family: { ...DEFAULT_FEATURE_MATRIX.family, ...(data.featureMatrix.family || {}) },
+          });
+        }
       }
     } catch (err) {
       console.warn("Could not load pricing config, using defaults:", err);
@@ -121,6 +196,7 @@ export default function PricingTab() {
       const docRef = doc(firestore, "config", "personal_cloud_pricing");
       await setDoc(docRef, {
         plans,
+        featureMatrix,
         updatedAt: Timestamp.now(),
       }, { merge: true });
       setSavedSuccess(true);
@@ -441,6 +517,78 @@ export default function PricingTab() {
               </p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Live Remote Feature Matrix (Controls all Desktop Apps in Real Time) */}
+      <div className="bg-[#19191b] border border-white/[0.08] rounded-xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
+          <div>
+            <h3 className="text-[15px] font-medium text-[#ededed]">
+              Live App Feature Matrix (Remote Control)
+            </h3>
+            <p className="text-[12px] text-[#85858b] mt-0.5">
+              Enable or disable any desktop/web feature per plan. Changes sync to all active user apps in real time without rebuilding or updating the .exe.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5 bg-[#141415] p-1 rounded-lg border border-white/[0.08]">
+            {(["trial", "starter", "pro", "family"] as const).map((tierKey) => (
+              <button
+                key={tierKey}
+                type="button"
+                onClick={() => setMatrixPlanKey(tierKey)}
+                className={`px-3 py-1.5 rounded-md text-[12px] font-medium capitalize transition-colors ${
+                  matrixPlanKey === tierKey
+                    ? "bg-[#232325] text-[#ededed] border border-white/[0.08]"
+                    : "text-[#85858b] hover:text-[#ededed]"
+                }`}
+              >
+                {tierKey === "starter" ? "Starter / Standard" : tierKey === "trial" ? "30-Day Trial" : tierKey}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {FEATURE_CATALOG.map((feat) => {
+            const tierFlags = featureMatrix[matrixPlanKey] || DEFAULT_FEATURE_MATRIX[matrixPlanKey];
+            const isEnabled = Boolean(tierFlags[feat.key]);
+            return (
+              <div
+                key={feat.key}
+                className="flex items-center justify-between gap-4 p-3.5 rounded-lg bg-[#141415] border border-white/[0.06]"
+              >
+                <div className="min-w-0">
+                  <div className="text-[13px] font-medium text-[#ededed]">{feat.label}</div>
+                  <div className="text-[11px] text-[#85858b] mt-0.5">{feat.desc}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFeatureMatrix((prev) => ({
+                      ...prev,
+                      [matrixPlanKey]: {
+                        ...(prev[matrixPlanKey] || DEFAULT_FEATURE_MATRIX[matrixPlanKey]),
+                        [feat.key]: !isEnabled,
+                      },
+                    }))
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
+                    isEnabled
+                      ? "bg-[#4f8df5] border-[#4f8df5]"
+                      : "bg-[#232325] border-white/[0.12]"
+                  }`}
+                  aria-label={`Toggle ${feat.label}`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white transition-transform mt-0.5 ${
+                      isEnabled ? "translate-x-5 ml-0.5" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

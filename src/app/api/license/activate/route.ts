@@ -231,9 +231,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Machine Hardware Lock Logic
-    const maxMachines = Number(licenseData.maxMachines) || (licenseData.plan === "family" ? 5 : licenseData.plan === "starter" ? 1 : 3);
-    const boundMachines: any[] = Array.isArray(licenseData.devices || licenseData.boundMachines) 
-      ? (licenseData.devices || licenseData.boundMachines) 
+    const maxMachines = Number(licenseData.maxMachines) || (licenseData.plan === "family" ? 5 : (licenseData.plan === "starter" || licenseData.plan === "standard" || licenseData.plan === "trial") ? 1 : 3);
+    const boundMachines: any[] = Array.isArray(licenseData.devices)
+      ? licenseData.devices
+      : Array.isArray(licenseData.boundMachines)
+      ? licenseData.boundMachines
       : [];
 
     if (machineId) {

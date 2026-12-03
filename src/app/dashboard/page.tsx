@@ -22,6 +22,8 @@ import {
   CheckCircle2,
   ArrowRight,
   LogOut,
+  Monitor,
+  Trash2,
 } from "lucide-react";
 
 interface Transaction {
@@ -59,6 +61,7 @@ export default function CustomerDashboard() {
   const [cloudPricingConfig, setCloudPricingConfig] = useState<any>(null);
   const [softwareUpdate, setSoftwareUpdate] = useState<any>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [unbindingMachineId, setUnbindingMachineId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Checkout modal for upgrades
@@ -79,6 +82,45 @@ export default function CustomerDashboard() {
   const [isRatingOpen, setIsRatingOpen] = useState(false);
 
   const [toasts, setToasts] = useState<{ id: string; msg: string; type: "success" | "error" | "info" }[]>([]);
+
+  const handleUnbindDevice = async (machineId: string) => {
+    if (!currentUser || !personalCloudLicense) return;
+    const licenseId = personalCloudLicense.id || personalCloudLicense.key || personalCloudLicense.licenseKey;
+    if (!licenseId || !machineId) return;
+    if (!confirm("Unbind this PC from your license? You can immediately activate another PC in this slot.")) return;
+
+    setUnbindingMachineId(machineId);
+    try {
+      const idToken = await currentUser.getIdToken();
+      const res = await fetch("/api/license/unbind-device", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ licenseId, machineId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to unbind device.");
+      }
+      setPersonalCloudLicense((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              devices: data.devices,
+              boundMachines: data.devices,
+              activatedMachines: data.activatedMachines,
+            }
+          : prev
+      );
+      showToast("Device unbound. Slot is now free for your new PC.", "success");
+    } catch (err: any) {
+      showToast(err.message || "Could not unbind device.", "error");
+    } finally {
+      setUnbindingMachineId(null);
+    }
+  };
 
   const showToast = (msg: string, type: "success" | "error" | "info" = "info") => {
     const toastId = Math.random().toString(36).substr(2, 9);
@@ -520,6 +562,62 @@ export default function CustomerDashboard() {
                   <p className="text-[12px] text-[#85858b]">
                     Use this license key or your SoftwareHubs email and password to activate the Windows PC desktop app.
                   </p>
+                </div>
+
+                {/* Registered Devices / Self-Service Unbind */}
+                <div className="bg-[#141415] border border-white/[0.06] rounded-xl p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-medium text-[#a1a1a6] flex items-center gap-2">
+                      <Monitor className="w-3.5 h-3.5 text-[#4f8df5]" strokeWidth={1.5} />
+                      Registered PCs ({(personalCloudLicense.devices || personalCloudLicense.boundMachines || []).length} / {personalCloudLicense.maxMachines || 3})
+                    </span>
+                    <span className="text-[11px] text-[#85858b]">
+                      Reinstalling or switching PC? Unbind an old slot below.
+                    </span>
+                  </div>
+
+                  {(!personalCloudLicense.devices || personalCloudLicense.devices.length === 0) &&
+                  (!personalCloudLicense.boundMachines || personalCloudLicense.boundMachines.length === 0) ? (
+                    <div className="p-4 rounded-lg bg-[#19191b] border border-dashed border-white/[0.08] text-center text-[12px] text-[#85858b]">
+                      No PCs currently bound. Sign in inside the Personal Cloud Pro desktop app to activate this slot.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {(personalCloudLicense.devices || personalCloudLicense.boundMachines || []).map((d: any, idx: number) => {
+                        const mId = d.machineId || d.machineGuid || d.id || "";
+                        return (
+                          <div
+                            key={mId || idx}
+                            className="p-3 rounded-lg bg-[#19191b] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-medium text-[#ededed] flex items-center gap-2">
+                                <Monitor className="w-3.5 h-3.5 text-[#4f8df5] shrink-0" strokeWidth={1.5} />
+                                <span className="truncate">{d.machineName || d.name || `Windows PC #${idx + 1}`}</span>
+                              </div>
+                              <div className="text-[11px] font-mono text-[#85858b] mt-0.5 truncate">
+                                ID: {mId || "N/A"} {d.osVersion ? `• ${d.osVersion}` : ""}
+                              </div>
+                              {d.activatedAt && (
+                                <div className="text-[11px] text-[#85858b] mt-0.5 tabular-nums">
+                                  Activated: {new Date(d.activatedAt).toLocaleString()}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              disabled={unbindingMachineId === mId}
+                              onClick={() => handleUnbindDevice(mId)}
+                              className="px-3 py-1.5 rounded-lg bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] border border-[#e5484d]/25 text-[12px] font-medium transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              <span>{unbindingMachineId === mId ? "Unbinding..." : "Unbind Device"}</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Software Version & Actions */}
