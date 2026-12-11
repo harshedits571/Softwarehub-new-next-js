@@ -93,7 +93,54 @@ export default function Dashboard() {
   const pricing = useCurrency();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTabState] = useState("home");
+
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    if (typeof window !== "undefined") {
+      const targetUrl = tab === "home" ? window.location.pathname : `#${tab}`;
+      if (tab === "home") {
+        if (window.location.hash) {
+          window.history.pushState(null, "", window.location.pathname + window.location.search);
+        }
+      } else if (window.location.hash !== targetUrl) {
+        window.history.pushState(null, "", targetUrl);
+      }
+    }
+  };
+
+  // Sync activeTab with URL hash on initial load and browser Back/Forward navigation
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      const validTabs = new Set([
+        "home",
+        "personal-cloud",
+        "software",
+        "plugins",
+        "scripts",
+        "assets",
+        "courses",
+        "utilities",
+        "community",
+        "favorites",
+        "request-resource",
+      ]);
+      if (hash && validTabs.has(hash)) {
+        setActiveTabState(hash);
+      } else if (!hash) {
+        setActiveTabState("home");
+      }
+    };
+
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener("popstate", syncFromHash);
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("popstate", syncFromHash);
+    };
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [topSearchFocused, setTopSearchFocused] = useState(false);
   const [allCatalogLoaded, setAllCatalogLoaded] = useState(false);

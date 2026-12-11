@@ -568,9 +568,14 @@ export default function LicensingTab({ licenses, onRefresh }: LicensingTabProps)
     try {
       // 1. Call server-side cleanup endpoint
       try {
+        const { auth } = await import("@/utils/firebase");
+        const token = await auth.currentUser?.getIdToken().catch(() => null);
         await fetch("/api/license/delete", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({
             licenseId: license.id,
             licenseKey: license.key,

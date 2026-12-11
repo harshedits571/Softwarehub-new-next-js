@@ -5,8 +5,8 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_live_SeElRgESDAvD5D";
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || "kAkQYdYDxrZZGifmZWfqdLeh";
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret) {
       return NextResponse.json(
@@ -31,8 +31,10 @@ export async function POST(req: NextRequest) {
       customerName,
       // Creator payout details
       creatorLinkedAccountId,
-      platformCommissionPercent = 10,
     } = body;
+
+    // Enforce server-side platform commission (never trust client commission override)
+    const platformCommissionPercent = 10;
 
     if (!amount || amount <= 0) {
       return NextResponse.json(

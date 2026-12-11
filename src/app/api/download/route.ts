@@ -58,8 +58,36 @@ export async function POST(req: NextRequest) {
     if (!productDoc.exists) {
       return NextResponse.json({ error: "Resource not found" }, { status: 404 });
     }
-    
+
     const productData = productDoc.data();
+    const userData = userDoc.exists ? userDoc.data() : {};
+    const isAdminOrCreator =
+      userData?.role === "admin" ||
+      userData?.role === "sub-admin" ||
+      productData?.ownerUid === uid;
+    const hasPro =
+      Boolean(userData?.isPaid) || Boolean(userData?.purchased?.["PRO_BUNDLE"]);
+    const hasPurchasedItem = Boolean(userData?.purchased?.[itemId]);
+    const itemPrice = Number(productData?.price || 0);
+    const itemPriceUSD = Number(productData?.priceUSD || 0);
+
+    // Enforce entitlement for paid or Pro-only resources
+    if (!isAdminOrCreator) {
+      if (itemPrice > 0 || itemPriceUSD > 0) {
+        if (!hasPurchasedItem && !hasPro) {
+          return NextResponse.json(
+            { error: "Purchase required to download this item." },
+            { status: 403 }
+          );
+        }
+      } else if (productData?.isPro && !hasPro && !hasPurchasedItem) {
+        return NextResponse.json(
+          { error: "Pro membership required to download this item." },
+          { status: 403 }
+        );
+      }
+    }
+
     let rawLink = "#";
     
     if (versionName && productData?.versions) {

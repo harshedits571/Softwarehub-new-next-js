@@ -29,7 +29,7 @@ export default function CreatorDashboardCoordinator() {
     if (loading) return;
 
     if (!currentUser) {
-      router.push("/auth");
+      router.push("/auth?redirect=/creator");
       return;
     }
 

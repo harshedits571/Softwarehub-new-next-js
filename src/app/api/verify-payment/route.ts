@@ -30,7 +30,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify the payment signature using HMAC SHA256
-    const secret = process.env.RAZORPAY_KEY_SECRET || "kAkQYdYDxrZZGifmZWfqdLeh";
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+    if (!secret) {
+      return NextResponse.json(
+        { error: "Razorpay secret is not configured on the server." },
+        { status: 500 }
+      );
+    }
     const generatedSignature = crypto
       .createHmac("sha256", secret)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)

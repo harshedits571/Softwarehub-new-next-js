@@ -1,0 +1,21 @@
+# HarshEdits (SoftwareHubs.in)
+
+> Curated creative tools, Adobe Premiere Pro & After Effects plugins, scripts, editing assets, courses, and Personal Cloud Pro for video editors and motion designers.
+
+## Primary Pages
+- [Home Catalog](https://softwarehubs.in/): Browse Software, Plugins, Scripts, Assets, Courses, Utilities, and Creator Marketplace listings.
+- [Personal Cloud Pro](https://softwarehubs.in/personal-cloud): Turn your Windows PC into a private P2P media & file server with 4K hardware transcoding, remote desktop mirror, and CoreAudio mixer.
+- [Creators Marketplace](https://softwarehubs.in/creators): Independent creators selling tested presets, plugins, and project files.
+- [About HarshEdits](https://softwarehubs.in/about): Platform overview and resource curation standards.
+- [Help & FAQ](https://softwarehubs.in/faq): Answers about downloads, Pro Access, and supported payment methods.
+- [Contact Support](https://softwarehubs.in/contact): Reach the support team at harshedits57@gmail.com.
+- [Privacy Policy](https://softwarehubs.in/privacy): Privacy and data handling policy.
+- [Terms of Service](https://softwarehubs.in/terms): Licensing and platform terms.
+
+## Catalog Categories
+- Software: Creative suites and workflow applications
+- Plugins: After Effects & Premiere Pro plugins and extensions
+- Scripts: Workflow automation scripts and panels
+- Assets: Overlays, LUTs, transitions, and sound packs
+- Courses: Video editing and motion design training
+- Utilities: Productivity and system helper tools

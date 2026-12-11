@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { adminFirestore } from "@/utils/firebase-admin";
 import { firestore as clientDb } from "@/utils/firebase";
 import { collection, query, where, getDocs, doc, updateDoc } from "firebase/firestore";
+import { requireAdmin } from "@/utils/serverAuth";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,6 +16,14 @@ export async function OPTIONS() {
 
 export async function POST(req: Request) {
   try {
+    const adminUser = await requireAdmin(req);
+    if (!adminUser) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: Admin access required." },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+
     const body = await req.json();
     const daysToAdd = Number(body.daysToAdd) || 30;
     const applyTo = body.applyTo || "all_trials"; // "all_trials" | "active_only" | "expired_only"

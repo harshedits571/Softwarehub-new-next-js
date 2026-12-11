@@ -91,9 +91,13 @@ export default function CreatorProfile({ currentUser, userProfile, onRefresh }: 
       // If bank details are filled but no Razorpay linked account exists yet, create one
       if (accountNumber && ifscCode && accountHolderName && !razorpayAccountId) {
         try {
+          const token = await currentUser?.getIdToken?.().catch(() => null);
           const res = await fetch("/api/create-linked-account", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
             body: JSON.stringify({
               email: currentUser.email || supportEmail,
               phone: currentUser.phoneNumber || "",

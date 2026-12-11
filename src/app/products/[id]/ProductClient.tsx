@@ -384,9 +384,34 @@ export default function ProductDetailsClient({
     creator_product: "Community Creations",
   };
 
+  const categoryToTabMap: Record<string, string> = {
+    adobeSoftware: "software",
+    plugins: "plugins",
+    scripts: "scripts",
+    assets: "assets",
+    courses: "courses",
+    utilities: "utilities",
+    creator_product: "community",
+  };
+
   const displayCategory = product.Category
     ? categoryMap[product.Category] || product.Category
     : "Resource";
+  const categoryTab = product.Category ? categoryToTabMap[product.Category] || "" : "";
+  const categoryHref = categoryTab ? `/#${categoryTab}` : "/";
+
+  const handleBackToCatalog = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      try {
+        const ref = document.referrer ? new URL(document.referrer) : null;
+        if (ref && ref.origin === window.location.origin) {
+          router.back();
+          return;
+        }
+      } catch {}
+    }
+    router.push(categoryHref);
+  };
 
   const priceVal = parseFloat(product.price as any) || 0;
   const priceUSDVal = parseFloat(product.priceUSD as any) || 0;
@@ -659,13 +684,14 @@ export default function ProductDetailsClient({
             </nav>
           </div>
 
-          <Link
-            href="/"
-            className="h-8 px-3 rounded-lg bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          <button
+            type="button"
+            onClick={handleBackToCatalog}
+            className="h-8 px-3 rounded-lg bg-[#232325] hover:bg-[#2c2c30] border border-white/[0.08] text-[#ededed] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Back to catalog</span>
-          </Link>
+            <span>Back to {displayCategory}</span>
+          </button>
         </div>
       </header>
 
@@ -683,7 +709,9 @@ export default function ProductDetailsClient({
             Catalog
           </Link>
           <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-          <span className="text-[#a1a1a6] truncate">{displayCategory}</span>
+          <Link href={categoryHref} className="text-[#a1a1a6] hover:text-[#ededed] transition-colors truncate">
+            {displayCategory}
+          </Link>
           <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
           <span className="text-[#ededed] truncate font-medium">
             {product.Title}

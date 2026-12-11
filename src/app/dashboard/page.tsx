@@ -49,7 +49,7 @@ interface PurchasedItem {
 }
 
 export default function CustomerDashboard() {
-  const { currentUser, userProfile, logout } = useAuth();
+  const { currentUser, userProfile, loading: authLoading, logout } = useAuth();
   const pricing = useCurrency();
   const router = useRouter();
 
@@ -82,12 +82,20 @@ export default function CustomerDashboard() {
   const [isRatingOpen, setIsRatingOpen] = useState(false);
 
   const [toasts, setToasts] = useState<{ id: string; msg: string; type: "success" | "error" | "info" }[]>([]);
+  const [pendingUnbindMachineId, setPendingUnbindMachineId] = useState<string | null>(null);
 
-  const handleUnbindDevice = async (machineId: string) => {
+  const handleUnbindDevice = (machineId: string) => {
     if (!currentUser || !personalCloudLicense) return;
     const licenseId = personalCloudLicense.id || personalCloudLicense.key || personalCloudLicense.licenseKey;
     if (!licenseId || !machineId) return;
-    if (!confirm("Unbind this PC from your license? You can immediately activate another PC in this slot.")) return;
+    setPendingUnbindMachineId(machineId);
+  };
+
+  const confirmUnbindDevice = async () => {
+    const machineId = pendingUnbindMachineId;
+    if (!currentUser || !personalCloudLicense || !machineId) return;
+    const licenseId = personalCloudLicense.id || personalCloudLicense.key || personalCloudLicense.licenseKey;
+    if (!licenseId) return;
 
     setUnbindingMachineId(machineId);
     try {
@@ -115,6 +123,7 @@ export default function CustomerDashboard() {
           : prev
       );
       showToast("Device unbound. Slot is now free for your new PC.", "success");
+      setPendingUnbindMachineId(null);
     } catch (err: any) {
       showToast(err.message || "Could not unbind device.", "error");
     } finally {
@@ -131,8 +140,10 @@ export default function CustomerDashboard() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+
     if (!currentUser) {
-      router.push("/auth");
+      router.push("/auth?redirect=/dashboard");
       return;
     }
 
@@ -239,7 +250,7 @@ export default function CustomerDashboard() {
       unsubLic();
       unsubCloudPricing();
     };
-  }, [currentUser, userProfile]);
+  }, [authLoading, currentUser, userProfile, router]);
 
   const rawProPlan = cloudPricingConfig?.pro;
   const dynamicProPrice = pricing.currency === "INR"
@@ -279,7 +290,7 @@ export default function CustomerDashboard() {
     showToast("Opening download package...", "success");
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-[#141415] flex flex-col items-center justify-center text-[#ededed]">
         <div className="w-7 h-7 border-2 border-white/[0.1] border-t-[#4f8df5] rounded-full animate-spin mb-3" />
@@ -894,6 +905,44 @@ export default function CustomerDashboard() {
             showToast(msg, type === "error" ? "error" : "info");
           }}
         />
+      )}
+      {/* Unbind Device Confirmation Modal */}
+      {pendingUnbindMachineId && (
+        <div
+          onClick={() => !unbindingMachineId && setPendingUnbindMachineId(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#19191b] border border-white/[0.1] rounded-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.65)] text-[#ededed]"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] flex items-center justify-center mb-4">
+              <Monitor className="w-5 h-5" strokeWidth={1.5} />
+            </div>
+            <h4 className="text-base font-medium text-[#ededed] mb-1.5">Unbind PC device</h4>
+            <p className="text-xs text-[#a1a1a6] leading-relaxed mb-5">
+              Unbind this PC from your Personal Cloud license? You can immediately activate another PC in this slot.
+            </p>
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={Boolean(unbindingMachineId)}
+                onClick={() => setPendingUnbindMachineId(null)}
+                className="h-9 px-4 rounded-lg bg-[#232325] hover:bg-white/[0.1] text-[#ededed] text-xs font-medium border border-white/[0.08] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(unbindingMachineId)}
+                onClick={confirmUnbindDevice}
+                className="h-9 px-4 rounded-lg bg-[#e5484d] hover:bg-[#d63e43] text-white text-xs font-medium transition-colors disabled:opacity-50"
+              >
+                {unbindingMachineId ? "Unbinding..." : "Unbind device"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

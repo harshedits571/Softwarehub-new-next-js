@@ -16,26 +16,85 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://softwarehubs.in"),
-  title: "SoftwareHubs.in - Premium Creative Assets & Software",
-  description: "Download premium pre-configured Adobe tools, plugins, VFX packs, and creative assets to build your next big project on SoftwareHubs.in.",
-  keywords: ["SoftwareHubs", "SoftwareHubs.in", "Creative Assets", "Adobe Plugins", "VFX Packs", "Premium Software", "Video Editing Assets", "Creators Resources", "Harsh Edits"],
+  title: {
+    default: "HarshEdits (SoftwareHubs.in) — Creative Assets, Plugins & Software",
+    template: "%s | HarshEdits",
+  },
+  description:
+    "Download tested creative assets, Adobe Premiere Pro & After Effects plugins, scripts, LUTs, courses, and Personal Cloud Pro on SoftwareHubs.in.",
+  keywords: [
+    "SoftwareHubs",
+    "SoftwareHubs.in",
+    "HarshEdits",
+    "Creative Assets",
+    "Adobe Plugins",
+    "After Effects Plugins",
+    "Premiere Pro Scripts",
+    "Video Editing Assets",
+    "Personal Cloud Pro",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
-    title: "SoftwareHubs.in - Premium Creative Assets & Software",
-    description: "Download premium pre-configured Adobe tools, plugins, VFX packs, and creative assets on SoftwareHubs.in.",
+    title: "HarshEdits (SoftwareHubs.in) — Creative Assets & Software",
+    description:
+      "Tested creative assets, Adobe plugins, scripts, and Personal Cloud Pro for video editors and motion designers.",
     url: "https://softwarehubs.in",
     type: "website",
-    siteName: "SoftwareHubs.in Store",
+    siteName: "HarshEdits — SoftwareHubs.in",
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SoftwareHubs.in - Premium Creative Assets",
-    description: "Download premium creative assets to build your next big project on SoftwareHubs.in.",
+    title: "HarshEdits (SoftwareHubs.in) — Creative Assets & Software",
+    description:
+      "Tested creative assets, Adobe plugins, scripts, and Personal Cloud Pro on SoftwareHubs.in.",
   },
 };
 
 import GlobalScrollReveal from "../components/GlobalScrollReveal";
 import VisitorTracker from "../components/VisitorTracker";
 import { FreeGiftClaimModal } from "../components/FreeGiftClaimModal";
+
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "G-MBRHPTW8SH";
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://softwarehubs.in/#organization",
+      name: "HarshEdits",
+      url: "https://softwarehubs.in",
+      email: "harshedits57@gmail.com",
+      sameAs: ["https://discord.gg/harshedits"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://softwarehubs.in/#website",
+      url: "https://softwarehubs.in",
+      name: "HarshEdits — SoftwareHubs.in",
+      publisher: { "@id": "https://softwarehubs.in/#organization" },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: "https://softwarehubs.in/?q={search_term_string}",
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
+};
 
 export default function RootLayout({
   children,
@@ -45,11 +104,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        <link
-          rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-          crossOrigin="anonymous"
-          referrerPolicy="no-referrer"
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <script
           dangerouslySetInnerHTML={{
@@ -80,6 +137,22 @@ export default function RootLayout({
         </AuthProvider>
         <GlobalScrollReveal />
         <VisitorTracker />
+        {GA_MEASUREMENT_ID && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${GA_MEASUREMENT_ID}', { anonymize_ip: true });
+              `}
+            </Script>
+          </>
+        )}
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="afterInteractive"

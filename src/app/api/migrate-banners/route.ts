@@ -2,9 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase, ref, get } from "firebase/database";
 import { collection, setDoc, doc } from "firebase/firestore";
 import { app, firestore } from "../../../utils/firebase";
+import { requireAdmin } from "@/utils/serverAuth";
 
 export async function GET(req: NextRequest) {
   try {
+    const adminUser = await requireAdmin(req);
+    if (!adminUser) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
     const rtdb = getDatabase(app);
     const bannersSnap = await get(ref(rtdb, "banners"));
     

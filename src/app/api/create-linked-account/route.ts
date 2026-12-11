@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
+import { requireCreatorOrAdmin } from "@/utils/serverAuth";
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY;
+    const caller = await requireCreatorOrAdmin(req);
+    if (!caller) {
+      return NextResponse.json(
+        { error: "Unauthorized: Approved creator or admin session required." },
+        { status: 401 }
+      );
+    }
+
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret) {
