@@ -5,6 +5,16 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+function readStringArray(field: any): string[] {
+  const values = field?.arrayValue?.values;
+  if (!Array.isArray(values)) return [];
+  return values.map((v: any) => v?.stringValue).filter(Boolean);
+}
+
+function readNum(field: any): number {
+  return Number(field?.integerValue ?? field?.doubleValue ?? 0);
+}
+
 async function fetchPublicProduct(id: string) {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "softwarehub-d8309";
   try {
@@ -14,19 +24,64 @@ async function fetchPublicProduct(id: string) {
     );
     if (!res.ok) return null;
     const data = await res.json();
-    const status = data.fields?.status?.stringValue;
+    const f = data.fields;
+    if (!f) return null;
+
+    const status = f.status?.stringValue;
     if (status && status !== "approved") return null;
 
+    const versionsRaw = f.Versions?.arrayValue?.values;
+    const versions = Array.isArray(versionsRaw)
+      ? versionsRaw
+          .map((item: any) => {
+            const vf = item?.mapValue?.fields;
+            if (!vf) return null;
+            return {
+              Name: String(vf.Name?.stringValue || "Release"),
+              Link: "",
+              Description: String(vf.Description?.stringValue || ""),
+              price: readNum(vf.price),
+              priceUSD: readNum(vf.priceUSD),
+            };
+          })
+          .filter((v): v is NonNullable<typeof v> => v !== null)
+      : [];
+
+    const featuresRaw = f.features?.arrayValue?.values;
+    const features = Array.isArray(featuresRaw)
+      ? featuresRaw
+          .map((item: any) => {
+            const ff = item?.mapValue?.fields;
+            if (!ff) return null;
+            return {
+              title: String(ff.title?.stringValue || ""),
+              description: String(ff.description?.stringValue || ""),
+              imageUrl: String(ff.imageUrl?.stringValue || ""),
+            };
+          })
+          .filter((feat): feat is NonNullable<typeof feat> => feat !== null)
+      : [];
+
     return {
-      title: data.fields?.Title?.stringValue || "Creator Resource",
-      description:
-        data.fields?.Description?.stringValue ||
+      id,
+      Title: f.Title?.stringValue || "Creator Resource",
+      Description:
+        f.Description?.stringValue ||
         "Tested creative tool and workflow asset on HarshEdits.",
-      imageUrl: data.fields?.ImageURL?.stringValue || "",
-      category: data.fields?.Category?.stringValue || "Creative Software",
-      price: Number(
-        data.fields?.price?.integerValue ?? data.fields?.price?.doubleValue ?? 0
-      ),
+      DownloadDescription: f.DownloadDescription?.stringValue || "",
+      ImageURL: f.ImageURL?.stringValue || "",
+      Category: f.Category?.stringValue || "Creative Software",
+      isPro: Boolean(f.isPro?.booleanValue),
+      price: readNum(f.price),
+      priceUSD: readNum(f.priceUSD),
+      compatibleWith: readStringArray(f.compatibleWith),
+      presetList: readStringArray(f.presetList),
+      extraImages: readStringArray(f.extraImages),
+      Versions: versions,
+      features,
+      ownerUid: f.ownerUid?.stringValue || "",
+      vendorId: f.vendorId?.stringValue || "",
+      isFlatCreatorProduct: Boolean(f.isFlatCreatorProduct?.booleanValue),
     };
   } catch {
     return null;
@@ -49,23 +104,23 @@ export async function generateMetadata(
   }
 
   return {
-    title: product.title,
-    description: product.description.slice(0, 160),
+    title: product.Title,
+    description: product.Description.slice(0, 160),
     alternates: {
       canonical: `/products/${id}`,
     },
     openGraph: {
-      title: `${product.title} | HarshEdits`,
-      description: product.description.slice(0, 160),
+      title: `${product.Title} | HarshEdits`,
+      description: product.Description.slice(0, 160),
       url: `https://softwarehubs.in/products/${id}`,
-      images: product.imageUrl ? [product.imageUrl] : [],
+      images: product.ImageURL ? [product.ImageURL] : [],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${product.title} | HarshEdits`,
-      description: product.description.slice(0, 160),
-      images: product.imageUrl ? [product.imageUrl] : [],
+      title: `${product.Title} | HarshEdits`,
+      description: product.Description.slice(0, 160),
+      images: product.ImageURL ? [product.ImageURL] : [],
     },
   };
 }
@@ -78,12 +133,12 @@ export default async function ProductPage({ params }: PageProps) {
     ? {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        name: product.title,
-        description: product.description,
-        applicationCategory: product.category,
+        name: product.Title,
+        description: product.Description,
+        applicationCategory: product.Category,
         operatingSystem: "Windows, macOS",
         url: `https://softwarehubs.in/products/${id}`,
-        ...(product.imageUrl ? { image: product.imageUrl } : {}),
+        ...(product.ImageURL ? { image: product.ImageURL } : {}),
         offers: {
           "@type": "Offer",
           price: product.price || 0,
@@ -101,7 +156,7 @@ export default async function ProductPage({ params }: PageProps) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
         />
       )}
-      <ProductDetailsClient params={params} />
+      <ProductDetailsClient params={params} initialProduct={product} />
     </>
   );
 }

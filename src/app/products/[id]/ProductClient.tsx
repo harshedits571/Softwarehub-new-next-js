@@ -153,8 +153,10 @@ function getCompactVersionLabel(name: string, productTitle: string): string {
 
 export default function ProductDetailsClient({
   params,
+  initialProduct = null,
 }: {
   params: Promise<{ id: string }>;
+  initialProduct?: ResourceItem | null;
 }) {
   const resolvedParams = use(params);
   const id = resolvedParams.id;
@@ -163,12 +165,18 @@ export default function ProductDetailsClient({
   const { currentUser, userProfile } = useAuth();
   const pricing = useCurrency();
 
-  const [product, setProduct] = useState<ResourceItem | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [product, setProduct] = useState<ResourceItem | null>(initialProduct);
+  const [loading, setLoading] = useState(!initialProduct);
 
   // Image Slideshow
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<string[]>(() =>
+    initialProduct
+      ? [initialProduct.ImageURL, ...(initialProduct.extraImages || [])].filter(
+          (u): u is string => Boolean(u)
+        )
+      : []
+  );
   const [imgError, setImgError] = useState(false);
   const [isSquareMedia, setIsSquareMedia] = useState(false);
 
