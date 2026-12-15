@@ -41,6 +41,7 @@ interface Transaction {
 interface UserProfile {
   uid: string;
   userName?: string;
+  username?: string;
   name?: string;
   email?: string;
   createdAt?: number;
@@ -187,6 +188,7 @@ export default function RevenueUsers() {
         userList.push({
           uid: docSnap.id,
           userName: name || "Anonymous",
+          username: val.username || "",
           name: name || "Anonymous",
           email: email || "",
           createdAt: created,
@@ -467,10 +469,11 @@ export default function RevenueUsers() {
     .filter((u) => {
       // 2. Search query
       if (!searchTerm) return true;
-      const q = searchTerm.toLowerCase();
+      const q = searchTerm.toLowerCase().replace(/^@/, "");
       const name = (u.userName || u.name || "").toLowerCase();
+      const handle = (u.username || "").toLowerCase();
       const email = (u.email || "").toLowerCase();
-      return name.includes(q) || email.includes(q);
+      return name.includes(q) || handle.includes(q) || email.includes(q);
     })
     .sort((a, b) => {
       // 3. Sort
@@ -677,8 +680,18 @@ export default function RevenueUsers() {
                           {(user.userName || user.name || user.email || "?")[0].toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-medium text-[#ededed] group-hover:text-[#4f8df5] transition-colors truncate">
-                            {user.userName || user.name || "Anonymous"}
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-medium text-[#ededed] group-hover:text-[#4f8df5] transition-colors truncate">
+                              {user.userName || user.name || "Anonymous"}
+                            </span>
+                            {user.username && (
+                              <span
+                                title={`Username created: @${user.username}`}
+                                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#4f8df5]/12 border border-[#4f8df5]/25 text-[#4f8df5] text-[10px] font-mono leading-none shrink-0"
+                              >
+                                @
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] text-[#85858b] mt-0.5 truncate">{user.email}</div>
                         </div>
@@ -973,7 +986,16 @@ export default function RevenueUsers() {
                           : "Free Guest"}
                       </span>
                     </div>
-                    <span className="text-[#85858b] text-[11px] sm:text-[12px] truncate block mt-0.5">{selectedUser.email}</span>
+                    <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                      {selectedUser.username && (
+                        <span className="text-[11px] sm:text-[12px] font-mono text-[#4f8df5]">
+                          @{selectedUser.username}
+                        </span>
+                      )}
+                      <span className="text-[#85858b] text-[11px] sm:text-[12px] truncate">
+                        {selectedUser.email}
+                      </span>
+                    </div>
                   </div>
                 </div>
 

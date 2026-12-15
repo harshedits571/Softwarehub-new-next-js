@@ -108,27 +108,6 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              // Silence browser extension hydration error overlays in local dev
-              if (typeof window !== 'undefined') {
-                const _err = console.error;
-                console.error = (...args) => {
-                  if (
-                    typeof args[0] === 'string' &&
-                    (args[0].includes('bis_skin_checked') ||
-                      args[0].includes('ff-content.js') ||
-                      args[0].includes('cldmemdnllnccfahbcnjijheaolemfk'))
-                  ) {
-                    return;
-                  }
-                  _err(...args);
-                };
-              }
-            `,
-          }}
-        />
       </head>
       <body suppressHydrationWarning className="font-sans min-h-full flex flex-col bg-[#141415] text-[#ededed] antialiased selection:bg-[#4f8df5]/25 selection:text-[#ededed]">
         <AuthProvider>
@@ -137,6 +116,24 @@ export default function RootLayout({
         </AuthProvider>
         <GlobalScrollReveal />
         <VisitorTracker />
+        <Script id="ext-console-filter" strategy="afterInteractive">
+          {`
+            if (typeof window !== 'undefined') {
+              const _err = console.error;
+              console.error = (...args) => {
+                if (
+                  typeof args[0] === 'string' &&
+                  (args[0].includes('bis_skin_checked') ||
+                    args[0].includes('ff-content.js') ||
+                    args[0].includes('cldmemdnllnccfahbcnjijheaolemfk'))
+                ) {
+                  return;
+                }
+                _err(...args);
+              };
+            }
+          `}
+        </Script>
         {GA_MEASUREMENT_ID && (
           <>
             <Script
