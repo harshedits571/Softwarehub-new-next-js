@@ -138,6 +138,9 @@ export default function RevenueUsers() {
       const txList: Transaction[] = [];
       snap.forEach((docSnap) => {
         const val = docSnap.data();
+        const amount = Number(val.amount) || 0;
+        const pid = String(val.paymentId || "");
+        if (amount <= 0 || pid.startsWith("FREE_")) return;
         let ts = val.timestamp;
         if (ts && typeof ts.toMillis === "function") ts = ts.toMillis();
         else if (ts && typeof ts === "object" && ts.seconds) ts = ts.seconds * 1000;

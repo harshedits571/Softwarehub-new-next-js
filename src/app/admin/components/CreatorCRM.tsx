@@ -42,7 +42,14 @@ export default function CreatorCRM() {
     // 3. Listen to all transactions
     const unsubTransactions = onSnapshot(collection(firestore, "transactions"), (snap) => {
       const tList: any[] = [];
-      snap.forEach(d => tList.push({ id: d.id, ...d.data() }));
+      snap.forEach((d) => {
+        const data = d.data();
+        const amt = Number(data.amount) || 0;
+        const pid = String(data.paymentId || "");
+        if (amt > 0 && !pid.startsWith("FREE_")) {
+          tList.push({ id: d.id, ...data });
+        }
+      });
       setAllTransactions(tList);
       setLoading(false);
     }, (err) => {

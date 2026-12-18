@@ -1,9 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import dns from "dns/promises";
 import nodemailer from "nodemailer";
 import { checkSendOtpLimit } from "@/lib/otpGuard";
 
 export const dynamic = "force-dynamic";
+
+const BLOCKED_EMAIL_DOMAINS = new Set([
+  "localhost",
+  "localhost.com",
+  "localhost.localdomain",
+  "example.com",
+  "example.org",
+  "example.net",
+  "test.com",
+  "invalid",
+  "mailinator.com",
+  "yopmail.com",
+  "tempmail.com",
+  "temp-mail.org",
+  "10minutemail.com",
+  "guerrillamail.com",
+  "sharklasers.com",
+  "trashmail.com",
+  "dispostable.com",
+  "getnada.com",
+  "throwawaymail.com",
+]);
+
+async function hasValidMailServer(email: string): Promise<boolean> {
+  const domain = email.split("@")[1]?.toLowerCase() || "";
+  if (!domain || !domain.includes(".") || BLOCKED_EMAIL_DOMAINS.has(domain)) {
+    return false;
+  }
+  try {
+    const mx = await dns.resolveMx(domain);
+    return Array.isArray(mx) && mx.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 function getOtpSecret(): string | null {
   return process.env.OTP_SECRET || process.env.RAZORPAY_KEY_SECRET || null;
@@ -21,6 +57,17 @@ export async function POST(req: NextRequest) {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
         { success: false, error: "Please enter a valid email address." },
+        { status: 400 }
+      );
+    }
+
+    const domainValid = await hasValidMailServer(email);
+    if (!domainValid) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Please use a real personal email address (fake or temporary domains are not allowed).",
+        },
         { status: 400 }
       );
     }

@@ -37,6 +37,9 @@ export default function CreatorPayouts({ currentUser }: CreatorPayoutsProps) {
       const list: Transaction[] = [];
       snap.forEach((docSnap) => {
         const val = docSnap.data();
+        const amt = Number(val.amount) || 0;
+        const pid = String(val.paymentId || "");
+        if (amt <= 0 || pid.startsWith("FREE_")) return;
         let ts = val.timestamp;
         if (ts && typeof ts.toMillis === "function") ts = ts.toMillis();
         else if (ts && typeof ts === "object" && ts.seconds) ts = ts.seconds * 1000;

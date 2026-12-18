@@ -165,7 +165,11 @@ export default function CustomerDashboard() {
       const list: Transaction[] = [];
       snap.forEach((docSnap) => {
         const { id: _id, ...rest } = docSnap.data() as Transaction;
-        list.push({ ...rest, id: docSnap.id });
+        const amt = Number(rest.amount) || 0;
+        const pid = String(rest.paymentId || "");
+        if (amt > 0 && !pid.startsWith("FREE_")) {
+          list.push({ ...rest, id: docSnap.id });
+        }
       });
       // Sort orders by timestamp descending
       list.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));

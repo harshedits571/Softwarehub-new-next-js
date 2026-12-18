@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { collection, getDocs, query, orderBy } from "firebase/firestore";
+import { collection, getDocs, query, orderBy, writeBatch } from "firebase/firestore";
 import { firestore } from "../../../utils/firebase";
 import { User } from "firebase/auth";
 
@@ -27,6 +27,48 @@ export default function VendorAnalytics({
 }: VendorAnalyticsProps) {
   const [transactions, setTransactions] = useState<TransactionData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cleaning, setCleaning] = useState(false);
+  const [cleanupMessage, setCleanupMessage] = useState<string | null>(null);
+
+  const handleCleanupFreeTransactions = async () => {
+    if (isSubAdmin || cleaning) return;
+    setCleaning(true);
+    setCleanupMessage(null);
+    try {
+      const snap = await getDocs(collection(firestore, "transactions"));
+      const freeRefs = snap.docs
+        .filter((d) => (Number(d.data().amount) || 0) <= 0)
+        .map((d) => d.ref);
+      const paidCount = snap.size - freeRefs.length;
+
+      if (freeRefs.length === 0) {
+        setCleanupMessage("Firebase is already clean — 0 free (₹0) records found.");
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `Found ${freeRefs.length} free (₹0) records in Firebase.\n` +
+          `All ${paidCount} paid transactions will remain untouched.\n\n` +
+          `Delete these ${freeRefs.length} free records permanently?`
+      );
+      if (!confirmed) return;
+
+      for (let i = 0; i < freeRefs.length; i += 400) {
+        const batch = writeBatch(firestore);
+        freeRefs.slice(i, i + 400).forEach((ref) => batch.delete(ref));
+        await batch.commit();
+      }
+
+      setCleanupMessage(
+        `Deleted ${freeRefs.length} free (₹0) records from Firebase. All ${paidCount} paid transactions were left untouched.`
+      );
+    } catch (err: any) {
+      console.error("Cleanup error:", err);
+      setCleanupMessage(err?.message || "Failed to delete free records.");
+    } finally {
+      setCleaning(false);
+    }
+  };
 
   useEffect(() => {
     const fetchSales = async () => {
@@ -41,6 +83,11 @@ export default function VendorAnalytics({
 
         txSnap.forEach((docSnap) => {
           const tx = docSnap.data();
+          const amount = parseFloat(tx.amount as string) || 0;
+          const pid = String(tx.paymentId || "");
+          if (amount <= 0 || pid.startsWith("FREE_")) {
+            return;
+          }
           const vendorId = tx.vendorId || tx.ownerUid || tx.creatorUid || tx.uid;
 
           if (isSubAdmin && currentUser && vendorId !== currentUser.uid) {
@@ -98,7 +145,17 @@ export default function VendorAnalytics({
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {!isSubAdmin && (
+            <button
+              type="button"
+              disabled={cleaning}
+              onClick={handleCleanupFreeTransactions}
+              className="px-3.5 py-2.5 rounded-xl bg-[#19191b] hover:bg-[#232325] border border-white/[0.08] text-xs font-medium text-[#e5a93c] transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {cleaning ? "Cleaning Firebase..." : "Delete old ₹0 records"}
+            </button>
+          )}
           <div className="bg-[#19191b] border border-white/[0.08] px-4 py-2.5 rounded-xl">
             <div className="text-xs text-[#85858b] mb-0.5">Total sales</div>
             <div className="text-xl font-medium text-[#ededed] tabular-nums">
@@ -113,6 +170,12 @@ export default function VendorAnalytics({
           </div>
         </div>
       </div>
+
+      {cleanupMessage && (
+        <div className="px-4 py-2.5 rounded-xl bg-[#4cc38a]/10 border border-[#4cc38a]/25 text-xs text-[#4cc38a]">
+          {cleanupMessage}
+        </div>
+      )}
 
       <div className="bg-[#19191b] border border-white/[0.08] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">

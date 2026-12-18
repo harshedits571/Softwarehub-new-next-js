@@ -58,6 +58,9 @@ export default function CreatorOverview({ currentUser, setActiveTab }: CreatorOv
         
         sSnap.forEach((docSnap) => {
           const tx = docSnap.data();
+          const amt = Number(tx.amount) || 0;
+          const pid = String(tx.paymentId || "");
+          if (amt <= 0 || pid.startsWith("FREE_")) return;
           salesCount++;
           if (tx.currency === "USD") {
             revenueUSD += Number(tx.amount) || 0;

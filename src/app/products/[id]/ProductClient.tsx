@@ -536,31 +536,12 @@ export default function ProductDetailsClient({
 
     const logFreeOrder = async () => {
       try {
-        await addDoc(collection(firestore, "transactions"), {
-          uid: currentUser.uid,
-          email: currentUser.email || "N/A",
-          userName: currentUser.displayName || "N/A",
-          amount: 0,
-          currency: "INR",
-          itemId: product.id,
-          productId: product.id,
-          itemTitle: product.Title,
-          paymentId:
-            "FREE_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
-          type: "individual",
-          vendorId: product.vendorId || product.ownerUid || "platform",
-          payoutAccountId: "",
-          platformCommission: 0,
-          creatorPayout: 0,
-          timestamp: Timestamp.now(),
-        });
-
         const userDocRef = doc(firestore, "users", currentUser.uid);
         await updateDoc(userDocRef, {
           [`freeDownloads.${product.id}`]: Timestamp.now(),
         });
       } catch (err: any) {
-        console.error("Failed to log free order:", err);
+        console.error("Failed to log free download:", err);
       }
     };
 
@@ -586,18 +567,8 @@ export default function ProductDetailsClient({
       return;
     }
 
-    try {
-      const q = query(
-        collection(firestore, "transactions"),
-        where("uid", "==", currentUser.uid),
-        where("productId", "==", product.id)
-      );
-      const snap = await getDocs(q);
-      if (snap.empty) {
-        await logFreeOrder();
-      }
-    } catch (err) {
-      console.error("Failed to check existing free transaction:", err);
+    if (!userProfile?.freeDownloads?.[product.id] && !isAdmin && !isPaid) {
+      await logFreeOrder();
     }
 
     if (isAdmin || isPaid) {

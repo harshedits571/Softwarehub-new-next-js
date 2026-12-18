@@ -81,11 +81,18 @@ export default function DashboardStats({
         statsData.brokenLinks = activeReports;
 
         const txSnap = await getDocs(collection(firestore, "transactions"));
-        statsData.recentTxCount = txSnap.size;
+        let paidTxCount = 0;
         let revenue = 0;
         txSnap.forEach((docSnap) => {
-          revenue += Number(docSnap.data().amount) || 0;
+          const data = docSnap.data();
+          const amt = Number(data.amount) || 0;
+          const pid = String(data.paymentId || "");
+          if (amt > 0 && !pid.startsWith("FREE_")) {
+            paidTxCount++;
+            revenue += amt;
+          }
         });
+        statsData.recentTxCount = paidTxCount;
         statsData.totalRevenue = revenue;
 
         const usersSnap = await getDocs(collection(firestore, "users"));
